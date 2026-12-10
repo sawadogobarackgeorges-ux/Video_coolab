@@ -28,6 +28,8 @@ if PLATEFORME == "colab":
     from google.colab import drive
     drive.mount('/content/drive')
     DOSSIER = "/content/drive/MyDrive/AnimeStudioAI"
+elif PLATEFORME == "space":
+    DOSSIER = "/data/AnimeStudioAI" if os.path.isdir("/data") else "/tmp/AnimeStudioAI"
 elif PLATEFORME == "lightning":
     DOSSIER = os.path.expanduser("~/AnimeStudioAI")
 else:
@@ -37,15 +39,26 @@ TMP = "/tmp/_studio"; os.makedirs(TMP, exist_ok=True)
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 FPS = 24
 
+# Hugging Face ZeroGPU : le GPU n'est prêté que pendant les fonctions marquées @SUR_GPU
+try:
+    import spaces
+    SUR_GPU = spaces.GPU
+except Exception:
+    def SUR_GPU(*a, **k):
+        if a and callable(a[0]): return a[0]
+        return lambda f: f
 try:
     import torch
-    GPU = torch.cuda.is_available()
+    GPU = torch.cuda.is_available() or PLATEFORME == "space"
     if not GPU:
         print(f"(torch {torch.__version__} : aucun GPU visible — vérifie Paramètres > Accélérateur = GPU T4 x2, puis redémarre la session)")
 except Exception as e:
     print("(torch n'a pas pu se charger :", e, ")")
     torch, GPU = None, False
-print("GPU détecté :", torch.cuda.get_device_name(0) if GPU else "AUCUN (mode lent sans GPU : petites images faites sur le processeur)")
+def _nom_gpu():
+    try: return torch.cuda.get_device_name(0)
+    except Exception: return "GPU Hugging Face (ZeroGPU)"
+print("GPU détecté :", _nom_gpu() if GPU else "AUCUN (mode lent sans GPU : petites images faites sur le processeur)")
 
 STYLES = {
     "Animation 3D": "3D animated movie still, cute stylized cartoon characters, big expressive eyes, exaggerated facial expressions, glossy soft skin, cinematic warm lighting, highly detailed 3D render, family animated film style",
@@ -71,6 +84,7 @@ def charger_llm():
         _llm = (tok, mod, dev)
     return _llm
 
+@SUR_GPU(duration=90)
 def demander_llm(consigne):
     tok, mod, dev = charger_llm()
     msgs = [{"role": "system", "content": "Tu es un scénariste français de vidéos courtes. Tu écris TOUJOURS les textes en français. Tu réponds uniquement en JSON valide."},
@@ -144,6 +158,7 @@ def ecrire_scenario(idee, n, log, secondes=30):
 
 def liberer_llm():
     global _llm
+    if PLATEFORME == "space": return
     _llm = None; gc.collect()
     if GPU: torch.cuda.empty_cache()
 
@@ -187,11 +202,15 @@ def image_vide(w, h, i):
     g = np.linspace(0, 1, h)[:, None, None]
     return Image.fromarray((c1 * (1 - g) + c2 * g).astype(np.uint8).repeat(w, axis=1))
 
+@SUR_GPU(duration=40)
+def dessiner_gpu(prompt, w, h, seed):
+    g = torch.Generator("cuda").manual_seed(seed)
+    return charger_sdxl()(prompt=prompt, negative_prompt=NEGATIF, width=w, height=h,
+                          generator=g, **PARAMS_IMG).images[0]
+
 def creer_image(prompt, w, h, seed):
     if GPU:
-        g = torch.Generator("cuda").manual_seed(seed)
-        return charger_sdxl()(prompt=prompt, negative_prompt=NEGATIF, width=w, height=h,
-                              generator=g, **PARAMS_IMG).images[0]
+        return dessiner_gpu(prompt, w, h, seed)
     try:
         return image_cpu(prompt, w, h, seed)
     except Exception as e:
@@ -217,6 +236,7 @@ def image_cpu(prompt, w, h, seed):
 _ltx = None
 def liberer_sdxl():
     global _pipe
+    if PLATEFORME == "space": return
     _pipe = None; gc.collect()
     if GPU: torch.cuda.empty_cache()
 
@@ -692,17 +712,15 @@ def mes_videos(user=""):
 # ------------------------------------------------------------------ images d'illustration des cartes de style
 # 1re fois avec GPU : l'IA dessine une image par style (environ 2 min), gardée ensuite dans le dossier « apercus ».
 SUJET_APERCU = "a cute little fox explorer with a backpack smiling in a magical forest"
-def preparer_apercus():
+def preparer_apercus(pendant_video=False):
     import base64, io
     dossier = os.path.join(DOSSIER, "apercus"); os.makedirs(dossier, exist_ok=True)
     css, a_faire = "", [k for k in PUCES_STYLE.values() if not os.path.exists(os.path.join(dossier, k + ".jpg"))]
-    if a_faire and GPU:
+    if a_faire and GPU and (PLATEFORME != "space" or pendant_video):
         print("Préparation des images des styles (1re fois seulement, environ 2 minutes)…")
         try:
             for k in a_faire:
-                g = torch.Generator("cuda").manual_seed(7)
-                img = charger_sdxl()(prompt=f"{SUJET_APERCU}, {STYLES[k]}, {QUALITE}", negative_prompt=NEGATIF,
-                                     width=768, height=768, generator=g, **PARAMS_IMG).images[0]
+                img = dessiner_gpu(f"{SUJET_APERCU}, {STYLES[k]}, {QUALITE}", 768, 768, 7)
                 img.resize((320, 320), Image.LANCZOS).save(os.path.join(dossier, k + ".jpg"), quality=82)
         except Exception as e:
             print("Images des styles :", e)
@@ -717,6 +735,8 @@ try:
     CSS += preparer_apercus()
 except Exception as e:
     print("Images des styles :", e)
+if PLATEFORME == "space":   # ZeroGPU : les modèles sont chargés au démarrage
+    charger_llm(); charger_sdxl()
 
 # icône de l'onglet : la mascotte d'Anime Studio AI (à la place du logo Gradio)
 ICONE_B64 = """
@@ -1196,7 +1216,11 @@ def lancer(idee, style, format_, duree, voix, titre, anime, user):
         except Exception as e:
             etat["journal"] += f"\n❌ Erreur : {e}"
         etat["fin"] = True
-    threading.Thread(target=travail, daemon=True).start()
+        if PLATEFORME == "space":   # sur Hugging Face, les images des cartes sont faites après la 1re vidéo
+            try: preparer_apercus(pendant_video=True)
+            except Exception as e: print("Images des styles :", e)
+    import contextvars
+    threading.Thread(target=contextvars.copy_context().run, args=(travail,), daemon=True).start()
     debut = time.time()
     while not etat["fin"]:
         p, etape = avancement(etat["journal"], anime)
@@ -1242,7 +1266,7 @@ with gr.Blocks(title="Anime Studio AI") as appli:
                   idee = gr.Textbox(show_label=False, lines=2, scale=5, elem_id="idee",
                                     placeholder="Décris la vidéo que tu veux…")
                   bouton = gr.Button("✨ Générer", variant="primary", elem_id="generer", scale=1, min_width=150)
-              anime = gr.Checkbox(value=False, elem_id="anime",
+              anime = gr.Checkbox(value=False, elem_id="anime", visible=PLATEFORME != "space",
                                   label="🎬 Vraie animation : les personnages bougent vraiment (IA vidéo, beaucoup plus lent : environ 5 min par scène)")
               with gr.Row(elem_classes="idees"):
                   boutons_idees = [gr.Button(k, size="sm") for k in IDEES]
@@ -1335,7 +1359,7 @@ with gr.Blocks(title="Anime Studio AI") as appli:
     m_ok.click(changer_mdp, [user, m_ancien, m_nouveau], m_msg)
 
 import inspect
-options = dict(share=True, debug=True)
+options = dict() if PLATEFORME == "space" else dict(share=True, debug=True)
 try:
     options["favicon_path"] = _icone()
     params = inspect.signature(appli.launch).parameters
