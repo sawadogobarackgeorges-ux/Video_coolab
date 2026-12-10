@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parolia</title>
+<meta name="description" content="Parolia : un verset chaque jour et des rappels pour lire la Bible (Louis Segond 1910).">
+<meta name="theme-color" content="#1a1238">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="fond" aria-hidden="true"></canvas>
+
+<!-- Mascotte Lumi (réutilisée partout) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gOr" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f0a92e"/>
+    </linearGradient>
+    <radialGradient id="gFlamme" cx="50%" cy="70%" r="60%">
+      <stop offset="0" stop-color="#fffbe6"/><stop offset=".45" stop-color="#ffd25a"/><stop offset="1" stop-color="#ff7a3d"/>
+    </radialGradient>
+    <radialGradient id="gHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffd25a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd25a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <symbol id="lumi" viewBox="0 0 200 200">
+    <circle cx="100" cy="62" r="58" fill="url(#gHalo)" class="halo"/>
+    <g class="flamme">
+      <path d="M100 18 C116 40 124 54 118 72 C114 84 86 84 82 72 C76 54 88 40 100 18 Z" fill="url(#gFlamme)"/>
+      <path d="M100 44 C107 54 110 62 106 70 C103 76 97 76 94 70 C90 62 94 54 100 44 Z" fill="#fffbe6" opacity=".9"/>
+    </g>
+    <rect x="93" y="78" width="14" height="10" rx="3" fill="#7a4a12"/>
+    <path d="M38 118 C38 96 70 86 100 86 C130 86 162 96 162 118 C162 150 134 166 100 166 C66 166 38 150 38 118 Z" fill="url(#gOr)" stroke="#b86e10" stroke-width="4"/>
+    <path d="M160 112 C186 108 192 136 166 144" fill="none" stroke="#b86e10" stroke-width="8" stroke-linecap="round"/>
+    <path d="M40 118 C24 114 14 110 10 102 C22 100 34 104 44 110" fill="url(#gOr)" stroke="#b86e10" stroke-width="4" stroke-linejoin="round"/>
+    <ellipse cx="100" cy="172" rx="44" ry="10" fill="#b86e10"/>
+    <g class="yeux">
+      <ellipse cx="80" cy="118" rx="9" ry="11" fill="#2b1a3d"/><ellipse cx="120" cy="118" rx="9" ry="11" fill="#2b1a3d"/>
+      <circle cx="83" cy="114" r="3.5" fill="#fff"/><circle cx="123" cy="114" r="3.5" fill="#fff"/>
+    </g>
+    <ellipse cx="66" cy="134" rx="8" ry="5" fill="#ff8a7a" opacity=".6"/><ellipse cx="134" cy="134" rx="8" ry="5" fill="#ff8a7a" opacity=".6"/>
+    <path d="M90 136 Q100 146 110 136" fill="none" stroke="#2b1a3d" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<!-- Générique d'ouverture -->
+<div id="intro" class="intro" role="presentation">
+  <svg class="intro-lumi"><use href="#lumi"/></svg>
+  <h1 class="intro-titre"><span>P</span><span>a</span><span>r</span><span>o</span><span>l</span><span>i</span><span>a</span></h1>
+  <p class="intro-sous">« Ta parole est une lampe à mes pieds »<br><small>Psaume 119:105</small></p>
+  <button class="intro-passer" id="passerIntro">Passer ›</button>
+</div>
+
+<!-- Accueil la première fois -->
+<div id="bienvenue" class="ecran-plein cache">
+  <div class="carte bienvenue">
+    <svg class="lumi-moyen"><use href="#lumi"/></svg>
+    <h2>Bienvenue !</h2>
+    <p>Je suis <b>Lumi</b>. Je vais t'aider à lire la Bible chaque jour et t'envoyer un verset pour bien commencer ta journée.</p>
+    <label class="champ">Ton prénom
+      <input id="bvPrenom" type="text" maxlength="30" placeholder="Ex. : Barack" autocomplete="given-name">
+    </label>
+    <label class="champ">À quelle heure veux-tu ton rappel ?
+      <input id="bvHeure" type="time" value="07:00">
+    </label>
+    <button class="btn principal" id="bvValider">C'est parti ✨</button>
+  </div>
+</div>
+
+<main id="app" class="cache">
+  <!-- ACCUEIL -->
+  <section id="v-accueil" class="vue active">
+    <header class="entete">
+      <div>
+        <p class="salut" id="salut">Bonjour</p>
+        <p class="date" id="dateJour"></p>
+      </div>
+      <div class="serie" id="serieBadge" title="Jours d'affilée">🔥 <b id="serieNb">0</b></div>
+    </header>
+
+    <article class="carte verset-jour" id="carteVerset">
+      <p class="etiquette">Verset du jour</p>
+      <blockquote id="vjTexte">…</blockquote>
+      <p class="ref" id="vjRef"></p>
+      <div class="actions">
+        <button class="btn" id="btnPartager">📤 Partager</button>
+        <button class="btn" id="btnImage">🖼️ Image</button>
+        <button class="btn" id="btnAutreVerset" title="Un autre verset">🔄</button>
+      </div>
+    </article>
+
+    <article class="carte lecture-jour">
+      <div class="lj-haut">
+        <svg class="lumi-petit"><use href="#lumi"/></svg>
+        <div>
+          <p class="etiquette">Ta lecture d'aujourd'hui</p>
+          <p class="lj-plan" id="ljPlan"></p>
+        </div>
+      </div>
+      <p class="lj-chapitres" id="ljChapitres"></p>
+      <div class="barre"><div id="ljBarre"></div></div>
+      <p class="petit" id="ljProgres"></p>
+      <div class="actions">
+        <button class="btn principal" id="btnLireJour">📖 Lire maintenant</button>
+        <button class="btn" id="btnJaiLu">✅ J'ai lu</button>
+      </div>
+    </article>
+
+    <article class="carte semaine">
+      <p class="etiquette">Ma semaine</p>
+      <div class="jours" id="joursSemaine"></div>
+    </article>
+  </section>
+
+  <!-- LIRE -->
+  <section id="v-lire" class="vue">
+    <header class="entete"><h2 id="lireTitre">La Bible</h2>
+      <button class="btn petit-btn cache" id="lireRetour">‹ Retour</button></header>
+    <div id="lireContenu"></div>
+  </section>
+
+  <!-- PLANS -->
+  <section id="v-plans" class="vue">
+    <header class="entete"><h2>Plans de lecture</h2></header>
+    <div id="listePlans"></div>
+  </section>
+
+  <!-- PARAMÈTRES -->
+  <section id="v-param" class="vue">
+    <header class="entete"><h2>Paramètres</h2></header>
+    <div class="carte">
+      <p class="etiquette">Mon profil</p>
+      <label class="champ">Prénom <input id="pPrenom" type="text" maxlength="30"></label>
+    </div>
+    <div class="carte">
+      <p class="etiquette">Rappels</p>
+      <label class="interrupteur"><span>Recevoir les notifications</span>
+        <input type="checkbox" id="pNotif"><i></i></label>
+      <p class="petit" id="pNotifEtat"></p>
+      <div id="pHeures"></div>
+      <button class="btn" id="pAjoutHeure">➕ Ajouter une heure</button>
+      <button class="btn" id="pTestNotif">🔔 Tester une notification</button>
+    </div>
+    <div class="carte">
+      <p class="etiquette">Lecture</p>
+      <label class="champ">Taille du texte
+        <input type="range" id="pTaille" min="15" max="28" step="1">
+      </label>
+      <p class="apercu-texte" id="pApercu">Au commencement était la Parole…</p>
+    </div>
+    <div class="carte">
+      <p class="etiquette">Partager l'application</p>
+      <p class="petit">Envoie Parolia à ta famille et à tes amis.</p>
+      <button class="btn principal" id="pPartagerApp">📲 Partager Parolia</button>
+      <button class="btn cache" id="pInstaller">⬇️ Installer sur l'écran d'accueil</button>
+    </div>
+    <div class="carte">
+      <p class="etiquette">À propos</p>
+      <p class="petit">Texte biblique : <b>Louis Segond 1910</b>, domaine public.<br>
+      Parolia fonctionne aussi sans Internet après la première ouverture. Tes données restent sur ton appareil.</p>
+      <button class="btn danger" id="pEffacer">Tout effacer</button>
+    </div>
+  </section>
+
+  <nav class="onglets">
+    <button data-vue="accueil" class="actif"><span>🏠</span>Accueil</button>
+    <button data-vue="lire"><span>📖</span>Lire</button>
+    <button data-vue="plans"><span>🗓️</span>Plans</button>
+    <button data-vue="param"><span>⚙️</span>Réglages</button>
+  </nav>
+</main>
+
+<div id="toast" class="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,716 @@
+[
+{
+"ref": "Psaumes 23:1",
+"text": "L'Eternel est mon berger: je ne manquerai de rien.",
+"b": 19,
+"c": 23
+},
+{
+"ref": "Psaumes 23:4",
+"text": "Quand je marche dans la vallée de l'ombre de la mort, Je ne crains aucun mal, car tu es avec moi: Ta houlette et ton bâton me rassurent.",
+"b": 19,
+"c": 23
+},
+{
+"ref": "Psaumes 27:1",
+"text": "L'Eternel est ma lumière et mon salut: De qui aurais-je crainte? L'Eternel est le soutien de ma vie: De qui aurais-je peur?",
+"b": 19,
+"c": 27
+},
+{
+"ref": "Psaumes 46:1",
+"text": "Dieu est pour nous un refuge et un appui, Un secours qui ne manque jamais dans la détresse.",
+"b": 19,
+"c": 46
+},
+{
+"ref": "Psaumes 37:4",
+"text": "Fais de l'Eternel tes délices, Et il te donnera ce que ton coeur désire.",
+"b": 19,
+"c": 37
+},
+{
+"ref": "Psaumes 37:5",
+"text": "Recommande ton sort à l'Eternel, Mets en lui ta confiance, et il agira.",
+"b": 19,
+"c": 37
+},
+{
+"ref": "Psaumes 55:22",
+"text": "Remets ton sort à l'Eternel, et il te soutiendra, Il ne laissera jamais chanceler le juste.",
+"b": 19,
+"c": 55
+},
+{
+"ref": "Psaumes 91:1",
+"text": "Celui qui demeure sous l'abri du Très-Haut Repose à l'ombre du Tout Puissant.",
+"b": 19,
+"c": 91
+},
+{
+"ref": "Psaumes 91:11",
+"text": "Car il ordonnera à ses anges De te garder dans toutes tes voies;",
+"b": 19,
+"c": 91
+},
+{
+"ref": "Psaumes 118:24",
+"text": "C'est ici la journée que l'Eternel a faite: Qu'elle soit pour nous un sujet d'allégresse et de joie!",
+"b": 19,
+"c": 118
+},
+{
+"ref": "Psaumes 56:3",
+"text": "Quand je suis dans la crainte, En toi je me confie.",
+"b": 19,
+"c": 56
+},
+{
+"ref": "Psaumes 119:105",
+"text": "Ta parole est une lampe à mes pieds, Et une lumière sur mon sentier.",
+"b": 19,
+"c": 119
+},
+{
+"ref": "Psaumes 121:1-2",
+"text": "Je lève mes yeux vers les montagnes... D'où me viendra le secours? Le secours me vient de l'Eternel, Qui a fait les cieux et la terre.",
+"b": 19,
+"c": 121
+},
+{
+"ref": "Psaumes 139:14",
+"text": "Je te loue de ce que je suis une créature si merveilleuse. Tes oeuvres sont admirables, Et mon âme le reconnaît bien.",
+"b": 19,
+"c": 139
+},
+{
+"ref": "Psaumes 34:9",
+"text": "Craignez l'Eternel, vous ses saints! Car rien ne manque à ceux qui le craignent.",
+"b": 19,
+"c": 34
+},
+{
+"ref": "Psaumes 16:11",
+"text": "Tu me feras connaître le sentier de la vie; Il y a d'abondantes joies devant ta face, Des délices éternelles à ta droite.",
+"b": 19,
+"c": 16
+},
+{
+"ref": "Psaumes 30:5",
+"text": "Car sa colère dure un instant, Mais sa grâce toute la vie; Le soir arrivent les pleurs, Et le matin l'allégresse.",
+"b": 19,
+"c": 30
+},
+{
+"ref": "Psaumes 40:2",
+"text": "Il m'a retiré de la fosse de destruction, Du fond de la boue; Et il a dressé mes pieds sur le roc, Il a affermi mes pas.",
+"b": 19,
+"c": 40
+},
+{
+"ref": "Psaumes 62:2",
+"text": "Oui, c'est lui qui est mon rocher et mon salut; Ma haute retraite: je ne chancellerai guère.",
+"b": 19,
+"c": 62
+},
+{
+"ref": "Psaumes 103:2",
+"text": "Mon âme, bénis l'Eternel, Et n'oublie aucun de ses bienfaits!",
+"b": 19,
+"c": 103
+},
+{
+"ref": "Psaumes 147:3",
+"text": "Il guérit ceux qui ont le coeur brisé, Et il panse leurs blessures.",
+"b": 19,
+"c": 147
+},
+{
+"ref": "Proverbes 3:5-6",
+"text": "Confie-toi en l'Eternel de tout ton coeur, Et ne t'appuie pas sur ta sagesse; Reconnais-le dans toutes tes voies, Et il aplanira tes sentiers.",
+"b": 20,
+"c": 3
+},
+{
+"ref": "Proverbes 16:3",
+"text": "Recommande à l'Eternel tes oeuvres, Et tes projets réussiront.",
+"b": 20,
+"c": 16
+},
+{
+"ref": "Proverbes 18:10",
+"text": "Le nom de l'Eternel est une tour forte; Le juste s'y réfugie, et se trouve en sûreté.",
+"b": 20,
+"c": 18
+},
+{
+"ref": "Proverbes 4:23",
+"text": "Garde ton coeur plus que toute autre chose, Car de lui viennent les sources de la vie.",
+"b": 20,
+"c": 4
+},
+{
+"ref": "Proverbes 3:9",
+"text": "Honore l'Eternel avec tes biens, Et avec les prémices de tout ton revenu:",
+"b": 20,
+"c": 3
+},
+{
+"ref": "Ésaïe 40:31",
+"text": "Mais ceux qui se confient en l'Eternel renouvellent leur force. Ils prennent le vol comme les aigles; Ils courent, et ne se lassent point, Ils marchent, et ne se fatiguent point.",
+"b": 23,
+"c": 40
+},
+{
+"ref": "Ésaïe 41:10",
+"text": "Ne crains rien, car je suis avec toi; Ne promène pas des regards inquiets, car je suis ton Dieu; Je te fortifie, je viens à ton secours, Je te soutiens de ma droite triomphante.",
+"b": 23,
+"c": 41
+},
+{
+"ref": "Ésaïe 43:2",
+"text": "Si tu traverses les eaux, je serai avec toi; Et les fleuves, ils ne te submergeront point; Si tu marches dans le feu, tu ne te brûleras pas, Et la flamme ne t'embrasera pas.",
+"b": 23,
+"c": 43
+},
+{
+"ref": "Ésaïe 26:3",
+"text": "A celui qui est ferme dans ses sentiments Tu assures la paix, la paix, Parce qu'il se confie en toi.",
+"b": 23,
+"c": 26
+},
+{
+"ref": "Ésaïe 54:10",
+"text": "Quand les montagnes s'éloigneraient, Quand les collines chancelleraient, Mon amour ne s'éloignera point de toi, Et mon alliance de paix ne chancellera point, Dit l'Eternel, qui a compassion de toi.",
+"b": 23,
+"c": 54
+},
+{
+"ref": "Ésaïe 12:2",
+"text": "Voici, Dieu est ma délivrance, Je serai plein de confiance, et je ne craindrai rien; Car l'Eternel, l'Eternel est ma force et le sujet de mes louanges; C'est lui qui m'a sauvé.",
+"b": 23,
+"c": 12
+},
+{
+"ref": "Ésaïe 40:29",
+"text": "Il donne de la force à celui qui est fatigué, Et il augmente la vigueur de celui qui tombe en défaillance.",
+"b": 23,
+"c": 40
+},
+{
+"ref": "Ésaïe 60:1",
+"text": "Lève-toi, sois éclairée, car ta lumière arrive, Et la gloire de l'Eternel se lève sur toi.",
+"b": 23,
+"c": 60
+},
+{
+"ref": "Jérémie 29:11",
+"text": "Car je connais les projets que j'ai formés sur vous, dit l'Eternel, projets de paix et non de malheur, afin de vous donner un avenir et de l'espérance.",
+"b": 24,
+"c": 29
+},
+{
+"ref": "Jérémie 33:3",
+"text": "Invoque-moi, et je te répondrai; Je t'annoncerai de grandes choses, des choses cachées, Que tu ne connais pas.",
+"b": 24,
+"c": 33
+},
+{
+"ref": "Lamentations 3:22-23",
+"text": "Les bontés de l'Eternel ne sont pas épuisées, Ses compassions ne sont pas à leur terme; Elles se renouvellent chaque matin. Oh! que ta fidélité est grande!",
+"b": 25,
+"c": 3
+},
+{
+"ref": "Josué 1:9",
+"text": "Ne t'ai-je pas donné cet ordre: Fortifie-toi et prends courage? Ne t'effraie point et ne t'épouvante point, car l'Eternel, ton Dieu, est avec toi dans tout ce que tu entreprendras.",
+"b": 6,
+"c": 1
+},
+{
+"ref": "Deutéronome 31:6",
+"text": "Fortifiez-vous et ayez du courage! Ne craignez point et ne soyez point effrayés devant eux; car l'Eternel, ton Dieu, marchera lui-même avec toi, il ne te délaissera point, il ne t'abandonnera point.",
+"b": 5,
+"c": 31
+},
+{
+"ref": "Nombres 6:24-26",
+"text": "Que l'Eternel te bénisse, et qu'il te garde! Que l'Eternel fasse luire sa face sur toi, et qu'il t'accorde sa grâce! Que l'Eternel tourne sa face vers toi, et qu'il te donne la paix!",
+"b": 4,
+"c": 6
+},
+{
+"ref": "Exode 14:14",
+"text": "L'Eternel combattra pour vous; et vous, gardez le silence.",
+"b": 2,
+"c": 14
+},
+{
+"ref": "Genèse 28:15",
+"text": "Voici, je suis avec toi, je te garderai partout où tu iras, et je te ramènerai dans ce pays; car je ne t'abandonnerai point, que je n'aie exécuté ce que je te dis.",
+"b": 1,
+"c": 28
+},
+{
+"ref": "Juges 6:12",
+"text": "L'ange de l'Eternel lui apparut, et lui dit: L'Eternel est avec toi, vaillant héros!",
+"b": 7,
+"c": 6
+},
+{
+"ref": "Habacuc 3:19",
+"text": "L'Eternel, le Seigneur, est ma force; Il rend mes pieds semblables à ceux des biches, Et il me fait marcher sur mes lieux élevés. Au chef des chantres. Avec instruments à cordes.",
+"b": 35,
+"c": 3
+},
+{
+"ref": "Sophonie 3:17",
+"text": "L'Eternel, ton Dieu, est au milieu de toi, comme un héros qui sauve; Il fera de toi sa plus grande joie; Il gardera le silence dans son amour; Il aura pour toi des transports d'allégresse.",
+"b": 36,
+"c": 3
+},
+{
+"ref": "Matthieu 5:14",
+"text": "Vous êtes la lumière du monde. Une ville située sur une montagne ne peut être cachée;",
+"b": 40,
+"c": 5
+},
+{
+"ref": "Matthieu 6:33",
+"text": "Cherchez premièrement le royaume et la justice de Dieu; et toutes ces choses vous seront données par-dessus.",
+"b": 40,
+"c": 6
+},
+{
+"ref": "Matthieu 6:34",
+"text": "Ne vous inquiétez donc pas du lendemain; car le lendemain aura soin de lui-même. A chaque jour suffit sa peine.",
+"b": 40,
+"c": 6
+},
+{
+"ref": "Matthieu 7:7",
+"text": "Demandez, et l'on vous donnera; cherchez, et vous trouverez; frappez, et l'on vous ouvrira.",
+"b": 40,
+"c": 7
+},
+{
+"ref": "Matthieu 11:28",
+"text": "Venez à moi, vous tous qui êtes fatigués et chargés, et je vous donnerai du repos.",
+"b": 40,
+"c": 11
+},
+{
+"ref": "Matthieu 11:29",
+"text": "Prenez mon joug sur vous et recevez mes instructions, car je suis doux et humble de coeur; et vous trouverez du repos pour vos âmes.",
+"b": 40,
+"c": 11
+},
+{
+"ref": "Matthieu 19:26",
+"text": "Jésus les regarda, et leur dit: Aux hommes cela est impossible, mais à Dieu tout est possible.",
+"b": 40,
+"c": 19
+},
+{
+"ref": "Matthieu 5:9",
+"text": "Heureux ceux qui procurent la paix, car ils seront appelés fils de Dieu!",
+"b": 40,
+"c": 5
+},
+{
+"ref": "Matthieu 4:4",
+"text": "Jésus répondit: Il est écrit: L'homme ne vivra pas de pain seulement, mais de toute parole qui sort de la bouche de Dieu.",
+"b": 40,
+"c": 4
+},
+{
+"ref": "Marc 9:23",
+"text": "Jésus lui dit: Si tu peux!... Tout est possible à celui qui croit.",
+"b": 41,
+"c": 9
+},
+{
+"ref": "Marc 10:27",
+"text": "Jésus les regarda, et dit: Cela est impossible aux hommes, mais non à Dieu: car tout est possible à Dieu.",
+"b": 41,
+"c": 10
+},
+{
+"ref": "Marc 11:24",
+"text": "C'est pourquoi je vous dis: Tout ce que vous demanderez en priant, croyez que vous l'avez reçu, et vous le verrez s'accomplir.",
+"b": 41,
+"c": 11
+},
+{
+"ref": "Luc 1:37",
+"text": "Car rien n'est impossible à Dieu.",
+"b": 42,
+"c": 1
+},
+{
+"ref": "Luc 6:31",
+"text": "Ce que vous voulez que les hommes fassent pour vous, faites-le de même pour eux.",
+"b": 42,
+"c": 6
+},
+{
+"ref": "Luc 11:9",
+"text": "Et moi, je vous dis: Demandez, et l'on vous donnera; cherchez, et vous trouverez; frappez, et l'on vous ouvrira.",
+"b": 42,
+"c": 11
+},
+{
+"ref": "Jean 1:5",
+"text": "La lumière luit dans les ténèbres, et les ténèbres ne l'ont point reçue.",
+"b": 43,
+"c": 1
+},
+{
+"ref": "Jean 3:16",
+"text": "Car Dieu a tant aimé le monde qu'il a donné son Fils unique, afin que quiconque croit en lui ne périsse point, mais qu'il ait la vie éternelle.",
+"b": 43,
+"c": 3
+},
+{
+"ref": "Jean 8:12",
+"text": "Jésus leur parla de nouveau, et dit: Je suis la lumière du monde; celui qui me suit ne marchera pas dans les ténèbres, mais il aura la lumière de la vie.",
+"b": 43,
+"c": 8
+},
+{
+"ref": "Jean 8:32",
+"text": "Vous connaîtrez la vérité, et la vérité vous affranchira.",
+"b": 43,
+"c": 8
+},
+{
+"ref": "Jean 10:10",
+"text": "Le voleur ne vient que pour dérober, égorger et détruire; moi, je suis venu afin que les brebis aient la vie, et qu'elles soient dans l'abondance.",
+"b": 43,
+"c": 10
+},
+{
+"ref": "Jean 10:11",
+"text": "Je suis le bon berger. Le bon berger donne sa vie pour ses brebis.",
+"b": 43,
+"c": 10
+},
+{
+"ref": "Jean 11:25",
+"text": "Jésus lui dit: Je suis la résurrection et la vie. Celui qui croit en moi vivra, quand même il serait mort;",
+"b": 43,
+"c": 11
+},
+{
+"ref": "Jean 13:34",
+"text": "Je vous donne un commandement nouveau: Aimez-vous les uns les autres; comme je vous ai aimés, vous aussi, aimez-vous les uns les autres.",
+"b": 43,
+"c": 13
+},
+{
+"ref": "Jean 14:1",
+"text": "Que votre coeur ne se trouble point. Croyez en Dieu, et croyez en moi.",
+"b": 43,
+"c": 14
+},
+{
+"ref": "Jean 14:6",
+"text": "Jésus lui dit: Je suis le chemin, la vérité, et la vie. Nul ne vient au Père que par moi.",
+"b": 43,
+"c": 14
+},
+{
+"ref": "Jean 14:27",
+"text": "Je vous laisse la paix, je vous donne ma paix. Je ne vous donne pas comme le monde donne. Que votre coeur ne se trouble point, et ne s'alarme point.",
+"b": 43,
+"c": 14
+},
+{
+"ref": "Jean 15:5",
+"text": "Je suis le cep, vous êtes les sarments. Celui qui demeure en moi et en qui je demeure porte beaucoup de fruit, car sans moi vous ne pouvez rien faire.",
+"b": 43,
+"c": 15
+},
+{
+"ref": "Jean 15:13",
+"text": "Il n'y a pas de plus grand amour que de donner sa vie pour ses amis.",
+"b": 43,
+"c": 15
+},
+{
+"ref": "Jean 16:33",
+"text": "Je vous ai dit ces choses, afin que vous ayez la paix en moi. Vous aurez des tribulations dans le monde; mais prenez courage, j'ai vaincu le monde.",
+"b": 43,
+"c": 16
+},
+{
+"ref": "Actes 1:8",
+"text": "Mais vous recevrez une puissance, le Saint-Esprit survenant sur vous, et vous serez mes témoins à Jérusalem, dans toute la Judée, dans la Samarie, et jusqu'aux extrémités de la terre.",
+"b": 44,
+"c": 1
+},
+{
+"ref": "Romains 5:8",
+"text": "Mais Dieu prouve son amour envers nous, en ce que, lorsque nous étions encore des pécheurs, Christ est mort pour nous.",
+"b": 45,
+"c": 5
+},
+{
+"ref": "Romains 8:1",
+"text": "Il n'y a donc maintenant aucune condamnation pour ceux qui sont en Jésus-Christ.",
+"b": 45,
+"c": 8
+},
+{
+"ref": "Romains 8:28",
+"text": "Nous savons, du reste, que toutes choses concourent au bien de ceux qui aiment Dieu, de ceux qui sont appelés selon son dessein.",
+"b": 45,
+"c": 8
+},
+{
+"ref": "Romains 8:31",
+"text": "Que dirons-nous donc à l'égard de ces choses? Si Dieu est pour nous, qui sera contre nous?",
+"b": 45,
+"c": 8
+},
+{
+"ref": "Romains 8:38-39",
+"text": "Car j'ai l'assurance que ni la mort ni la vie, ni les anges ni les dominations, ni les choses présentes ni les choses à venir, ni les puissances, ni la hauteur, ni la profondeur, ni aucune autre créature ne pourra nous séparer de l'amour de Dieu manifesté en Jésus-Christ notre Seigneur.",
+"b": 45,
+"c": 8
+},
+{
+"ref": "Romains 10:9",
+"text": "Si tu confesses de ta bouche le Seigneur Jésus, et si tu crois dans ton coeur que Dieu l'a ressuscité des morts, tu seras sauvé.",
+"b": 45,
+"c": 10
+},
+{
+"ref": "Romains 12:2",
+"text": "Ne vous conformez pas au siècle présent, mais soyez transformés par le renouvellement de l'intelligence, afin que vous discerniez quelle est la volonté de Dieu, ce qui est bon, agréable et parfait.",
+"b": 45,
+"c": 12
+},
+{
+"ref": "Romains 12:12",
+"text": "Réjouissez-vous en espérance. Soyez patients dans l'affliction. Persévérez dans la prière.",
+"b": 45,
+"c": 12
+},
+{
+"ref": "Romains 15:13",
+"text": "Que le Dieu de l'espérance vous remplisse de toute joie et de toute paix dans la foi, pour que vous abondiez en espérance, par la puissance du Saint-Esprit!",
+"b": 45,
+"c": 15
+},
+{
+"ref": "1 Corinthiens 10:13",
+"text": "Aucune tentation ne vous est survenue qui n'ait été humaine, et Dieu, qui est fidèle, ne permettra pas que vous soyez tentés au delà de vos forces; mais avec la tentation il préparera aussi le moyen d'en sortir, afin que vous puissiez la supporter.",
+"b": 46,
+"c": 10
+},
+{
+"ref": "1 Corinthiens 13:4",
+"text": "La charité est patiente, elle est pleine de bonté; la charité n'est point envieuse; la charité ne se vante point, elle ne s'enfle point d'orgueil,",
+"b": 46,
+"c": 13
+},
+{
+"ref": "1 Corinthiens 13:13",
+"text": "Maintenant donc ces trois choses demeurent: la foi, l'espérance, la charité; mais la plus grande de ces choses, c'est la charité.",
+"b": 46,
+"c": 13
+},
+{
+"ref": "1 Corinthiens 16:14",
+"text": "Que tout ce que vous faites se fasse avec charité!",
+"b": 46,
+"c": 16
+},
+{
+"ref": "2 Corinthiens 4:16",
+"text": "C'est pourquoi nous ne perdons pas courage. Et lors même que notre homme extérieur se détruit, notre homme intérieur se renouvelle de jour en jour.",
+"b": 47,
+"c": 4
+},
+{
+"ref": "2 Corinthiens 5:17",
+"text": "Si quelqu'un est en Christ, il est une nouvelle créature. Les choses anciennes sont passées; voici, toutes choses sont devenues nouvelles.",
+"b": 47,
+"c": 5
+},
+{
+"ref": "2 Corinthiens 12:9",
+"text": "Et il m'a dit: Ma grâce te suffit, car ma puissance s'accomplit dans la faiblesse. Je me glorifierai donc bien plus volontiers de mes faiblesses, afin que la puissance de Christ repose sur moi.",
+"b": 47,
+"c": 12
+},
+{
+"ref": "Galates 2:20",
+"text": "J'ai été crucifié avec Christ; et si je vis, ce n'est plus moi qui vis, c'est Christ qui vit en moi; si je vis maintenant dans la chair, je vis dans la foi au Fils de Dieu, qui m'a aimé et qui s'est livré lui-même pour moi.",
+"b": 48,
+"c": 2
+},
+{
+"ref": "Galates 5:22",
+"text": "Mais le fruit de l'Esprit, c'est l'amour, la joie, la paix, la patience, la bonté, la bénignité, la fidélité,",
+"b": 48,
+"c": 5
+},
+{
+"ref": "Galates 6:9",
+"text": "Ne nous lassons pas de faire le bien; car nous moissonnerons au temps convenable, si nous ne nous relâchons pas.",
+"b": 48,
+"c": 6
+},
+{
+"ref": "Éphésiens 2:8",
+"text": "Car c'est par la grâce que vous êtes sauvés, par le moyen de la foi. Et cela ne vient pas de vous, c'est le don de Dieu.",
+"b": 49,
+"c": 2
+},
+{
+"ref": "Éphésiens 3:20",
+"text": "Or, à celui qui peut faire, par la puissance qui agit en nous, infiniment au delà de tout ce que nous demandons ou pensons,",
+"b": 49,
+"c": 3
+},
+{
+"ref": "Éphésiens 6:10",
+"text": "Au reste, fortifiez-vous dans le Seigneur, et par sa force toute-puissante.",
+"b": 49,
+"c": 6
+},
+{
+"ref": "Philippiens 1:6",
+"text": "Je suis persuadé que celui qui a commencé en vous cette bonne oeuvre la rendra parfaite pour le jour de Jésus-Christ.",
+"b": 50,
+"c": 1
+},
+{
+"ref": "Philippiens 4:6",
+"text": "Ne vous inquiétez de rien; mais en toute chose faites connaître vos besoins à Dieu par des prières et des supplications, avec des actions de grâces.",
+"b": 50,
+"c": 4
+},
+{
+"ref": "Philippiens 4:7",
+"text": "Et la paix de Dieu, qui surpasse toute intelligence, gardera vos coeurs et vos pensées en Jésus-Christ.",
+"b": 50,
+"c": 4
+},
+{
+"ref": "Philippiens 4:13",
+"text": "Je puis tout par celui qui me fortifie.",
+"b": 50,
+"c": 4
+},
+{
+"ref": "Philippiens 4:19",
+"text": "Et mon Dieu pourvoira à tous vos besoins selon sa richesse, avec gloire, en Jésus-Christ.",
+"b": 50,
+"c": 4
+},
+{
+"ref": "Colossiens 3:23",
+"text": "Tout ce que vous faites, faites-le de bon coeur, comme pour le Seigneur et non pour des hommes,",
+"b": 51,
+"c": 3
+},
+{
+"ref": "1 Thessaloniciens 5:16-18",
+"text": "Soyez toujours joyeux. Priez sans cesse. Rendez grâces en toutes choses, car c'est à votre égard la volonté de Dieu en Jésus-Christ.",
+"b": 52,
+"c": 5
+},
+{
+"ref": "2 Thessaloniciens 3:3",
+"text": "Le Seigneur est fidèle, il vous affermira et vous préservera du malin.",
+"b": 53,
+"c": 3
+},
+{
+"ref": "2 Timothée 1:7",
+"text": "Car ce n'est pas un esprit de timidité que Dieu nous a donné, mais un esprit de force, d'amour et de sagesse.",
+"b": 55,
+"c": 1
+},
+{
+"ref": "2 Timothée 3:16",
+"text": "Toute Ecriture est inspirée de Dieu, et utile pour enseigner, pour convaincre, pour corriger, pour instruire dans la justice,",
+"b": 55,
+"c": 3
+},
+{
+"ref": "Hébreux 4:16",
+"text": "Approchons-nous donc avec assurance du trône de la grâce, afin d'obtenir miséricorde et de trouver grâce, pour être secourus dans nos besoins.",
+"b": 58,
+"c": 4
+},
+{
+"ref": "Hébreux 11:1",
+"text": "Or la foi est une ferme assurance des choses qu'on espère, une démonstration de celles qu'on ne voit pas.",
+"b": 58,
+"c": 11
+},
+{
+"ref": "Hébreux 13:5",
+"text": "Ne vous livrez pas à l'amour de l'argent; contentez-vous de ce que vous avez; car Dieu lui-même a dit: Je ne te délaisserai point, et je ne t'abandonnerai point.",
+"b": 58,
+"c": 13
+},
+{
+"ref": "Jacques 1:5",
+"text": "Si quelqu'un d'entre vous manque de sagesse, qu'il la demande à Dieu, qui donne à tous simplement et sans reproche, et elle lui sera donnée.",
+"b": 59,
+"c": 1
+},
+{
+"ref": "Jacques 4:8",
+"text": "Approchez-vous de Dieu, et il s'approchera de vous. Nettoyez vos mains, pécheurs; purifiez vos coeurs, hommes irrésolus.",
+"b": 59,
+"c": 4
+},
+{
+"ref": "1 Pierre 5:7",
+"text": "Et déchargez-vous sur lui de tous vos soucis, car lui-même prend soin de vous.",
+"b": 60,
+"c": 5
+},
+{
+"ref": "1 Jean 1:9",
+"text": "Si nous confessons nos péchés, il est fidèle et juste pour nous les pardonner, et pour nous purifier de toute iniquité.",
+"b": 62,
+"c": 1
+},
+{
+"ref": "1 Jean 4:8",
+"text": "Celui qui n'aime pas n'a pas connu Dieu, car Dieu est amour.",
+"b": 62,
+"c": 4
+},
+{
+"ref": "1 Jean 4:19",
+"text": "Pour nous, nous l'aimons, parce qu'il nous a aimés le premier.",
+"b": 62,
+"c": 4
+},
+{
+"ref": "1 Jean 5:14",
+"text": "Nous avons auprès de lui cette assurance, que si nous demandons quelque chose selon sa volonté, il nous écoute.",
+"b": 62,
+"c": 5
+},
+{
+"ref": "Apocalypse 3:20",
+"text": "Voici, je me tiens à la porte, et je frappe. Si quelqu'un entend ma voix et ouvre la porte, j'entrerai chez lui, je souperai avec lui, et lui avec moi.",
+"b": 66,
+"c": 3
+},
+{
+"ref": "Apocalypse 21:4",
+"text": "Il essuiera toute larme de leurs yeux, et la mort ne sera plus, et il n'y aura plus ni deuil, ni cri, ni douleur, car les premières choses ont disparu.",
+"b": 66,
+"c": 21
+}
+]
