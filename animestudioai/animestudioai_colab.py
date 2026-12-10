@@ -628,7 +628,7 @@ def _lire_comptes():
 def _hacher(nom, mdp): return hashlib.sha256(f"animestudio:{nom}:{mdp}".encode()).hexdigest()
 def nom_propre(nom):
     nom = unicodedata.normalize("NFKD", (nom or "invite").strip().lower()).encode("ascii", "ignore").decode()
-    return re.sub(r"[^a-z0-9_-]+", "_", nom)[:30] or "invite"
+    return re.sub(r"[^a-z0-9_.@-]+", "_", nom)[:60] or "invite"
 def verifier_compte(nom, mdp):
     # 1re connexion avec un nouveau nom = création du compte ; ensuite, le mot de passe doit être le même
     nom = nom_propre(nom)
@@ -1085,15 +1085,17 @@ def entete_html(user=""):
     user = utilisateur(user)
     return f"""<div id='entete'><div class='logo'><div class='icone'><img src='data:image/png;base64,{ICONE_PLAT}' style='width:100%;height:100%;border-radius:inherit'></div>Anime<b>Studio</b> AI</div>
       <div class='badges'><span class='chip'>🎞️ {n} vidéo{'s' if n > 1 else ''}</span>
-      <span class='chip'>👤 {user.capitalize()}</span></div></div>"""
+      <span class='chip'>👤 {user.split('@')[0].capitalize()}</span></div></div>"""
 
 def se_connecter(nom, mdp):
     nom_ok = nom_propre(nom)
-    if not (nom or "").strip() or len(mdp or "") < 4:
-        return "", gr.update(), gr.update(), "<p class='erreur'>Écris ton nom et un mot de passe d'au moins 4 caractères.</p>", gr.update(), gr.update(), gr.update()
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[a-z]{2,}", nom_ok):
+        return "", gr.update(), gr.update(), "<p class='erreur'>Écris une adresse email valide (exemple : prenom@gmail.com).</p>", gr.update(), gr.update(), gr.update()
+    if len(mdp or "") < 4:
+        return "", gr.update(), gr.update(), "<p class='erreur'>Le mot de passe doit faire au moins 4 caractères.</p>", gr.update(), gr.update(), gr.update()
     nouveau = nom_ok not in _lire_comptes()
     if not verifier_compte(nom, mdp):
-        return "", gr.update(), gr.update(), "<p class='erreur'>Mot de passe incorrect pour ce nom.</p>", gr.update(), gr.update(), gr.update()
+        return "", gr.update(), gr.update(), "<p class='erreur'>Mot de passe incorrect pour cet email.</p>", gr.update(), gr.update(), gr.update()
     print(("🎉 Compte créé : " if nouveau else "👋 Connexion : ") + nom_ok)
     return (nom_ok, gr.update(visible=False), gr.update(visible=True), "", entete_html(nom_ok), mes_videos(nom_ok), [nom_ok, mdp])
 
@@ -1181,8 +1183,8 @@ with gr.Blocks(title="Anime Studio AI") as appli:
     with gr.Column(visible=True, elem_id="connexion") as ecran_connexion:
         gr.HTML(f"""<div class='cx-haut'><img src='data:image/png;base64,{ICONE_PLAT}'>
           <h2>Bienvenue sur Anime <b>Studio</b> AI</h2>
-          <p>Connecte-toi pour retrouver tes vidéos.<br>Première fois ? Choisis simplement un nom et un mot de passe : ton compte est créé tout seul.</p></div>""")
-        cx_nom = gr.Textbox(label="👤 Ton nom", placeholder="Par exemple : Barack")
+          <p>Connecte-toi pour retrouver tes vidéos.<br>Première fois ? Écris ton email et choisis un mot de passe : ton compte est créé tout seul.</p></div>""")
+        cx_nom = gr.Textbox(label="📧 Ton email", placeholder="exemple@gmail.com")
         cx_mdp = gr.Textbox(label="🔒 Mot de passe (4 caractères minimum)", type="password")
         cx_bouton = gr.Button("Se connecter / Créer mon compte", variant="primary", elem_id="cx-bouton")
         cx_msg = gr.HTML("")
