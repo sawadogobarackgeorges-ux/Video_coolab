@@ -1,4 +1,4 @@
-!pip install -q -U diffusers transformers accelerate peft safetensors gTTS imageio imageio-ffmpeg gradio
+!pip install -q -U diffusers transformers accelerate peft safetensors sentencepiece gTTS imageio imageio-ffmpeg gradio
 
 # =====================================================================
 #  ANIME STUDIO AI  —  version « un seul notebook »  (colab)
@@ -162,6 +162,62 @@ def creer_image(prompt, w, h, seed):
     except Exception:
         return image_vide(w, h, seed)
 
+
+# ------------------------------------------------------------------ 2b. VRAIE ANIMATION (IA vidéo LTX-Video)
+_ltx = None
+def liberer_sdxl():
+    global _pipe
+    _pipe = None; gc.collect()
+    if GPU: torch.cuda.empty_cache()
+
+def charger_ltx():
+    global _ltx
+    if _ltx is None:
+        from diffusers import LTXImageToVideoPipeline
+        from transformers import T5EncoderModel
+        # l'encodeur de texte T5 « déborde » en float16 : on le garde en bfloat16 sur le processeur
+        te = T5EncoderModel.from_pretrained("Lightricks/LTX-Video", subfolder="text_encoder", dtype=torch.bfloat16)
+        p = LTXImageToVideoPipeline.from_pretrained("Lightricks/LTX-Video", text_encoder=None, torch_dtype=torch.float16)
+        # le modèle passe morceau par morceau sur le GPU pour tenir dans les 16 Go du T4
+        p.enable_model_cpu_offload(gpu_id=1 if torch.cuda.device_count() > 1 else 0)
+        try: p.vae.enable_tiling()
+        except Exception: pass
+        p.set_progress_bar_config(disable=True)
+        _ltx = (p, te)
+    return _ltx
+
+def encoder_texte(p, te, texte):
+    t = p.tokenizer([texte], padding="max_length", max_length=128, truncation=True,
+                    add_special_tokens=True, return_tensors="pt")
+    with torch.no_grad():
+        e = te(t.input_ids)[0]
+    dev = p._execution_device
+    return e.to(dev, torch.float16), t.attention_mask.bool().to(dev)
+
+def animer(img, description, vertical, graine):
+    """Transforme l'image de la scène en vrai clip animé (~4 s). Renvoie une liste d'images, ou None si raté."""
+    w, h = (480, 832) if vertical else (832, 480)
+    base = img.copy()
+    iw, ih = base.size
+    r = max(w / iw, h / ih)
+    base = base.resize((int(iw * r + 1), int(ih * r + 1)), Image.LANCZOS)
+    x0, y0 = (base.width - w) // 2, (base.height - h) // 2
+    base = base.crop((x0, y0, x0 + w, y0 + h))
+    prompt = (f"{description}. The characters move naturally and expressively, lively body motion, "
+              "facial expressions change, hair and clothes move, smooth cinematic camera movement, high quality animation")
+    neg = "worst quality, static, frozen, inconsistent motion, blurry, jittery, distorted, deformed face, morphing"
+    g = torch.Generator("cpu").manual_seed(graine)
+    p, te = charger_ltx()
+    pe, pm = encoder_texte(p, te, prompt)
+    ne, nm = encoder_texte(p, te, neg)
+    frames = p(image=base, prompt_embeds=pe, prompt_attention_mask=pm,
+               negative_prompt_embeds=ne, negative_prompt_attention_mask=nm, width=w, height=h,
+               num_frames=97, num_inference_steps=30, guidance_scale=3.0, generator=g).frames[0]
+    a = np.asarray(frames[len(frames) // 2]).astype(np.float32)
+    if not np.isfinite(a).all() or a.mean() < 8 or a.std() < 4:   # image noire / vide = raté
+        return None
+    return [f.convert("RGB") for f in frames]
+
 # ------------------------------------------------------------------ 3. VOIX
 def duree_audio(chemin):
     r = subprocess.run([FF, "-i", chemin], capture_output=True, text=True)
@@ -290,6 +346,7 @@ def monter(scenes, W, H, titre, sortie, log, mini):
         d = max(mini, s["duree"] + 0.6)
         nb = int(d * FPS)
         image = etalonner(s["img"])
+        clip = s.get("clip")
         mvt = MOUVEMENTS[k % len(MOUVEMENTS)]
         bouts = morceaux(s["texte"].upper(), 2)
         poids = np.cumsum([len(b) + 2 for b in bouts]); poids = poids / poids[-1]
@@ -298,7 +355,12 @@ def monter(scenes, W, H, titre, sortie, log, mini):
         for f in range(nb):
             t = f / nb
             punch = 0.12 * (1 - lisse(min(f / 10, 1))) if k > 0 else 0.0   # « coup de zoom » d'entrée
-            fr = plan(image, W, H, t, mvt, punch)
+            if clip:
+                # vrai clip animé : lecture aller-retour au ralenti pour remplir la scène
+                L = len(clip); p = int(f * 0.8) % max(1, 2 * (L - 1)); p = p if p < L else 2 * (L - 1) - p
+                fr = plan(etalonner(clip[p]), W, H, t, "zoom_avant", punch)
+            else:
+                fr = plan(image, W, H, t, mvt, punch)
             a = np.asarray(fr).astype(np.float32)
             # fuite de lumière qui glisse
             ox = int((W * 0.9) * (0.5 + 0.5 * math.sin((total + f) / 70)))
@@ -337,7 +399,7 @@ def monter(scenes, W, H, titre, sortie, log, mini):
         os.replace(video, sortie)
 
 # ------------------------------------------------------------------ 5. TOUT ENSEMBLE
-def generer(idee, duree, style, format_, voix, titre):
+def generer(idee, duree, style, format_, voix, titre, anime=False):
     journal = []
     def log(m):
         print(m); journal.append(m)
@@ -356,6 +418,23 @@ def generer(idee, duree, style, format_, voix, titre):
         s["img"] = creer_image(f"{s['image']}, {STYLES[style]}, {QUALITE}", gw, gh, graine + i)
         s["img"].save(f"{TMP}/scene_{i + 1}.png")
         s["voix"], s["duree"] = creer_voix(s["texte"], i) if voix else (None, 0.0)
+    if anime:
+        if not GPU:
+            log("⚠️ Vraie animation impossible sans GPU : effets de caméra utilisés à la place.")
+        else:
+            liberer_sdxl()
+            log("🎬 Vraie animation : chargement de l'IA vidéo (long la 1re fois)…"); yield None, "\n".join(journal)
+            for i, s in enumerate(scenes):
+                log(f"🎬 Animation de la scène {i + 1}/{n} (quelques minutes)…"); yield None, "\n".join(journal)
+                try:
+                    s["clip"] = animer(s["img"], s["image"], W < H, graine + i)
+                    if s["clip"] is None: log("(animation ratée pour cette scène : effets de caméra à la place)")
+                except Exception as e:
+                    log(f"(animation impossible : {str(e)[:120]} — effets de caméra à la place)")
+                    s["clip"] = None
+                    if "out of memory" in str(e).lower(): break
+            global _ltx
+            _ltx = None; gc.collect(); torch.cuda.empty_cache()
     log("Montage de la vidéo…"); yield None, "\n".join(journal)
     import unicodedata
     nom = unicodedata.normalize("NFKD", (titre or idee).lower()).encode("ascii", "ignore").decode()
@@ -435,6 +514,9 @@ button#generer, #generer { border:none !important; border-radius:16px !important
   animation: degrade 4s linear infinite; box-shadow: 0 8px 30px #ff5f8f66; min-height:58px; }
 #generer:hover { transform: scale(1.02); }
 .idees { gap:8px !important; }
+#anime { background: linear-gradient(90deg, rgba(124,92,255,.18), rgba(255,95,143,.18)) !important; border:1px solid rgba(255,95,143,.45) !important;
+  border-radius:16px !important; padding:12px 16px !important; margin-top:10px; }
+#anime label span { font-weight:700 !important; font-size:15px !important; }
 .idees button { background: var(--verre) !important; color: var(--texte) !important; border:1px solid var(--bord) !important;
   border-radius:999px !important; font-weight:600 !important; }
 .idees button:hover { border-color: var(--a1) !important; }
@@ -466,9 +548,9 @@ def entete_html():
     return f"""<div id='entete'><div class='logo'><div class='icone'>🎬</div>Anime<b>Studio</b> AI</div>
       <div class='badges'>{gpu}<span class='chip'>🎞️ {n} vidéo{'s' if n > 1 else ''}</span></div></div>"""
 
-def lancer(idee, style, format_, duree, voix, titre):
+def lancer(idee, style, format_, duree, voix, titre, anime):
     sortie = None
-    for sortie, journal in generer(idee, duree, PUCES_STYLE[style], PUCES_FORMAT[format_], voix, titre):
+    for sortie, journal in generer(idee, duree, PUCES_STYLE[style], PUCES_FORMAT[format_], voix, titre, anime):
         yield sortie, journal, gr.update(), gr.update()
     yield sortie, journal, entete_html(), mes_videos()
 
@@ -487,6 +569,8 @@ with gr.Blocks(title="Anime Studio AI") as appli:
                 idee = gr.Textbox(show_label=False, lines=2, scale=5, elem_id="idee",
                                   placeholder="Décris la vidéo que tu veux…")
                 bouton = gr.Button("✨ Générer", variant="primary", elem_id="generer", scale=1, min_width=150)
+            anime = gr.Checkbox(value=False, elem_id="anime",
+                                label="🎬 Vraie animation : les personnages bougent vraiment (IA vidéo, beaucoup plus lent : environ 5 min par scène)")
             with gr.Row(elem_classes="idees"):
                 boutons_idees = [gr.Button(k, size="sm") for k in IDEES]
             with gr.Accordion("⚙️ Réglages (facultatif)", open=False, elem_classes="carte"):
@@ -502,7 +586,7 @@ with gr.Blocks(title="Anime Studio AI") as appli:
             gr.Button("🔄 Actualiser", size="sm").click(mes_videos, None, galerie)
     for b, k in zip(boutons_idees, IDEES):
         b.click(lambda k=k: IDEES[k], None, idee)
-    bouton.click(lancer, [idee, style, format_, duree, voix, titre], [video, etat, entete, galerie])
+    bouton.click(lancer, [idee, style, format_, duree, voix, titre, anime], [video, etat, entete, galerie])
 
 import inspect
 options = dict(share=True, debug=True)
