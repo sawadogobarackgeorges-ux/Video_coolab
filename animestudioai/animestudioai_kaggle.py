@@ -25,6 +25,8 @@ if PLATEFORME == "colab":
     from google.colab import drive
     drive.mount('/content/drive')
     DOSSIER = "/content/drive/MyDrive/AnimeStudioAI"
+elif PLATEFORME == "lightning":
+    DOSSIER = os.path.expanduser("~/AnimeStudioAI")
 else:
     DOSSIER = "/kaggle/working"
 os.makedirs(DOSSIER, exist_ok=True)
