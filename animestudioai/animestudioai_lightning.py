@@ -78,14 +78,21 @@ def demander_llm(consigne):
     texte = tok.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False)
     ids = tok(texte, return_tensors="pt").input_ids.to(dev)
     with torch.no_grad():
-        out = mod.generate(ids, max_new_tokens=900, do_sample=True, temperature=0.7, top_p=0.9)
+        out = mod.generate(ids, max_new_tokens=1500, do_sample=True, temperature=0.7, top_p=0.9)
     return tok.decode(out[0][ids.shape[1]:], skip_special_tokens=True)
 
 def extraire_json(txt):
     txt = re.sub(r"```(json)?", "", txt)
+    a, b = txt.find("{"), txt.rfind("}")
+    if 0 <= a < b:
+        try:
+            o = json.loads(txt[a:b + 1])
+            if isinstance(o, dict) and isinstance(o.get("scenes"), list): return o
+        except Exception:
+            pass
     a, b = txt.find("["), txt.rfind("]")
     if a < 0 or b < a: raise ValueError("pas de JSON")
-    return json.loads(txt[a:b + 1])
+    return {"personnages": "", "scenes": json.loads(txt[a:b + 1])}
 
 def scenario_secours(idee, n):
     # découpe simple si l'IA texte ne répond pas
@@ -100,24 +107,34 @@ def en_francais(t):
     mots = re.findall(r"[a-zàâçéèêëîïôûùüÿœ']+", t.lower())
     return sum(m in MOTS_FR for m in mots) > sum(m in MOTS_EN for m in mots)
 
-def ecrire_scenario(idee, n, log):
+def ecrire_scenario(idee, n, log, secondes=30):
+    mots = max(14, round(secondes / n * 2.7))   # la voix lit environ 2,7 mots par seconde
     consigne = (
         f"Idée de la vidéo : « {idee} ».\n"
-        f"Écris un scénario en exactement {n} scènes qui racontent cette idée du début à la fin, de façon claire et vivante.\n"
-        "Pour chaque scène donne :\n"
-        "- \"texte\" : la phrase lue par la voix off, en français simple, 12 à 25 mots ;\n"
-        "- \"image\" : une description visuelle de la scène EN ANGLAIS, précise (personnages, lieu, action), sans texte écrit.\n"
-        "IMPORTANT : \"texte\" doit être écrit EN FRANÇAIS, jamais en anglais.\n"
-        "Réponds seulement avec une liste JSON, par exemple : "
-        "[{\"texte\": \"Chaque matin, Paul vérifie le compteur de sa voiture avant de partir.\", "
-        "\"image\": \"a man checking the dashboard odometer of his car in the morning\"}]"
+        f"Écris une VRAIE petite histoire en exactement {n} scènes qui se suivent logiquement :\n"
+        "- scène 1 : on présente le personnage principal et l'endroit ;\n"
+        "- scènes du milieu : un problème arrive, puis le personnage agit (chaque scène est la suite directe de la précédente) ;\n"
+        "- dernière scène : la fin, avec une petite morale ou une conclusion claire.\n"
+        "Utilise des mots de liaison (D'abord, Puis, Soudain, Alors, Finalement…) et garde les MÊMES personnages et les mêmes noms du début à la fin.\n"
+        "Donne :\n"
+        "- \"personnages\" : la description physique EN ANGLAIS du ou des personnages principaux (âge, cheveux, vêtements, couleurs), toujours la même ;\n"
+        "- \"scenes\" : une liste de scènes avec pour chacune :\n"
+        f"   \"texte\" : ce que dit la voix off, EN FRANÇAIS simple, environ {mots} mots (entre {mots - 4} et {mots + 5}) ;\n"
+        "   \"image\" : ce qu'on voit EN ANGLAIS (action, lieu, émotion), sans texte écrit.\n"
+        "Réponds seulement en JSON, par exemple :\n"
+        "{\"personnages\": \"Leo, a 7 year old boy with curly brown hair, orange t-shirt and blue jeans\", "
+        "\"scenes\": [{\"texte\": \"D'abord, voici Léo, un petit garçon curieux qui rêve chaque nuit de voler comme les oiseaux au-dessus de son village.\", "
+        "\"image\": \"Leo looking dreamily at birds flying over his small village at sunset\"}]}"
     )
     for essai in range(3):
         try:
             log("Écriture du scénario par l'IA…")
-            sc = extraire_json(demander_llm(consigne))
-            sc = [s for s in sc if isinstance(s, dict) and s.get("texte") and s.get("image")]
+            o = extraire_json(demander_llm(consigne))
+            sc = [s for s in o.get("scenes", []) if isinstance(s, dict) and s.get("texte") and s.get("image")]
             if len(sc) >= n and all(en_francais(s["texte"]) for s in sc[:n]):
+                perso = str(o.get("personnages") or "").strip()
+                for s in sc[:n]:
+                    s["image_complete"] = f"{perso}. {s['image']}" if perso else s["image"]
                 return sc[:n]
             if len(sc) >= n: log("(le scénario n'était pas en français, je recommence)")
         except Exception as e:
@@ -263,7 +280,9 @@ def creer_voix(texte, i):
         mp3 = f"{TMP}/voix_{i}.mp3"
         gTTS(texte, lang="fr").save(mp3)
         wav = f"{TMP}/voix_{i}.wav"
-        subprocess.run([FF, "-y", "-loglevel", "error", "-i", mp3, "-ar", "44100", "-ac", "1", wav], check=True)
+        filtre = ("silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
+                  "silenceremove=start_periods=1:start_threshold=-45dB,areverse,atempo=1.12")
+        subprocess.run([FF, "-y", "-loglevel", "error", "-i", mp3, "-af", filtre, "-ar", "44100", "-ac", "1", wav], check=True)
         return wav, duree_audio(wav)
     except Exception as e:
         print("Voix indisponible :", e)
@@ -377,7 +396,7 @@ def monter(scenes, W, H, titre, sortie, log, mini):
     total = 0
     pistes, t0 = [], 0.0
     for k, s in enumerate(scenes):
-        d = max(mini, s["duree"] + 0.6)
+        d = s["duree"] + 0.35 if s["voix"] else mini
         nb = int(d * FPS)
         image = etalonner(s["img"])
         clip = s.get("clip")
@@ -442,14 +461,14 @@ def generer(idee, duree, style, format_, voix, titre, anime=False, dossier=DOSSI
     n = max(2, int(duree) // 8)
     W, H = (720, 1280) if format_.startswith("Vertical") else (1280, 720)
     gw, gh = (768, 1344) if W < H else (1344, 768)
-    scenes = ecrire_scenario(idee.strip(), n, log); yield None, "\n".join(journal)
+    scenes = ecrire_scenario(idee.strip(), n, log, int(duree)); yield None, "\n".join(journal)
     for i, s in enumerate(scenes):
         log(f"Scène {i + 1} : {s['texte']}")
     if not (GPU and torch.cuda.device_count() > 1): liberer_llm()
     graine = random.randint(0, 10**6)
     for i, s in enumerate(scenes):
         log(f"Image {i + 1}/{n}…"); yield None, "\n".join(journal)
-        s["img"] = creer_image(f"{s['image']}, {STYLES[style]}, {QUALITE}", gw, gh, graine + i)
+        s["img"] = creer_image(f"{s.get('image_complete', s['image'])}, {STYLES[style]}, {QUALITE}", gw, gh, graine + i)
         s["img"].save(f"{TMP}/scene_{i + 1}.png")
         s["voix"], s["duree"] = creer_voix(s["texte"], i) if voix else (None, 0.0)
     if anime:
