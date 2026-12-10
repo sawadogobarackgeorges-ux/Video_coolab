@@ -40,6 +40,7 @@ STYLES = {
     "Réaliste": "cinematic photorealistic photo, 35mm film, natural light, highly detailed, sharp focus",
     "Aquarelle": "soft watercolor storybook illustration, pastel colors, gentle paper texture",
 }
+QUALITE = "masterpiece, best quality, cinematic composition, dramatic rim lighting, volumetric light, depth of field, vibrant colors, ultra detailed, sharp focus"
 NEGATIF = "text, letters, watermark, logo, blurry, deformed, extra fingers, ugly, low quality"
 
 # ------------------------------------------------------------------ 1. SCÉNARIO
@@ -124,7 +125,7 @@ def charger_sdxl():
         vae = AutoencoderKL.from_pretrained("madebyollin/sdxl-vae-fp16-fix", torch_dtype=torch.float16)
         p = StableDiffusionXLPipeline.from_pretrained("stabilityai/stable-diffusion-xl-base-1.0", vae=vae,
                                                       torch_dtype=torch.float16, variant="fp16").to("cuda:0")
-        p.load_lora_weights(hf_hub_download("ByteDance/SDXL-Lightning", "sdxl_lightning_4step_lora.safetensors"))
+        p.load_lora_weights(hf_hub_download("ByteDance/SDXL-Lightning", "sdxl_lightning_8step_lora.safetensors"))
         p.fuse_lora()
         p.scheduler = EulerDiscreteScheduler.from_config(p.scheduler.config, timestep_spacing="trailing")
         p.set_progress_bar_config(disable=True)
@@ -155,7 +156,7 @@ def creer_image(prompt, w, h, seed):
     if GPU:
         g = torch.Generator("cuda").manual_seed(seed)
         return charger_sdxl()(prompt=prompt, negative_prompt=NEGATIF, width=w, height=h,
-                              num_inference_steps=4, guidance_scale=0, generator=g).images[0]
+                              num_inference_steps=8, guidance_scale=0, generator=g).images[0]
     try:
         return image_pollinations(prompt, w, h, seed)
     except Exception:
@@ -195,7 +196,7 @@ def morceaux(texte, n=3):
     mots = texte.split()
     return [" ".join(mots[i:i + n]) for i in range(0, len(mots), n)] or [""]
 
-def texte_contour(d, xy, s, f, ep, maxw):
+def texte_contour(d, xy, s, f, ep, maxw, couleur="white"):
     # réduit la police et coupe en lignes si le texte dépasse de l'écran
     taille = f.size
     while True:
@@ -212,46 +213,117 @@ def texte_contour(d, xy, s, f, ep, maxw):
     x, y = xy
     hl = taille * 1.15
     for j, l in enumerate(lignes):
-        d.text((x, y + (j - (len(lignes) - 1) / 2) * hl), l, font=f2, fill="white", anchor="mm",
+        d.text((x, y + (j - (len(lignes) - 1) / 2) * hl), l, font=f2, fill=couleur, anchor="mm",
                stroke_width=ep, stroke_fill="black")
 
-def plan(img, W, H, t, sens):
-    # zoom lent « Ken Burns » + léger déplacement
-    z = 1.0 + 0.12 * t
+# ---------- effets visuels ----------
+def lisse(x): return x * x * (3 - 2 * x)
+
+def etalonner(img):
+    # étalonnage « cinéma » : contraste, couleurs vives, halo lumineux (glow)
+    from PIL import ImageEnhance, ImageChops
+    img = ImageEnhance.Contrast(img).enhance(1.12)
+    img = ImageEnhance.Color(img).enhance(1.18)
+    halo = img.filter(ImageFilter.GaussianBlur(radius=max(img.size) // 60))
+    halo = ImageEnhance.Brightness(halo).enhance(0.55)
+    return ImageChops.screen(img, halo)
+
+def masque_vignette(W, H):
+    y, x = np.ogrid[-1:1:H * 1j, -1:1:W * 1j]
+    r = np.sqrt((x * 0.9) ** 2 + (y * 0.75) ** 2)
+    return np.clip(1.15 - 0.55 * r ** 2.2, 0.45, 1.0)[..., None].astype(np.float32)
+
+def grains(W, H, n=6):
+    rng = np.random.default_rng(1)
+    return [rng.normal(0, 6, (H, W, 1)).astype(np.float32) for _ in range(n)]
+
+def fuite_lumiere(W, H):
+    # grande tache de lumière chaude qui glisse sur l'image
+    y, x = np.ogrid[0:H * 2, 0:W * 2]
+    d = np.sqrt((x - W) ** 2 + (y - H) ** 2) / (max(W, H) * 0.7)
+    a = np.clip(1 - d, 0, 1) ** 2
+    return (a[..., None] * np.array([255, 150, 60], np.float32) * 0.35).astype(np.float32)
+
+MOUVEMENTS = ["zoom_avant", "panoramique_droite", "zoom_arriere", "panoramique_gauche", "montee"]
+def plan(img, W, H, t, mouvement, punch=0.0):
     iw, ih = img.size
+    e = lisse(t)
+    z, px, py = 1.08, 0.5, 0.5
+    if mouvement == "zoom_avant": z = 1.0 + 0.18 * e
+    elif mouvement == "zoom_arriere": z = 1.18 - 0.16 * e
+    elif mouvement == "panoramique_droite": px = 0.15 + 0.7 * e; z = 1.15
+    elif mouvement == "panoramique_gauche": px = 0.85 - 0.7 * e; z = 1.15
+    elif mouvement == "montee": py = 0.8 - 0.6 * e; z = 1.12
+    z += punch
     base = max(W / iw, H / ih)
     cw, ch = W / (base * z), H / (base * z)
-    dx = (iw - cw) * (0.5 + 0.25 * sens * (t - 0.5))
-    dy = (ih - ch) * 0.5
-    return img.resize((W, H), Image.LANCZOS, box=(dx, dy, dx + cw, dy + ch))
+    dx, dy = (iw - cw) * px, (ih - ch) * py
+    return img.resize((W, H), Image.BICUBIC, box=(dx, dy, dx + cw, dy + ch))
+
+class Particules:
+    def __init__(self, W, H, n=45, graine=0):
+        r = np.random.default_rng(graine)
+        self.W, self.H = W, H
+        self.x, self.y = r.uniform(0, W, n), r.uniform(0, H, n)
+        self.v, self.t = r.uniform(0.3, 1.6, n), r.uniform(1, 4, n)
+        self.ph = r.uniform(0, 6.28, n)
+    def dessiner(self, img, f):
+        calque = Image.new("RGBA", img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(calque)
+        for i in range(len(self.x)):
+            y = (self.y[i] - f * self.v[i]) % self.H
+            x = self.x[i] + 12 * math.sin(f / 30 + self.ph[i])
+            a = int(110 + 110 * math.sin(f / 9 + self.ph[i]))
+            r = self.t[i]
+            d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 240, 200, max(a, 0)))
+        calque = calque.filter(ImageFilter.GaussianBlur(1.2))
+        img.paste(calque, (0, 0), calque)
 
 def monter(scenes, W, H, titre, sortie, log, mini):
-    fs, ft = police(int(W * 0.085)), police(int(W * 0.10))
+    fs, ft = police(int(W * 0.085)), police(int(W * 0.105))
     video = f"{TMP}/muet.mp4"
     wr = imageio.get_writer(video, fps=FPS, codec="libx264", quality=8, macro_block_size=1)
+    vign, grain, fuite = masque_vignette(W, H), grains(W, H), fuite_lumiere(W, H)
+    parts = Particules(W, H)
+    total = 0
     pistes, t0 = [], 0.0
     for k, s in enumerate(scenes):
         d = max(mini, s["duree"] + 0.6)
         nb = int(d * FPS)
-        bouts = morceaux(s["texte"].upper())
+        image = etalonner(s["img"])
+        mvt = MOUVEMENTS[k % len(MOUVEMENTS)]
+        bouts = morceaux(s["texte"].upper(), 2)
         poids = np.cumsum([len(b) + 2 for b in bouts]); poids = poids / poids[-1]
         parle = max(0.5, s["duree"]) if s["voix"] else d - 0.6
+        dernier = -1
         for f in range(nb):
             t = f / nb
-            fr = plan(s["img"], W, H, t, 1 if k % 2 == 0 else -1)
-            if f < 8 and k > 0:  # petit fondu entre les scènes
-                fr = Image.blend(prec, fr, f / 8)
+            punch = 0.12 * (1 - lisse(min(f / 10, 1))) if k > 0 else 0.0   # « coup de zoom » d'entrée
+            fr = plan(image, W, H, t, mvt, punch)
+            a = np.asarray(fr).astype(np.float32)
+            # fuite de lumière qui glisse
+            ox = int((W * 0.9) * (0.5 + 0.5 * math.sin((total + f) / 70)))
+            oy = int((H * 0.9) * (0.5 + 0.5 * math.cos((total + f) / 95)))
+            a = a + fuite[oy:oy + H, ox:ox + W]
+            a = a * vign + grain[f % len(grain)]
+            if k > 0 and f < 5:   # flash blanc de transition
+                a = a + (255 - a) * (1 - f / 5) * 0.85
+            if k == 0 and f < 12:  # ouverture depuis le noir
+                a = a * (f / 12)
+            fr = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+            parts.dessiner(fr, total + f)
             d2 = ImageDraw.Draw(fr)
             sec = f / FPS
-            if k == 0 and titre and sec < 2.5:
-                texte_contour(d2, (W / 2, H * 0.18), titre.upper(), ft, 8, W * 0.9)
+            if k == 0 and titre and 0.3 < sec < 3.0:
+                texte_contour(d2, (W / 2, H * 0.17), titre.upper(), ft, 9, W * 0.9)
             if sec < parle:
-                i = int(np.searchsorted(poids, sec / parle))
-                texte_contour(d2, (W / 2, H * 0.78), bouts[min(i, len(bouts) - 1)], fs, 7, W * 0.9)
+                i = min(int(np.searchsorted(poids, sec / parle)), len(bouts) - 1)
+                if i != dernier: debut, dernier = f, i
+                pop = 1 + 0.28 * max(0, 1 - (f - debut) / 4)   # le mot « saute » en apparaissant
+                texte_contour(d2, (W / 2, H * 0.76), bouts[i], fs.font_variant(size=int(fs.size * pop)), 8, W * 0.9,
+                              couleur="#FFE14D" if i % 2 else "white")
             wr.append_data(np.asarray(fr))
-        prec = fr
         if s["voix"]: pistes.append((s["voix"], t0))
-        t0 += nb / FPS
+        t0 += nb / FPS; total += nb
         log(f"Montage : scène {k + 1}/{len(scenes)} OK")
     wr.close()
     if pistes:
@@ -281,7 +353,7 @@ def generer(idee, duree, style, format_, voix, titre):
     graine = random.randint(0, 10**6)
     for i, s in enumerate(scenes):
         log(f"Image {i + 1}/{n}…"); yield None, "\n".join(journal)
-        s["img"] = creer_image(f"{s['image']}, {STYLES[style]}", gw, gh, graine + i)
+        s["img"] = creer_image(f"{s['image']}, {STYLES[style]}, {QUALITE}", gw, gh, graine + i)
         s["img"].save(f"{TMP}/scene_{i + 1}.png")
         s["voix"], s["duree"] = creer_voix(s["texte"], i) if voix else (None, 0.0)
     log("Montage de la vidéo…"); yield None, "\n".join(journal)
@@ -295,50 +367,83 @@ def generer(idee, duree, style, format_, voix, titre):
 
 # ------------------------------------------------------------------ 6. INTERFACE
 CSS = """
-:root, .dark { --fond:#0d0f1e; --carte:#1a1d33; --carte2:#24284a; --corail:#ff6b5e; --violet:#8b7cff; --texte:#f3f2ff; }
-body, .gradio-container, gradio-app { background: var(--fond) !important; color: var(--texte) !important;
-  font-family: 'Poppins', 'Segoe UI', sans-serif !important; }
-.gradio-container { max-width: 980px !important; margin: auto !important; }
-footer { display: none !important; }
-#entete *, #heros *, .prose, .prose * { color: var(--texte) !important; }
-#entete .logo span { color: var(--corail) !important; }
-#heros .sous { color:#a9a8c9 !important; }
-.compteur { color:#ffb35e !important; }
-.carte button, .carte span, label span { color: var(--texte) !important; }
-#barre textarea { border:none !important; background:transparent !important; }
-#barre .block, #barre .wrap, #barre label { background:transparent !important; border:none !important; box-shadow:none !important; }
-#entete { display:flex; justify-content:space-between; align-items:center; padding:14px 6px; }
-#entete .logo { font-size:26px; font-weight:800; letter-spacing:.3px; }
-#entete .logo span { color: var(--corail); }
-#entete .badges { display:flex; gap:14px; font-weight:700; font-size:18px; }
-.pro { background: linear-gradient(90deg,#8b7cff,#c77dff); color:#fff; padding:2px 12px; border-radius:999px; font-style:italic; }
-.compteur { color:#ffb35e; }
-#heros { text-align:center; padding: 22px 0 8px; }
-#heros .mascotte { font-size:64px; line-height:1; }
-#heros .bulle { display:inline-block; margin-top:8px; background: var(--carte); border-radius:28px;
-  padding:18px 30px; font-size:28px; font-weight:800; line-height:1.2; }
-#heros .sous { color:#a9a8c9; margin-top:10px; font-size:15px; }
-.puces .wrap, .puces fieldset > div { display:flex !important; flex-wrap:wrap; gap:10px !important; justify-content:center; }
-.puces label { background: var(--carte) !important; border:1px solid #2e3260 !important; border-radius:999px !important;
-  padding:10px 18px !important; font-weight:700 !important; color: var(--texte) !important; cursor:pointer; }
-.puces label.selected, .puces label:has(input:checked) { background: var(--violet) !important; border-color: var(--violet) !important; }
-.puces input[type=radio] { display:none !important; }
-.puces .label-wrap, .puces > span, .puces [data-testid=block-info] { color:#a9a8c9 !important; font-weight:600; text-align:center; width:100%; }
-#barre { background: var(--carte) !important; border-radius:999px !important; padding:6px 8px 6px 18px !important;
-  border:1px solid #2e3260 !important; align-items:center !important; }
-#barre textarea { background: transparent !important; border:none !important; color: var(--texte) !important;
-  font-size:17px !important; box-shadow:none !important; }
-#idee, #idee > label, #idee .wrap { background: transparent !important; border:none !important; box-shadow:none !important; }
-#generer { background: var(--corail) !important; color:#fff !important; border:none !important; border-radius:999px !important;
-  font-size:18px !important; font-weight:800 !important; min-height:52px; box-shadow: 0 6px 20px #ff6b5e55; }
-#generer:hover { filter: brightness(1.08); }
-.idees button { background: var(--carte2) !important; color: var(--texte) !important; border:none !important;
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+:root, .dark { --fond:#07081a; --verre:rgba(255,255,255,.045); --bord:rgba(255,255,255,.09);
+  --texte:#f4f3ff; --gris:#9c9bbf; --a1:#7c5cff; --a2:#ff5f8f; --a3:#ffb547; }
+body, gradio-app, .gradio-container { background: var(--fond) !important; color: var(--texte) !important;
+  font-family:'Plus Jakarta Sans','Segoe UI',sans-serif !important; }
+.gradio-container { max-width: 1040px !important; margin:auto !important; position:relative; overflow:hidden; }
+.gradio-container::before, .gradio-container::after { content:""; position:fixed; width:620px; height:620px; border-radius:50%;
+  filter: blur(120px); opacity:.35; z-index:0; pointer-events:none; animation: flotte 16s ease-in-out infinite alternate; }
+.gradio-container::before { background: var(--a1); top:-220px; left:-160px; }
+.gradio-container::after { background: var(--a2); bottom:-260px; right:-180px; animation-delay:-8s; }
+@keyframes flotte { to { transform: translate(120px, 80px) scale(1.15); } }
+.gradio-container > * { position:relative; z-index:1; }
+footer { display:none !important; }
+.block, .form, .wrap, .panel { background: transparent !important; border-color: var(--bord) !important; box-shadow:none !important; }
+#entete *, #heros *, .prose, .prose *, label span, .carte button, .carte span { color: var(--texte) !important; }
+
+#entete { display:flex; justify-content:space-between; align-items:center; padding:18px 8px 6px; }
+#entete .logo { display:flex; align-items:center; gap:10px; font-size:22px; font-weight:800; }
+#entete .logo b { color:#b49cff !important; -webkit-text-fill-color:#b49cff !important; }
+#entete .icone { width:38px; height:38px; border-radius:11px; display:grid; place-items:center; font-size:20px;
+  background: linear-gradient(135deg,var(--a1),var(--a2)); box-shadow:0 6px 24px #7c5cff66; }
+#entete .badges { display:flex; gap:10px; }
+.chip { padding:7px 14px; border-radius:999px; font-size:13px; font-weight:700; background:var(--verre); border:1px solid var(--bord); }
+.chip.on { border-color:#3ddc97aa; box-shadow:0 0 18px #3ddc9744; }
+.chip.on::before { content:"●"; color:#3ddc97 !important; margin-right:6px; }
+
+#heros { text-align:center; padding:46px 10px 18px; }
+#heros .tag { display:inline-block; padding:6px 14px; border-radius:999px; font-size:13px; font-weight:700;
+  background:var(--verre); border:1px solid var(--bord); margin-bottom:18px; }
+#heros h1 { font-size: clamp(34px, 6vw, 58px); line-height:1.05; font-weight:800; margin:0; letter-spacing:-1px; }
+#heros h1 em { font-style:normal; color:#ff6f9c !important; -webkit-text-fill-color:#ff6f9c !important; text-shadow: 0 0 40px rgba(255,95,143,.55), 0 0 90px rgba(124,92,255,.45); }
+@keyframes degrade { to { background-position: 300% 0; } }
+#heros p { color: var(--gris) !important; font-size:17px; margin:16px auto 0; max-width:620px; }
+#atouts { display:flex; justify-content:center; flex-wrap:wrap; gap:10px; margin-top:22px; }
+#atouts span { padding:8px 14px; border-radius:12px; background:var(--verre); border:1px solid var(--bord); font-size:14px; font-weight:600; }
+
+.etape { font-size:13px; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color: var(--gris) !important; margin:22px 4px 4px; }
+.etape * { color: var(--gris) !important; }
+
+.cartes-style .wrap, .cartes-style fieldset > div { display:grid !important; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap:12px !important; }
+.cartes-style label { position:relative; height:110px; border-radius:18px !important; border:1px solid var(--bord) !important;
+  display:flex !important; align-items:flex-end !important; padding:12px 14px !important; font-weight:800 !important; font-size:15px !important;
+  overflow:hidden; cursor:pointer; transition: transform .2s, box-shadow .2s; color:#fff !important; }
+.cartes-style label:hover { transform: translateY(-3px); }
+.cartes-style label:nth-child(1) { background: linear-gradient(160deg,#ff9a5a 0%,#c2410c 100%) !important; }
+.cartes-style label:nth-child(2) { background: linear-gradient(160deg,#38bdf8 0%,#1d4ed8 100%) !important; }
+.cartes-style label:nth-child(3) { background: linear-gradient(160deg,#f472b6 0%,#7c3aed 100%) !important; }
+.cartes-style label:nth-child(4) { background: linear-gradient(160deg,#64748b 0%,#0f172a 100%) !important; }
+.cartes-style label:nth-child(5) { background: linear-gradient(160deg,#86efac 0%,#0d9488 100%) !important; }
+.cartes-style label.selected, .cartes-style label:has(input:checked) { box-shadow: 0 0 0 3px #fff, 0 10px 30px rgba(0,0,0,.5) !important; transform: translateY(-3px); }
+.cartes-style input[type=radio], .puces input[type=radio] { display:none !important; }
+
+.puces .wrap, .puces fieldset > div { display:flex !important; flex-wrap:wrap; gap:8px !important; }
+.puces label { background: var(--verre) !important; border:1px solid var(--bord) !important; border-radius:999px !important;
+  padding:9px 16px !important; font-weight:700 !important; color: var(--texte) !important; }
+.puces label.selected, .puces label:has(input:checked) { background: linear-gradient(90deg,var(--a1),var(--a2)) !important; border-color:transparent !important; }
+
+#barre { position:relative; border-radius:24px !important; padding:10px !important; background: rgba(14,15,40,.85) !important;
+  border:1px solid transparent !important; align-items:stretch !important;
+  background-image: linear-gradient(rgba(14,15,40,.95),rgba(14,15,40,.95)), linear-gradient(90deg,var(--a1),var(--a2),var(--a3)) !important;
+  background-origin: border-box !important; background-clip: padding-box, border-box !important; box-shadow: 0 20px 60px rgba(124,92,255,.25); }
+#barre textarea { background:transparent !important; border:none !important; color:var(--texte) !important; font-size:18px !important; box-shadow:none !important; }
+#barre .block, #barre .wrap, #barre label, #idee { background:transparent !important; border:none !important; box-shadow:none !important; }
+button#generer, #generer { border:none !important; border-radius:16px !important; color:#fff !important; font-size:18px !important; font-weight:800 !important;
+  background: linear-gradient(90deg,var(--a1),var(--a2),var(--a1)) !important; background-image: linear-gradient(90deg,#7c5cff,#ff5f8f,#7c5cff) !important; background-size:200% 100% !important;
+  animation: degrade 4s linear infinite; box-shadow: 0 8px 30px #ff5f8f66; min-height:58px; }
+#generer:hover { transform: scale(1.02); }
+.idees { gap:8px !important; }
+.idees button { background: var(--verre) !important; color: var(--texte) !important; border:1px solid var(--bord) !important;
   border-radius:999px !important; font-weight:600 !important; }
-.carte, .carte > div { background: var(--carte) !important; border-radius:22px !important; border:none !important; }
-.block, .form { background: transparent !important; border-color:#2e3260 !important; }
-textarea, input[type=text] { background: var(--carte2) !important; color: var(--texte) !important; border-radius:14px !important; }
-.tab-nav button, [role=tab] { color:#a9a8c9 !important; font-weight:700 !important; font-size:16px !important; }
-.tab-nav button.selected, [role=tab][aria-selected=true] { color: var(--corail) !important; border-color: var(--corail) !important; }
+.idees button:hover { border-color: var(--a1) !important; }
+.carte { background: var(--verre) !important; border:1px solid var(--bord) !important; border-radius:22px !important; backdrop-filter: blur(14px); }
+textarea, input[type=text] { background: rgba(255,255,255,.04) !important; color: var(--texte) !important; border-radius:14px !important; border-color: var(--bord) !important; }
+[role=tablist], .tab-wrapper, .tab-container { justify-content:center; border:none !important; gap:6px; }
+.tab-container::after, [role=tablist]::after { display:none !important; }
+[role=tab] { color: var(--gris) !important; font-weight:700 !important; font-size:15px !important; border-radius:999px !important; padding:8px 18px !important; border:none !important; }
+[role=tab][aria-selected=true] { color:#fff !important; background: var(--verre) !important; border:1px solid var(--bord) !important; }
 """
 
 PUCES_STYLE = {"🧸 Animation 3D": "Animation 3D", "✏️ Dessin animé": "Dessin animé", "🌸 Anime": "Anime",
@@ -357,8 +462,9 @@ def mes_videos():
 
 def entete_html():
     n = len(mes_videos())
-    return f"""<div id='entete'><div class='logo'>🎬 Anime<span>Studio</span> AI</div>
-      <div class='badges'><span class='pro'>GPU {'ON' if GPU else 'OFF'}</span><span class='compteur'>🎞️ {n} vidéo{'s' if n > 1 else ''}</span></div></div>"""
+    gpu = f"<span class='chip on'>GPU actif</span>" if GPU else "<span class='chip'>Mode sans GPU</span>"
+    return f"""<div id='entete'><div class='logo'><div class='icone'>🎬</div>Anime<b>Studio</b> AI</div>
+      <div class='badges'>{gpu}<span class='chip'>🎞️ {n} vidéo{'s' if n > 1 else ''}</span></div></div>"""
 
 def lancer(idee, style, format_, duree, voix, titre):
     sortie = None
@@ -370,14 +476,17 @@ with gr.Blocks(title="Anime Studio AI") as appli:
     entete = gr.HTML(entete_html())
     with gr.Tabs():
         with gr.Tab("✨ Créer"):
-            gr.HTML("""<div id='heros'><div class='mascotte'>🎬</div>
-              <div class='bulle'>Quelle vidéo veux-tu<br>créer aujourd'hui ?</div>
-              <div class='sous'>Écris ton idée : l'IA fait le scénario, les images, la voix et le montage.</div></div>""")
-            style = gr.Radio(list(PUCES_STYLE), value="🧸 Animation 3D", label="Style", elem_classes="puces")
+            gr.HTML("""<div id='heros'><div class='tag'>✨ Studio vidéo IA · 100 % gratuit</div>
+              <h1>Transforme tes idées<br>en <em>vidéos IA</em></h1>
+              <p>Écris une idée. L'IA écrit le scénario, dessine chaque scène, ajoute la voix française, les effets et les sous-titres.</p>
+              <div id='atouts'><span>🧠 Scénario IA</span><span>🖼️ Images HD</span><span>🎙️ Voix française</span><span>✨ Effets ciné</span><span>💬 Sous-titres TikTok</span></div></div>""")
+            gr.HTML("<div class='etape'>① Choisis ton style</div>")
+            style = gr.Radio(list(PUCES_STYLE), value="🧸 Animation 3D", show_label=False, elem_classes="cartes-style")
+            gr.HTML("<div class='etape'>② Décris ta vidéo</div>")
             with gr.Row(elem_id="barre"):
                 idee = gr.Textbox(show_label=False, lines=2, scale=5, elem_id="idee",
                                   placeholder="Décris la vidéo que tu veux…")
-                bouton = gr.Button("✨ Générer", elem_id="generer", scale=1, min_width=140)
+                bouton = gr.Button("✨ Générer", variant="primary", elem_id="generer", scale=1, min_width=150)
             with gr.Row(elem_classes="idees"):
                 boutons_idees = [gr.Button(k, size="sm") for k in IDEES]
             with gr.Accordion("⚙️ Réglages (facultatif)", open=False, elem_classes="carte"):
@@ -385,6 +494,7 @@ with gr.Blocks(title="Anime Studio AI") as appli:
                 duree = gr.Radio(["20", "30", "40", "60"], value="30", label="Durée (secondes)", elem_classes="puces")
                 titre = gr.Textbox(label="Titre affiché au début (facultatif)")
                 voix = gr.Checkbox(value=True, label="🎙️ Voix off en français")
+            gr.HTML("<div class='etape'>③ Ta vidéo</div>")
             video = gr.Video(label="Ta vidéo", elem_classes="carte")
             etat = gr.Textbox(label="Progression", lines=6, elem_classes="carte")
         with gr.Tab("🎞️ Mes vidéos"):
