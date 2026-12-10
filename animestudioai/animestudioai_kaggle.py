@@ -143,20 +143,6 @@ def charger_sdxl():
         _pipe = p
     return _pipe
 
-def image_pollinations(prompt, w, h, seed):
-    url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt) +
-           f"?width={w}&height={h}&seed={seed}&nologo=true")
-    chemin = f"{TMP}/poll_{seed}.jpg"
-    for essai in range(1):
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=180) as r, open(chemin, "wb") as f:
-                f.write(r.read())
-            return Image.open(chemin).convert("RGB")
-        except Exception as e:
-            print("Pollinations :", e); time.sleep(5)
-    raise RuntimeError("Pollinations ne répond pas")
-
 def image_vide(w, h, i):
     random.seed(i)
     c1 = np.array([random.randint(40, 200) for _ in range(3)]); c2 = 255 - c1
@@ -168,10 +154,6 @@ def creer_image(prompt, w, h, seed):
         g = torch.Generator("cuda").manual_seed(seed)
         return charger_sdxl()(prompt=prompt, negative_prompt=NEGATIF, width=w, height=h,
                               num_inference_steps=8, guidance_scale=0, generator=g).images[0]
-    try:
-        return image_pollinations(prompt, w, h, seed)
-    except Exception:
-        pass
     try:
         return image_cpu(prompt, w, h, seed)
     except Exception as e:
@@ -429,7 +411,7 @@ def monter(scenes, W, H, titre, sortie, log, mini):
         os.replace(video, sortie)
 
 # ------------------------------------------------------------------ 5. TOUT ENSEMBLE
-def generer(idee, duree, style, format_, voix, titre, anime=False):
+def generer(idee, duree, style, format_, voix, titre, anime=False, dossier=DOSSIER):
     journal = []
     def log(m):
         print(m); journal.append(m)
@@ -469,7 +451,7 @@ def generer(idee, duree, style, format_, voix, titre, anime=False):
     import unicodedata
     nom = unicodedata.normalize("NFKD", (titre or idee).lower()).encode("ascii", "ignore").decode()
     nom = re.sub(r"[^a-z0-9]+", "_", nom)[:40].strip("_") or "video"
-    sortie = f"{DOSSIER}/{nom}_{time.strftime('%H%M%S')}.mp4"
+    sortie = f"{dossier}/{nom}_{time.strftime('%H%M%S')}.mp4"
     monter(scenes, W, H, titre.strip() if titre else "", sortie, log, max(4.0, int(duree) / n))
     log(f"✅ Vidéo prête : {sortie}")
     yield sortie, "\n".join(journal)
@@ -568,6 +550,30 @@ textarea, input[type=text] { background: rgba(255,255,255,.04) !important; color
 #progres .barre i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,#8b5cf6,#ec4899,#fb923c); transition:width .8s; }
 #progres small { color: var(--gris); font-size:13px; }
 @keyframes tourne { to { transform: rotate(360deg); } }
+#intro { position:fixed; inset:0; z-index:99999; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+  background: radial-gradient(circle at 50% 40%, #3b1d6e 0%, #0b0f24 70%); animation: intro-fin .7s ease 3.2s forwards; }
+#intro .mascotte img { width:150px; height:150px; border-radius:36px; box-shadow:0 20px 60px rgba(236,72,153,.45);
+  animation: intro-saut 1.1s cubic-bezier(.3,1.6,.5,1) both, intro-flotte 2s ease-in-out 1.1s infinite; }
+#intro .titre { font-size:38px; font-weight:800; color:#fff; letter-spacing:-.5px; animation: intro-monte .8s ease .6s both; }
+#intro .titre b { color:#c4b5fd; }
+#intro .sous { color:#c9c7e8; font-size:16px; animation: intro-monte .8s ease .9s both; }
+#intro .points { display:flex; gap:8px; margin-top:10px; animation: intro-monte .6s ease 1.2s both; }
+#intro .points i { width:10px; height:10px; border-radius:50%; background:#fb923c; animation: intro-point 1s ease-in-out infinite; }
+#intro .points i:nth-child(2) { animation-delay:.15s; background:#ec4899; } #intro .points i:nth-child(3) { animation-delay:.3s; background:#8b5cf6; }
+@keyframes intro-saut { 0% { transform: scale(0) rotate(-20deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes intro-flotte { 50% { transform: translateY(-10px); } }
+@keyframes intro-monte { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform:none; } }
+@keyframes intro-point { 50% { transform: translateY(-8px); opacity:.5; } }
+@keyframes intro-fin { to { opacity:0; visibility:hidden; pointer-events:none; } }
+#entete a.chip { text-decoration:none; color:#fff; }
+#connexion { max-width:440px; margin:40px auto !important; padding:28px !important; border-radius:26px; background: var(--verre); border:1px solid var(--bord); }
+#connexion .cx-haut { text-align:center; color:#fff; }
+#connexion .cx-haut img { display:block; margin:0 auto; width:96px; height:96px; border-radius:26px; box-shadow:0 14px 40px rgba(236,72,153,.4); }
+#connexion .cx-haut h2 { font-size:24px; font-weight:800; margin:14px 0 6px; } #connexion .cx-haut h2 b { color:#c4b5fd; }
+#connexion .cx-haut p { color: var(--gris); font-size:14px; line-height:1.5; }
+#cx-bouton { background-image: linear-gradient(90deg,#8b5cf6,#ec4899,#fb923c) !important; border:none !important; color:#fff !important; font-weight:800 !important; border-radius:14px !important; min-height:48px; }
+#connexion input, #connexion textarea { background:#1b2140 !important; color:#fff !important; border:1px solid var(--bord) !important; border-radius:12px !important; }
+#connexion .erreur { color:#fca5a5; text-align:center; font-weight:700; }
 """
 
 PUCES_STYLE = {"🧸 Animation 3D": "Animation 3D", "✏️ Dessin animé": "Dessin animé", "🌸 Anime": "Anime",
@@ -580,9 +586,34 @@ IDEES = {
     "💪 Motivation": "Un jeune garçon qui rate tout au début s'entraîne chaque jour et finit par gagner la course de son école.",
 }
 
-def mes_videos():
-    v = sorted([f"{DOSSIER}/{f}" for f in os.listdir(DOSSIER) if f.endswith(".mp4")], key=os.path.getmtime, reverse=True)
-    return v
+# ------------------------------------------------------------------ comptes (chaque personne a ses vidéos)
+import hashlib, unicodedata
+FICHIER_COMPTES = os.path.join(DOSSIER, "comptes.json")
+def _lire_comptes():
+    try: return json.load(open(FICHIER_COMPTES))
+    except Exception: return {}
+def _hacher(nom, mdp): return hashlib.sha256(f"animestudio:{nom}:{mdp}".encode()).hexdigest()
+def nom_propre(nom):
+    nom = unicodedata.normalize("NFKD", (nom or "invite").strip().lower()).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9_-]+", "_", nom)[:30] or "invite"
+def verifier_compte(nom, mdp):
+    # 1re connexion avec un nouveau nom = création du compte ; ensuite, le mot de passe doit être le même
+    nom = nom_propre(nom)
+    if len(mdp or "") < 4: return False
+    comptes = _lire_comptes()
+    if nom not in comptes:
+        comptes[nom] = _hacher(nom, mdp); json.dump(comptes, open(FICHIER_COMPTES, "w"))
+        print(f"👤 Nouveau compte créé : {nom}")
+        return True
+    return comptes[nom] == _hacher(nom, mdp)
+def utilisateur(user):
+    return nom_propre(user or "invite")
+def dossier_de(user):
+    d = os.path.join(DOSSIER, "comptes", user); os.makedirs(d, exist_ok=True); return d
+
+def mes_videos(user=""):
+    d = dossier_de(utilisateur(user))
+    return sorted([f"{d}/{f}" for f in os.listdir(d) if f.endswith(".mp4")], key=os.path.getmtime, reverse=True)
 
 
 # ------------------------------------------------------------------ images d'illustration des cartes de style
@@ -1016,11 +1047,33 @@ def _icone():
     open(chemin, "wb").write(base64.b64decode(ICONE_PLAT))
     return chemin
 
-def entete_html():
-    n = len(mes_videos())
+def entete_html(user=""):
+    n = len(mes_videos(user))
+    user = utilisateur(user)
     gpu = f"<span class='chip on'>GPU actif</span>" if GPU else "<span class='chip'>Mode sans GPU</span>"
     return f"""<div id='entete'><div class='logo'><div class='icone'><img src='data:image/png;base64,{ICONE_PLAT}' style='width:100%;height:100%;border-radius:inherit'></div>Anime<b>Studio</b> AI</div>
-      <div class='badges'>{gpu}<span class='chip'>🎞️ {n} vidéo{'s' if n > 1 else ''}</span></div></div>"""
+      <div class='badges'>{gpu}<span class='chip'>🎞️ {n} vidéo{'s' if n > 1 else ''}</span>
+      <span class='chip'>👤 {user.capitalize()}</span></div></div>"""
+
+def se_connecter(nom, mdp):
+    nom_ok = nom_propre(nom)
+    if not (nom or "").strip() or len(mdp or "") < 4:
+        return "", gr.update(), gr.update(), "<p class='erreur'>Écris ton nom et un mot de passe d'au moins 4 caractères.</p>", gr.update(), gr.update(), gr.update()
+    nouveau = nom_ok not in _lire_comptes()
+    if not verifier_compte(nom, mdp):
+        return "", gr.update(), gr.update(), "<p class='erreur'>Mot de passe incorrect pour ce nom.</p>", gr.update(), gr.update(), gr.update()
+    print(("🎉 Compte créé : " if nouveau else "👋 Connexion : ") + nom_ok)
+    return (nom_ok, gr.update(visible=False), gr.update(visible=True), "", entete_html(nom_ok), mes_videos(nom_ok), [nom_ok, mdp])
+
+def reprendre(memo):
+    # « rester connecté » : le navigateur se souvient du compte
+    nom, mdp = (memo or ["", ""]) + ["", ""] if not memo or len(memo) < 2 else memo[:2]
+    if nom and mdp and nom_propre(nom) in _lire_comptes() and verifier_compte(nom, mdp):
+        return nom_propre(nom), gr.update(visible=False), gr.update(visible=True), entete_html(nom), mes_videos(nom)
+    return "", gr.update(visible=True), gr.update(visible=False), gr.update(), gr.update()
+
+def se_deconnecter():
+    return "", gr.update(visible=True), gr.update(visible=False), ["", ""]
 
 def avancement(journal, anime):
     # estime le pourcentage à partir des messages de la progression
@@ -1059,12 +1112,13 @@ def progres_html(p, etape, ecoule, fini=False):
       <div class='infos'><b>{etape}</b><div class='barre'><i style='width:{p:.0f}%'></i></div>
       <small>⏱️ {minutes(ecoule)} écoulé · {reste}</small></div></div>"""
 
-def lancer(idee, style, format_, duree, voix, titre, anime):
+def lancer(idee, style, format_, duree, voix, titre, anime, user):
+    mon_dossier = dossier_de(utilisateur(user))
     import threading
     etat = {"sortie": None, "journal": "Démarrage…", "fin": False}
     def travail():
         try:
-            for sortie, journal in generer(idee, duree, PUCES_STYLE[style], PUCES_FORMAT[format_], voix, titre, anime):
+            for sortie, journal in generer(idee, duree, PUCES_STYLE[style], PUCES_FORMAT[format_], voix, titre, anime, mon_dossier):
                 etat["sortie"], etat["journal"] = sortie, journal
         except Exception as e:
             etat["journal"] += f"\n❌ Erreur : {e}"
@@ -1077,47 +1131,69 @@ def lancer(idee, style, format_, duree, voix, titre, anime):
         time.sleep(1)
     ok = etat["sortie"] is not None
     p, etape = avancement(etat["journal"], anime) if ok else (0, "La vidéo n'a pas pu être faite (regarde la progression)")
-    yield etat["sortie"], etat["journal"], progres_html(p, etape, time.time() - debut, fini=ok), entete_html(), mes_videos()
+    yield etat["sortie"], etat["journal"], progres_html(p, etape, time.time() - debut, fini=ok), entete_html(user), mes_videos(user)
 
 with gr.Blocks(title="Anime Studio AI") as appli:
-    entete = gr.HTML(entete_html())
-    with gr.Tabs():
-        with gr.Tab("✨ Créer"):
-            gr.HTML("""<div id='heros'><div class='tag'>✨ Studio vidéo IA · 100 % gratuit</div>
-              <h1>Transforme tes idées<br>en <em>vidéos IA</em></h1>
-              <p>Écris une idée. L'IA écrit le scénario, dessine chaque scène, ajoute la voix française, les effets et les sous-titres.</p>
-              <div id='atouts'><span>🧠 Scénario IA</span><span>🖼️ Images HD</span><span>🎙️ Voix française</span><span>✨ Effets ciné</span><span>💬 Sous-titres TikTok</span></div></div>""")
-            gr.HTML("<div class='etape'>① Choisis ton style</div>")
-            style = gr.Radio(list(PUCES_STYLE), value="🧸 Animation 3D", show_label=False, elem_classes="cartes-style")
-            gr.HTML("<div class='etape'>② Décris ta vidéo</div>")
-            with gr.Row(elem_id="barre"):
-                idee = gr.Textbox(show_label=False, lines=2, scale=5, elem_id="idee",
-                                  placeholder="Décris la vidéo que tu veux…")
-                bouton = gr.Button("✨ Générer", variant="primary", elem_id="generer", scale=1, min_width=150)
-            anime = gr.Checkbox(value=False, elem_id="anime",
-                                label="🎬 Vraie animation : les personnages bougent vraiment (IA vidéo, beaucoup plus lent : environ 5 min par scène)")
-            with gr.Row(elem_classes="idees"):
-                boutons_idees = [gr.Button(k, size="sm") for k in IDEES]
-            with gr.Accordion("⚙️ Réglages (facultatif)", open=False, elem_classes="carte"):
-                format_ = gr.Radio(list(PUCES_FORMAT), value="📱 TikTok vertical", label="Format", elem_classes="puces")
-                duree = gr.Radio(["20", "30", "40", "60"], value="30", label="Durée (secondes)", elem_classes="puces")
-                titre = gr.Textbox(label="Titre affiché au début (facultatif)")
-                voix = gr.Checkbox(value=True, label="🎙️ Voix off en français")
-            gr.HTML("<div class='etape'>③ Ta vidéo</div>")
-            progres = gr.HTML("")
-            video = gr.Video(label="Ta vidéo", elem_classes="carte")
-            etat = gr.Textbox(label="Progression", lines=6, elem_classes="carte")
-        with gr.Tab("🎞️ Mes vidéos"):
-            galerie = gr.Gallery(value=mes_videos(), label="Mes vidéos", columns=3, height="auto")
-            gr.Button("🔄 Actualiser", size="sm").click(mes_videos, None, galerie)
+    gr.HTML(f"""<div id='intro'><div class='mascotte'><img src='data:image/png;base64,{ICONE_PLAT}'></div>
+      <div class='titre'>Anime <b>Studio</b> AI</div><div class='sous'>Tes idées deviennent des vidéos</div>
+      <div class='points'><i></i><i></i><i></i></div></div>""")
+    user = gr.State("")
+    memo = gr.BrowserState(["", ""], storage_key="animestudio_compte")
+    with gr.Column(visible=True, elem_id="connexion") as ecran_connexion:
+        gr.HTML(f"""<div class='cx-haut'><img src='data:image/png;base64,{ICONE_PLAT}'>
+          <h2>Bienvenue sur Anime <b>Studio</b> AI</h2>
+          <p>Connecte-toi pour retrouver tes vidéos.<br>Première fois ? Choisis simplement un nom et un mot de passe : ton compte est créé tout seul.</p></div>""")
+        cx_nom = gr.Textbox(label="👤 Ton nom", placeholder="Par exemple : Barack")
+        cx_mdp = gr.Textbox(label="🔒 Mot de passe (4 caractères minimum)", type="password")
+        cx_bouton = gr.Button("Se connecter / Créer mon compte", variant="primary", elem_id="cx-bouton")
+        cx_msg = gr.HTML("")
+    with gr.Column(visible=False) as ecran_appli:
+      entete = gr.HTML(entete_html())
+      with gr.Tabs():
+          with gr.Tab("✨ Créer"):
+              gr.HTML("""<div id='heros'><div class='tag'>✨ Studio vidéo IA · 100 % gratuit</div>
+                <h1>Transforme tes idées<br>en <em>vidéos IA</em></h1>
+                <p>Écris une idée. L'IA écrit le scénario, dessine chaque scène, ajoute la voix française, les effets et les sous-titres.</p>
+                <div id='atouts'><span>🧠 Scénario IA</span><span>🖼️ Images HD</span><span>🎙️ Voix française</span><span>✨ Effets ciné</span><span>💬 Sous-titres TikTok</span></div></div>""")
+              gr.HTML("<div class='etape'>① Choisis ton style</div>")
+              style = gr.Radio(list(PUCES_STYLE), value="🧸 Animation 3D", show_label=False, elem_classes="cartes-style")
+              gr.HTML("<div class='etape'>② Décris ta vidéo</div>")
+              with gr.Row(elem_id="barre"):
+                  idee = gr.Textbox(show_label=False, lines=2, scale=5, elem_id="idee",
+                                    placeholder="Décris la vidéo que tu veux…")
+                  bouton = gr.Button("✨ Générer", variant="primary", elem_id="generer", scale=1, min_width=150)
+              anime = gr.Checkbox(value=False, elem_id="anime",
+                                  label="🎬 Vraie animation : les personnages bougent vraiment (IA vidéo, beaucoup plus lent : environ 5 min par scène)")
+              with gr.Row(elem_classes="idees"):
+                  boutons_idees = [gr.Button(k, size="sm") for k in IDEES]
+              with gr.Accordion("⚙️ Réglages (facultatif)", open=False, elem_classes="carte"):
+                  format_ = gr.Radio(list(PUCES_FORMAT), value="📱 TikTok vertical", label="Format", elem_classes="puces")
+                  duree = gr.Radio(["20", "30", "40", "60"], value="30", label="Durée (secondes)", elem_classes="puces")
+                  titre = gr.Textbox(label="Titre affiché au début (facultatif)")
+                  voix = gr.Checkbox(value=True, label="🎙️ Voix off en français")
+              gr.HTML("<div class='etape'>③ Ta vidéo</div>")
+              progres = gr.HTML("")
+              video = gr.Video(label="Ta vidéo", elem_classes="carte")
+              etat = gr.Textbox(label="Progression", lines=6, elem_classes="carte")
+          with gr.Tab("🎞️ Mes vidéos"):
+              galerie = gr.Gallery(value=[], label="Mes vidéos", columns=3, height="auto")
+              gr.Button("🔄 Actualiser", size="sm").click(mes_videos, user, galerie)
+              deco = gr.Button("⏻ Se déconnecter", size="sm")
     for b, k in zip(boutons_idees, IDEES):
         b.click(lambda k=k: IDEES[k], None, idee)
-    bouton.click(lancer, [idee, style, format_, duree, voix, titre, anime], [video, etat, progres, entete, galerie])
+    bouton.click(lancer, [idee, style, format_, duree, voix, titre, anime, user], [video, etat, progres, entete, galerie])
+    sorties_cx = [user, ecran_connexion, ecran_appli, cx_msg, entete, galerie, memo]
+    cx_bouton.click(se_connecter, [cx_nom, cx_mdp], sorties_cx)
+    cx_mdp.submit(se_connecter, [cx_nom, cx_mdp], sorties_cx)
+    deco.click(se_deconnecter, None, [user, ecran_connexion, ecran_appli, memo])
+    appli.load(reprendre, memo, [user, ecran_connexion, ecran_appli, entete, galerie])
 
 import inspect
 options = dict(share=True, debug=True)
 try:
     options["favicon_path"] = _icone()
+    params = inspect.signature(appli.launch).parameters
+    if "pwa" in params: options["pwa"] = True
 except Exception as e:
     print("icône :", e)
 if "css" in inspect.signature(appli.launch).parameters:
