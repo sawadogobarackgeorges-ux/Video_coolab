@@ -40,7 +40,7 @@ try:
 except Exception as e:
     print("(torch n'a pas pu se charger :", e, ")")
     torch, GPU = None, False
-print("GPU détecté :", torch.cuda.get_device_name(0) if GPU else "AUCUN (images faites en ligne par Pollinations)")
+print("GPU détecté :", torch.cuda.get_device_name(0) if GPU else "AUCUN (mode lent sans GPU : petites images faites sur le processeur)")
 
 STYLES = {
     "Animation 3D": "3D animated movie still, cute stylized cartoon characters, big expressive eyes, exaggerated facial expressions, glossy soft skin, cinematic warm lighting, highly detailed 3D render, family animated film style",
@@ -145,7 +145,7 @@ def image_pollinations(prompt, w, h, seed):
     url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt) +
            f"?width={w}&height={h}&seed={seed}&nologo=true")
     chemin = f"{TMP}/poll_{seed}.jpg"
-    for essai in range(3):
+    for essai in range(1):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(req, timeout=180) as r, open(chemin, "wb") as f:
@@ -169,7 +169,26 @@ def creer_image(prompt, w, h, seed):
     try:
         return image_pollinations(prompt, w, h, seed)
     except Exception:
+        pass
+    try:
+        return image_cpu(prompt, w, h, seed)
+    except Exception as e:
+        print("Image locale impossible :", e)
         return image_vide(w, h, seed)
+
+_cpu_pipe = None
+def image_cpu(prompt, w, h, seed):
+    # secours sans GPU : petit modèle rapide (1 étape) qui tourne sur le processeur
+    global _cpu_pipe
+    if _cpu_pipe is None:
+        from diffusers import AutoPipelineForText2Image
+        _cpu_pipe = AutoPipelineForText2Image.from_pretrained("stabilityai/sd-turbo", torch_dtype=torch.float32)
+        _cpu_pipe.set_progress_bar_config(disable=True)
+    r = 512 / max(w, h)
+    pw, ph = int(w * r) // 64 * 64, int(h * r) // 64 * 64
+    img = _cpu_pipe(prompt=prompt[:300], width=pw, height=ph, num_inference_steps=2, guidance_scale=0.0,
+                    generator=torch.Generator("cpu").manual_seed(seed)).images[0]
+    return img.resize((w, h), Image.LANCZOS)
 
 
 # ------------------------------------------------------------------ 2b. VRAIE ANIMATION (IA vidéo LTX-Video)
