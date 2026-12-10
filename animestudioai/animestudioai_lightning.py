@@ -618,8 +618,34 @@ with gr.Blocks(title="Anime Studio AI") as appli:
         b.click(lambda k=k: IDEES[k], None, idee)
     bouton.click(lancer, [idee, style, format_, duree, voix, titre, anime], [video, etat, entete, galerie])
 
+# icône de l'onglet : le clap violet d'Anime Studio AI (à la place du logo Gradio)
+def _icone():
+    t = 128
+    fond = Image.new("RGB", (t, t))
+    px = fond.load()
+    for y in range(t):
+        for x in range(t):
+            k = (x + y) / (2 * t)
+            px[x, y] = (int(139 + (236 - 139) * k), int(92 + (72 - 92) * k), int(246 + (153 - 246) * k))
+    masque = Image.new("L", (t, t), 0)
+    ImageDraw.Draw(masque).rounded_rectangle([0, 0, t - 1, t - 1], 30, fill=255)
+    ic = Image.new("RGBA", (t, t), (0, 0, 0, 0)); ic.paste(fond, (0, 0), masque)
+    d = ImageDraw.Draw(ic)
+    d.rounded_rectangle([24, 56, 104, 104], 8, fill=(30, 27, 46))
+    d.polygon([(24, 36), (100, 22), (104, 42), (28, 56)], fill=(30, 27, 46))
+    for i in range(4):
+        x = 34 + i * 18
+        d.polygon([(x, 34 - i * 3), (x + 9, 32 - i * 3), (x + 14, 50 - i * 3), (x + 5, 52 - i * 3)], fill=(255, 255, 255))
+    d.rectangle([24, 64, 104, 70], fill=(255, 255, 255))
+    chemin = os.path.join(TMP, "icone.png"); ic.save(chemin)
+    return chemin
+
 import inspect
 options = dict(share=True, debug=True)
+try:
+    options["favicon_path"] = _icone()
+except Exception as e:
+    print("icône :", e)
 if "css" in inspect.signature(appli.launch).parameters:
     options.update(css=CSS, theme=gr.themes.Base(primary_hue="orange", neutral_hue="slate"))
 else:
