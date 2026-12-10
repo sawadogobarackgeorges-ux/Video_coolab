@@ -1,4 +1,10 @@
-!pip install -q -U diffusers transformers accelerate peft safetensors sentencepiece gTTS imageio imageio-ffmpeg gradio
+# --- installation (sans toucher à la version de torch déjà installée, pour garder le GPU) ---
+import subprocess, sys
+_tv = subprocess.run([sys.executable, "-c", "import torch; print(torch.__version__)"], capture_output=True, text=True).stdout.strip()
+open("/tmp/contraintes.txt", "w").write(f"torch=={_tv}\n" if _tv else "")
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "-c", "/tmp/contraintes.txt",
+                "diffusers", "transformers", "accelerate", "peft", "safetensors", "sentencepiece",
+                "gTTS", "imageio", "imageio-ffmpeg", "gradio"])
 
 # =====================================================================
 #  ANIME STUDIO AI  —  version « un seul notebook »  (kaggle)
@@ -29,7 +35,10 @@ FPS = 24
 try:
     import torch
     GPU = torch.cuda.is_available()
-except Exception:
+    if not GPU:
+        print(f"(torch {torch.__version__} : aucun GPU visible — vérifie Paramètres > Accélérateur = GPU T4 x2, puis redémarre la session)")
+except Exception as e:
+    print("(torch n'a pas pu se charger :", e, ")")
     torch, GPU = None, False
 print("GPU détecté :", torch.cuda.get_device_name(0) if GPU else "AUCUN (images faites en ligne par Pollinations)")
 
