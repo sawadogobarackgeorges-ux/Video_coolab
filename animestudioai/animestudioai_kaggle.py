@@ -55,7 +55,8 @@ STYLES = {
     "Aquarelle": "soft watercolor storybook illustration, pastel colors, gentle paper texture",
 }
 QUALITE = "masterpiece, best quality, cinematic composition, dramatic rim lighting, volumetric light, depth of field, vibrant colors, ultra detailed, sharp focus"
-NEGATIF = "text, letters, watermark, logo, blurry, deformed, extra fingers, ugly, low quality"
+NEGATIF = ("text, letters, watermark, logo, signature, blurry, lowres, low quality, ugly, deformed, disfigured, bad anatomy, "
+           "bad hands, extra fingers, missing fingers, fused fingers, mutated hands, extra limbs, extra arms, bad face, cross-eyed, duplicate")
 
 # ------------------------------------------------------------------ 1. SCÉNARIO
 _llm = None
@@ -131,17 +132,34 @@ def liberer_llm():
 
 # ------------------------------------------------------------------ 2. IMAGES
 _pipe = None
+PARAMS_IMG = dict(num_inference_steps=8, guidance_scale=0)
 def charger_sdxl():
-    global _pipe
+    # DreamShaper XL Lightning : bien meilleur pour la 3D, le dessin animé et l'anime (mains, visages, détails),
+    # et rapide (6 étapes). Si le téléchargement échoue : SDXL de base + Lightning, comme avant.
+    global _pipe, PARAMS_IMG
     if _pipe is None:
-        from diffusers import StableDiffusionXLPipeline, EulerDiscreteScheduler, AutoencoderKL
-        from huggingface_hub import hf_hub_download
+        from diffusers import StableDiffusionXLPipeline, EulerDiscreteScheduler, DPMSolverMultistepScheduler, AutoencoderKL
         vae = AutoencoderKL.from_pretrained("madebyollin/sdxl-vae-fp16-fix", torch_dtype=torch.float16)
-        p = StableDiffusionXLPipeline.from_pretrained("stabilityai/stable-diffusion-xl-base-1.0", vae=vae,
-                                                      torch_dtype=torch.float16, variant="fp16").to("cuda:0")
-        p.load_lora_weights(hf_hub_download("ByteDance/SDXL-Lightning", "sdxl_lightning_8step_lora.safetensors"))
-        p.fuse_lora()
-        p.scheduler = EulerDiscreteScheduler.from_config(p.scheduler.config, timestep_spacing="trailing")
+        try:
+            try:
+                p = StableDiffusionXLPipeline.from_pretrained("Lykon/dreamshaper-xl-lightning", vae=vae,
+                                                              torch_dtype=torch.float16, variant="fp16")
+            except Exception:
+                p = StableDiffusionXLPipeline.from_pretrained("Lykon/dreamshaper-xl-lightning", vae=vae, torch_dtype=torch.float16)
+            p.scheduler = DPMSolverMultistepScheduler.from_config(p.scheduler.config, algorithm_type="sde-dpmsolver++",
+                                                                  use_karras_sigmas=True)
+            PARAMS_IMG = dict(num_inference_steps=6, guidance_scale=2.0)
+            print("Modèle d'images : DreamShaper XL Lightning")
+        except Exception as e:
+            print("DreamShaper indisponible, modèle de secours :", str(e)[:150])
+            from huggingface_hub import hf_hub_download
+            p = StableDiffusionXLPipeline.from_pretrained("stabilityai/stable-diffusion-xl-base-1.0", vae=vae,
+                                                          torch_dtype=torch.float16, variant="fp16")
+            p.load_lora_weights(hf_hub_download("ByteDance/SDXL-Lightning", "sdxl_lightning_8step_lora.safetensors"))
+            p.fuse_lora()
+            p.scheduler = EulerDiscreteScheduler.from_config(p.scheduler.config, timestep_spacing="trailing")
+            PARAMS_IMG = dict(num_inference_steps=8, guidance_scale=0)
+        p = p.to("cuda:0")
         p.set_progress_bar_config(disable=True)
         _pipe = p
     return _pipe
@@ -156,7 +174,7 @@ def creer_image(prompt, w, h, seed):
     if GPU:
         g = torch.Generator("cuda").manual_seed(seed)
         return charger_sdxl()(prompt=prompt, negative_prompt=NEGATIF, width=w, height=h,
-                              num_inference_steps=8, guidance_scale=0, generator=g).images[0]
+                              generator=g, **PARAMS_IMG).images[0]
     try:
         return image_cpu(prompt, w, h, seed)
     except Exception as e:
@@ -306,7 +324,7 @@ def masque_vignette(W, H):
 
 def grains(W, H, n=6):
     rng = np.random.default_rng(1)
-    return [rng.normal(0, 6, (H, W, 1)).astype(np.float32) for _ in range(n)]
+    return [rng.normal(0, 3, (H, W, 1)).astype(np.float32) for _ in range(n)]
 
 def fuite_lumiere(W, H):
     # grande tache de lumière chaude qui glisse sur l'image
@@ -345,14 +363,15 @@ class Particules:
             x = self.x[i] + 12 * math.sin(f / 30 + self.ph[i])
             a = int(110 + 110 * math.sin(f / 9 + self.ph[i]))
             r = self.t[i]
+            d.ellipse((x - 2.2 * r, y - 2.2 * r, x + 2.2 * r, y + 2.2 * r), fill=(255, 220, 170, max(a, 0) // 5))
             d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 240, 200, max(a, 0)))
-        calque = calque.filter(ImageFilter.GaussianBlur(1.2))
         img.paste(calque, (0, 0), calque)
 
 def monter(scenes, W, H, titre, sortie, log, mini):
     fs, ft = police(int(W * 0.085)), police(int(W * 0.105))
     video = f"{TMP}/muet.mp4"
-    wr = imageio.get_writer(video, fps=FPS, codec="libx264", quality=8, macro_block_size=1)
+    wr = imageio.get_writer(video, fps=FPS, codec="libx264", quality=None, bitrate=None, macro_block_size=1,
+                            ffmpeg_params=["-preset", "veryfast", "-crf", "24", "-maxrate", "4M", "-bufsize", "8M", "-movflags", "+faststart"])
     vign, grain, fuite = masque_vignette(W, H), grains(W, H), fuite_lumiere(W, H)
     parts = Particules(W, H)
     total = 0
@@ -426,7 +445,7 @@ def generer(idee, duree, style, format_, voix, titre, anime=False, dossier=DOSSI
     scenes = ecrire_scenario(idee.strip(), n, log); yield None, "\n".join(journal)
     for i, s in enumerate(scenes):
         log(f"Scène {i + 1} : {s['texte']}")
-    liberer_llm()
+    if not (GPU and torch.cuda.device_count() > 1): liberer_llm()
     graine = random.randint(0, 10**6)
     for i, s in enumerate(scenes):
         log(f"Image {i + 1}/{n}…"); yield None, "\n".join(journal)
@@ -607,6 +626,8 @@ textarea, input[type=text] { background: rgba(255,255,255,.04) !important; color
 .param input[type=checkbox] { accent-color:#ec4899; background:#ec4899 !important; }
 .ok { color:#86efac; font-weight:700; } .erreur { color:#fca5a5; font-weight:700; }
 .apropos { text-align:center; color: var(--gris); font-size:12px; margin-top:10px; }
+#publier { gap:10px !important; margin-top:10px; }
+.bouton-verre { background: rgba(255,255,255,.08) !important; color:#fff !important; border:1px solid var(--bord) !important; font-weight:700 !important; }
 """
 
 PUCES_STYLE = {"🧸 Animation 3D": "Animation 3D", "✏️ Dessin animé": "Dessin animé", "🌸 Anime": "Anime",
@@ -662,11 +683,10 @@ def preparer_apercus():
             for k in a_faire:
                 g = torch.Generator("cuda").manual_seed(7)
                 img = charger_sdxl()(prompt=f"{SUJET_APERCU}, {STYLES[k]}, {QUALITE}", negative_prompt=NEGATIF,
-                                     width=768, height=768, num_inference_steps=8, guidance_scale=0, generator=g).images[0]
+                                     width=768, height=768, generator=g, **PARAMS_IMG).images[0]
                 img.resize((320, 320), Image.LANCZOS).save(os.path.join(dossier, k + ".jpg"), quality=82)
         except Exception as e:
             print("Images des styles :", e)
-        liberer_sdxl()
     for i, k in enumerate(PUCES_STYLE.values()):
         f = os.path.join(dossier, k + ".jpg")
         if os.path.exists(f):
@@ -1214,7 +1234,11 @@ with gr.Blocks(title="Anime Studio AI") as appli:
                   voix = gr.Checkbox(value=True, label="🎙️ Voix off en français")
               gr.HTML("<div class='etape'>③ Ta vidéo</div>")
               progres = gr.HTML("")
-              video = gr.Video(label="Ta vidéo", elem_classes="carte")
+              video = gr.Video(label="Ta vidéo", elem_classes="carte", elem_id="ma-video")
+              with gr.Row(elem_id="publier"):
+                  b_publier = gr.Button("📤 Publier (TikTok, YouTube, WhatsApp…)", variant="primary", elem_classes="bouton-degrade")
+                  b_telecharger = gr.Button("⬇️ Télécharger", elem_classes="bouton-verre")
+              pub_msg = gr.HTML("")
               etat = gr.Textbox(label="Progression", lines=6, elem_classes="carte")
           with gr.Tab("🎞️ Mes vidéos"):
               galerie = gr.Gallery(value=[], label="Mes vidéos", columns=3, height="auto")
@@ -1245,7 +1269,25 @@ with gr.Blocks(title="Anime Studio AI") as appli:
               gr.HTML(f"<p class='apropos'>Anime Studio AI · version {VERSION} · images, voix et montage faits par l'application</p>")
     for b, k in zip(boutons_idees, IDEES):
         b.click(lambda k=k: IDEES[k], None, idee)
-    bouton.click(lancer, [idee, style, format_, duree, voix, titre, anime, user], [video, etat, progres, entete, galerie])
+    bouton.click(lancer, [idee, style, format_, duree, voix, titre, anime, user], [video, etat, progres, entete, galerie], show_progress="hidden")
+    JS_VIDEO = """
+    async () => {
+      const mode = 'MODE';
+      const v = document.querySelector('#ma-video video');
+      if (!v || !v.src) return "<p class='erreur'>Crée d'abord une vidéo, puis appuie ici.</p>";
+      const blob = await (await fetch(v.src)).blob();
+      const fichier = new File([blob], 'anime_studio_ai.mp4', {type: 'video/mp4'});
+      if (mode === 'publier' && navigator.canShare && navigator.canShare({files: [fichier]})) {
+        try { await navigator.share({files: [fichier], title: 'Ma vidéo Anime Studio AI'}); return "<p class='ok'>✅ Choisis TikTok, YouTube, WhatsApp… dans la liste.</p>"; }
+        catch (e) { if (e.name === 'AbortError') return ""; }
+      }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'anime_studio_ai.mp4';
+      document.body.appendChild(a); a.click(); a.remove();
+      return mode === 'publier' ? "<p class='ok'>⬇️ Vidéo téléchargée : ouvre TikTok ou YouTube et choisis-la dans ta galerie.</p>"
+                                : "<p class='ok'>⬇️ Vidéo téléchargée dans ton téléphone.</p>";
+    }"""
+    b_publier.click(None, None, pub_msg, js=JS_VIDEO.replace("MODE", "publier"))
+    b_telecharger.click(None, None, pub_msg, js=JS_VIDEO.replace("MODE", "telecharger"))
     sorties_cx = [user, ecran_connexion, ecran_appli, cx_msg, entete, galerie, memo]
     cx_bouton.click(se_connecter, [cx_nom, cx_mdp], sorties_cx)
     cx_mdp.submit(se_connecter, [cx_nom, cx_mdp], sorties_cx)
