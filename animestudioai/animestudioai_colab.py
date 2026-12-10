@@ -21,6 +21,9 @@ import imageio_ffmpeg
 import gradio as gr
 
 PLATEFORME = "colab"
+# 💖 Lien de don (PayPal.me, Ko-fi, Tipeee…) : colle ton lien entre les guillemets. Vide = bouton « bientôt disponible ».
+LIEN_DON = ""
+VERSION = "1.0"
 if PLATEFORME == "colab":
     from google.colab import drive
     drive.mount('/content/drive')
@@ -465,7 +468,7 @@ body, gradio-app, .gradio-container { background: var(--fond) !important; color:
   font-family:'Plus Jakarta Sans','Segoe UI',sans-serif !important; }
 .gradio-container { max-width: 1040px !important; margin:auto !important; position:relative; overflow:hidden; }
 .gradio-container::before, .gradio-container::after { content:""; position:fixed; width:620px; height:620px; border-radius:50%;
-  filter: blur(120px); opacity:.35; z-index:0; pointer-events:none; animation: flotte 16s ease-in-out infinite alternate; }
+  filter: blur(110px); opacity:.5; z-index:0; pointer-events:none; animation: flotte 9s ease-in-out infinite alternate; }
 .gradio-container::before { background: var(--a1); top:-220px; left:-160px; }
 .gradio-container::after { background: var(--a2); bottom:-260px; right:-180px; animation-delay:-8s; }
 @keyframes flotte { to { transform: translate(120px, 80px) scale(1.15); } }
@@ -574,6 +577,36 @@ textarea, input[type=text] { background: rgba(255,255,255,.04) !important; color
 #cx-bouton { background-image: linear-gradient(90deg,#8b5cf6,#ec4899,#fb923c) !important; border:none !important; color:#fff !important; font-weight:800 !important; border-radius:14px !important; min-height:48px; }
 #connexion input, #connexion textarea { background:#1b2140 !important; color:#fff !important; border:1px solid var(--bord) !important; border-radius:12px !important; }
 #connexion .erreur { color:#fca5a5; text-align:center; font-weight:700; }
+#fond-anime { position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+#fond-anime .aurore { position:absolute; width:70vmax; height:70vmax; border-radius:50%; filter:blur(90px); opacity:.45; mix-blend-mode:screen; }
+#fond-anime .a1 { background:#7c3aed; top:-30vmax; left:-20vmax; animation: aurore1 14s ease-in-out infinite alternate; }
+#fond-anime .a2 { background:#ec4899; bottom:-35vmax; right:-25vmax; animation: aurore2 17s ease-in-out infinite alternate; }
+#fond-anime .a3 { background:#0ea5e9; top:30%; left:30%; width:45vmax; height:45vmax; opacity:.25; animation: aurore3 20s ease-in-out infinite alternate; }
+@keyframes aurore1 { to { transform: translate(25vw, 20vh) scale(1.2); } }
+@keyframes aurore2 { to { transform: translate(-30vw, -15vh) scale(1.3); } }
+@keyframes aurore3 { 0% { transform: translate(-20vw, 10vh); } 100% { transform: translate(15vw, -20vh) scale(1.4); } }
+#fond-anime i { position:absolute; width:var(--s); height:var(--s); border-radius:50%; background:#fff; box-shadow:0 0 8px #fff;
+  animation: scintille var(--t) ease-in-out var(--d) infinite; }
+@keyframes scintille { 0%,100% { opacity:.1; transform:scale(.6); } 50% { opacity:1; transform:scale(1.2); } }
+#fond-anime b { position:absolute; bottom:-30px; width:var(--s); height:var(--s); border-radius:50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.9), rgba(244,114,182,.35) 60%, transparent 70%);
+  animation: monte var(--t) linear var(--d) infinite; }
+@keyframes monte { 0% { transform: translate(0,0); opacity:0; } 10% { opacity:.8; } 50% { transform: translate(30px,-55vh); }
+  90% { opacity:.6; } 100% { transform: translate(-20px,-110vh); opacity:0; } }
+#fond-anime .filante { position:absolute; top:12%; left:-10%; width:160px; height:2px; border-radius:2px;
+  background: linear-gradient(90deg, transparent, #fff); transform: rotate(18deg); animation: filante 7s ease-in 2s infinite; opacity:0; }
+#fond-anime .f2 { top:40%; animation-delay: 5.5s; animation-duration: 9s; }
+@keyframes filante { 0% { transform: translate(0,0) rotate(18deg); opacity:0; } 3% { opacity:1; } 15% { transform: translate(120vw, 40vh) rotate(18deg); opacity:0; } 100% { opacity:0; } }
+.param .block, .param .form, .param fieldset { background:transparent !important; border:none !important; box-shadow:none !important; }
+.param input, .param textarea { background:#1b2140 !important; color:#fff !important; border:1px solid var(--bord) !important; border-radius:12px !important; }
+.param { background: var(--verre) !important; border:1px solid var(--bord) !important; padding:20px !important; border-radius:20px !important; margin-bottom:14px !important; }
+.param h3 { color:#fff; font-size:18px; font-weight:800; margin:0 0 4px; } .param p { color: var(--gris); margin:0 0 8px; }
+.don { background: linear-gradient(135deg, rgba(236,72,153,.18), rgba(139,92,246,.18)) !important; }
+.bouton-degrade { background-image: linear-gradient(90deg,#8b5cf6,#ec4899,#fb923c) !important; border:none !important; color:#fff !important; font-weight:800 !important; }
+.param button:not(.bouton-degrade) { background: rgba(255,255,255,.08) !important; color:#fff !important; border:1px solid var(--bord) !important; border-radius:12px !important; font-weight:700 !important; }
+.param input[type=checkbox] { accent-color:#ec4899; background:#ec4899 !important; }
+.ok { color:#86efac; font-weight:700; } .erreur { color:#fca5a5; font-weight:700; }
+.apropos { text-align:center; color: var(--gris); font-size:12px; margin-top:10px; }
 """
 
 PUCES_STYLE = {"🧸 Animation 3D": "Animation 3D", "✏️ Dessin animé": "Dessin animé", "🌸 Anime": "Anime",
@@ -1050,9 +1083,8 @@ def _icone():
 def entete_html(user=""):
     n = len(mes_videos(user))
     user = utilisateur(user)
-    gpu = f"<span class='chip on'>GPU actif</span>" if GPU else "<span class='chip'>Mode sans GPU</span>"
     return f"""<div id='entete'><div class='logo'><div class='icone'><img src='data:image/png;base64,{ICONE_PLAT}' style='width:100%;height:100%;border-radius:inherit'></div>Anime<b>Studio</b> AI</div>
-      <div class='badges'>{gpu}<span class='chip'>🎞️ {n} vidéo{'s' if n > 1 else ''}</span>
+      <div class='badges'><span class='chip'>🎞️ {n} vidéo{'s' if n > 1 else ''}</span>
       <span class='chip'>👤 {user.capitalize()}</span></div></div>"""
 
 def se_connecter(nom, mdp):
@@ -1137,6 +1169,13 @@ with gr.Blocks(title="Anime Studio AI") as appli:
     gr.HTML(f"""<div id='intro'><div class='mascotte'><img src='data:image/png;base64,{ICONE_PLAT}'></div>
       <div class='titre'>Anime <b>Studio</b> AI</div><div class='sous'>Tes idées deviennent des vidéos</div>
       <div class='points'><i></i><i></i><i></i></div></div>""")
+    random.seed(3)
+    etoiles = "".join(f"<i style='left:{random.uniform(0,100):.1f}%;top:{random.uniform(0,100):.1f}%;"
+                      f"--t:{random.uniform(2,6):.1f}s;--d:-{random.uniform(0,6):.1f}s;--s:{random.choice([2,2,3,4])}px'></i>" for _ in range(45))
+    bulles = "".join(f"<b style='left:{random.uniform(0,100):.1f}%;--t:{random.uniform(14,30):.0f}s;--d:-{random.uniform(0,30):.0f}s;"
+                     f"--s:{random.uniform(6,18):.0f}px'></b>" for _ in range(18))
+    gr.HTML(f"<div id='fond-anime'><div class='aurore a1'></div><div class='aurore a2'></div><div class='aurore a3'></div>"
+            f"{etoiles}{bulles}<span class='filante'></span><span class='filante f2'></span></div>")
     user = gr.State("")
     memo = gr.BrowserState(["", ""], storage_key="animestudio_compte")
     with gr.Column(visible=True, elem_id="connexion") as ecran_connexion:
@@ -1178,7 +1217,30 @@ with gr.Blocks(title="Anime Studio AI") as appli:
           with gr.Tab("🎞️ Mes vidéos"):
               galerie = gr.Gallery(value=[], label="Mes vidéos", columns=3, height="auto")
               gr.Button("🔄 Actualiser", size="sm").click(mes_videos, user, galerie)
-              deco = gr.Button("⏻ Se déconnecter", size="sm")
+          with gr.Tab("⚙️ Paramètres"):
+              with gr.Column(elem_classes="carte param"):
+                  gr.HTML("<h3>🎨 Mes préférences</h3><p>Ces choix seront mis par défaut à chaque nouvelle vidéo.</p>")
+                  p_style = gr.Dropdown(list(PUCES_STYLE), value="🧸 Animation 3D", label="Style préféré")
+                  p_format = gr.Radio(list(PUCES_FORMAT), value="📱 TikTok vertical", label="Format préféré", elem_classes="puces")
+                  p_duree = gr.Radio(["20", "30", "40", "60"], value="30", label="Durée préférée (secondes)", elem_classes="puces")
+                  p_voix = gr.Checkbox(value=True, label="🎙️ Voix off en français")
+                  p_ok = gr.Button("💾 Enregistrer mes préférences", variant="primary", elem_classes="bouton-degrade")
+                  p_msg = gr.HTML("")
+              with gr.Column(elem_classes="carte param"):
+                  gr.HTML("<h3>👤 Mon compte</h3>")
+                  m_ancien = gr.Textbox(label="Mot de passe actuel", type="password")
+                  m_nouveau = gr.Textbox(label="Nouveau mot de passe (4 caractères minimum)", type="password")
+                  m_ok = gr.Button("🔒 Changer mon mot de passe")
+                  m_msg = gr.HTML("")
+                  deco = gr.Button("⏻ Se déconnecter")
+              with gr.Column(elem_classes="carte param don"):
+                  gr.HTML("<h3>💖 Soutenir Anime Studio AI</h3><p>L'application est gratuite. Si elle te plaît, tu peux faire un petit don "
+                          "pour aider son créateur à la faire grandir. Merci ! 🙏</p>")
+                  if LIEN_DON:
+                      gr.Button("💖 Faire un don", link=LIEN_DON, variant="primary", elem_classes="bouton-degrade")
+                  else:
+                      gr.Button("💖 Dons bientôt disponibles", interactive=False)
+              gr.HTML(f"<p class='apropos'>Anime Studio AI · version {VERSION} · images, voix et montage faits par l'application</p>")
     for b, k in zip(boutons_idees, IDEES):
         b.click(lambda k=k: IDEES[k], None, idee)
     bouton.click(lancer, [idee, style, format_, duree, voix, titre, anime, user], [video, etat, progres, entete, galerie])
@@ -1187,6 +1249,27 @@ with gr.Blocks(title="Anime Studio AI") as appli:
     cx_mdp.submit(se_connecter, [cx_nom, cx_mdp], sorties_cx)
     deco.click(se_deconnecter, None, [user, ecran_connexion, ecran_appli, memo])
     appli.load(reprendre, memo, [user, ecran_connexion, ecran_appli, entete, galerie])
+    # préférences gardées dans le navigateur
+    prefs = gr.BrowserState({}, storage_key="animestudio_prefs")
+    def enregistrer_prefs(st, fo, du, vo):
+        return {"style": st, "format": fo, "duree": du, "voix": vo}, st, fo, du, vo, "<p class='ok'>✅ Préférences enregistrées.</p>"
+    p_ok.click(enregistrer_prefs, [p_style, p_format, p_duree, p_voix], [prefs, style, format_, duree, voix, p_msg])
+    def appliquer_prefs(p):
+        p = p or {}
+        st = p.get("style") if p.get("style") in PUCES_STYLE else "🧸 Animation 3D"
+        fo = p.get("format") if p.get("format") in PUCES_FORMAT else "📱 TikTok vertical"
+        du = p.get("duree") if p.get("duree") in ["20", "30", "40", "60"] else "30"
+        vo = p.get("voix", True)
+        return st, fo, du, vo, st, fo, du, vo
+    appli.load(appliquer_prefs, prefs, [style, format_, duree, voix, p_style, p_format, p_duree, p_voix])
+    def changer_mdp(u, ancien, nouveau):
+        if not u: return "<p class='erreur'>Connecte-toi d'abord.</p>"
+        if len(nouveau or "") < 4: return "<p class='erreur'>Le nouveau mot de passe doit faire 4 caractères minimum.</p>"
+        comptes = _lire_comptes()
+        if comptes.get(u) != _hacher(u, ancien): return "<p class='erreur'>Mot de passe actuel incorrect.</p>"
+        comptes[u] = _hacher(u, nouveau); json.dump(comptes, open(FICHIER_COMPTES, "w"))
+        return "<p class='ok'>✅ Mot de passe changé. Reconnecte-toi avec le nouveau la prochaine fois.</p>"
+    m_ok.click(changer_mdp, [user, m_ancien, m_nouveau], m_msg)
 
 import inspect
 options = dict(share=True, debug=True)
