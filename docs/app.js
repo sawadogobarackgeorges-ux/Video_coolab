@@ -934,7 +934,7 @@ demarrer();
 // Musique et voix : audio/musique_peur.mp3 et audio/voix_verset.mp3
 // (sinon sons fabriqués ici). Le film dure DUREE secondes.
 function generique(intro, fin) {
-  const DUREE = 11.5, VOIX_A = 1.0;
+  const DUREE = 16.5, VOIX_A = 1.0;
   const vid = $('#introVideo'); if (vid) vid.load();
   const vidF = $('#introVideoFond'); if (vidF && innerWidth > innerHeight) vidF.load(); else if (vidF) vidF.preload = 'none';
   const t = $('#introTitre');
@@ -994,7 +994,7 @@ function generique(intro, fin) {
   const ctx = AC ? new AC() : null;
   const sons = {};
   const charger = (nom, url) => ctx && fetch(url).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && ctx.decodeAudioData(b)).then(v => { if (v) sons[nom] = v; }).catch(() => {});
-  const prets = ctx ? charger('mix', 'audio/trompette.mp3') : Promise.resolve();
+  const prets = ctx ? charger('mix', 'audio/generique.mp3') : Promise.resolve();
   let maitre = null, echo = null, bruit = null;
   const brancher = () => {
     const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
@@ -1057,16 +1057,21 @@ function generique(intro, fin) {
     if (sonLance || !ctx) return; sonLance = true;
     brancher(); const N = ctx.currentTime + .05;
     const a = (sec, f) => { if (sec >= e) f(N + sec - e); };
-    if (sons.mix) { // la trompette, calée sur le début de la vidéo
-      const d = .2 - e, src = ctx.createBufferSource(); src.buffer = sons.mix; src.connect(ctx.destination);
-      if (d >= 0) src.start(N + d); else if (-d < sons.mix.duration) src.start(N, -d);
+    if (sons.mix && e < sons.mix.duration) { // voix A + musique, déjà mixées
+      const src = ctx.createBufferSource(); src.buffer = sons.mix; src.connect(ctx.destination); src.start(N, e);
     }
   };
   // ---------- le film ----------
-  // film simple : la vidéo de Jésus qui descend + la trompette
+  // film : la vidéo de Jésus qui descend (ralentie) + voix et musique, sans effets
   const film = [
     [.2, () => { const v = $('#introVideo'), vf = $('#introVideoFond'); if (v) { v.play().catch(() => {}); intro.classList.add('video'); } if (vf && innerWidth > innerHeight) vf.play().catch(() => {}); }],
-    [7.6, () => intro.classList.add('titre')],
+    [VOIX_A + .1, () => dire('Car le Seigneur lui-même…')],
+    [VOIX_A + 2.0, () => dire("à la voix d'un archange…")],
+    [VOIX_A + 3.7, () => dire('et au son de la trompette de Dieu…')],
+    [7.1, () => dire('DESCENDRA DU CIEL !', true)],
+    [9.0, () => taire()],
+    [10.1, () => dire('Prépare-toi à la rencontre de ton Dieu !', true)],
+    [13.3, () => { taire(); intro.classList.add('titre'); }],
     [DUREE, fin]
   ];
   const debut = performance.now();
