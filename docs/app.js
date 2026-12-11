@@ -856,7 +856,7 @@ async function demarrer() {
   $('#passerIntro').onclick = finIntro;
   cielIntro(intro);
   let finT = setTimeout(finIntro, 6000);
-  voixIntro(intro, () => { clearTimeout(finT); finT = setTimeout(finIntro, 6800); });
+  voixIntro(intro, () => { clearTimeout(finT); finT = setTimeout(finIntro, 12000); });
 
   const etapes = document.querySelectorAll('.bv-etapes i');
   $('#bvSuivant').onclick = () => {
@@ -932,33 +932,117 @@ demarrer();
 
 
 // Générique : lettres du titre + étoiles + étincelles dorées
-// Voix grave du générique : « Jésus revient… »
+// Générique sonore : tambours, trompette, voix grave « Jésus revient »
 function voixIntro(intro, prolonger) {
-  const a = new Audio('audio/jesus_revient.mp3');
-  a.preload = 'auto'; a.volume = 1;
-  const sous = $('#introVoix');
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const ctx = new AC();
+  let voix = null, lance = false;
+  fetch('audio/jesus_revient.mp3').then(r => r.ok ? r.arrayBuffer() : null)
+    .then(buf => buf && ctx.decodeAudioData(buf)).then(v => { voix = v || null; }).catch(() => {});
+  const sous = $('#introVoix'), ligne = sous && sous.querySelector('span');
+  const dire = (txt, grand) => {
+    if (!ligne) return;
+    sous.classList.remove('cache', 'l1'); ligne.textContent = txt; ligne.classList.toggle('grand', !!grand);
+    requestAnimationFrame(() => requestAnimationFrame(() => sous.classList.add('l1')));
+  };
+  const coup = (fort) => {
+    intro.classList.remove('coup', 'coup-fort'); void intro.offsetWidth;
+    intro.classList.add(fort ? 'coup-fort' : 'coup'); vibrer(fort ? 60 : 25);
+  };
+  // briques sonores
+  const sortie = ctx.createDynamicsCompressor(); sortie.connect(ctx.destination);
+  const maitre = ctx.createGain(); maitre.gain.value = .9; maitre.connect(sortie);
+  const echo = ctx.createConvolver();
+  const ir = ctx.createBuffer(2, ctx.sampleRate * 3.2, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.6); }
+  echo.buffer = ir; const retour = ctx.createGain(); retour.gain.value = .5; echo.connect(retour); retour.connect(maitre);
+  const bruit = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  { const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const vers = (n, mouille = .3) => { n.connect(maitre); const g = ctx.createGain(); g.gain.value = mouille; n.connect(g); g.connect(echo); };
+  const tambour = (t, f = 1) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(36, t + .55);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(f, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + 1.5);
+    o.connect(g); vers(g, .35); o.start(t); o.stop(t + 1.6);
+    const n = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), gn = ctx.createGain();
+    n.buffer = bruit; fl.type = 'lowpass'; fl.frequency.value = 420;
+    gn.gain.setValueAtTime(f * .7, t); gn.gain.exponentialRampToValueAtTime(.0001, t + .35);
+    n.connect(fl); fl.connect(gn); vers(gn, .5); n.start(t); n.stop(t + .4);
+  };
+  const bourdon = (t0, t1) => {
+    const g = ctx.createGain(), fl = ctx.createBiquadFilter();
+    fl.type = 'lowpass'; fl.frequency.value = 190; fl.connect(g); vers(g, .4);
+    g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.35, t0 + 1.8);
+    g.gain.setValueAtTime(.35, t1 - 1.2); g.gain.exponentialRampToValueAtTime(.0001, t1);
+    [[55, 'sawtooth'], [55.5, 'sawtooth'], [27.5, 'sine'], [82.4, 'sawtooth']].forEach(([f, ty]) => { const o = ctx.createOscillator(); o.type = ty; o.frequency.value = f; o.connect(fl); o.start(t0); o.stop(t1); });
+  };
+  const souffle = (t, d) => { // montée avant la trompette
+    const n = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    n.buffer = bruit; n.loop = true; fl.type = 'bandpass'; fl.Q.value = 4;
+    fl.frequency.setValueAtTime(200, t); fl.frequency.exponentialRampToValueAtTime(3500, t + d);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + d); g.gain.exponentialRampToValueAtTime(.0001, t + d + .1);
+    n.connect(fl); fl.connect(g); vers(g, .6); n.start(t); n.stop(t + d + .2);
+  };
+  const trompette = (t, d, notes, monte) => {
+    const g = ctx.createGain(), fl = ctx.createBiquadFilter();
+    fl.type = 'lowpass'; fl.Q.value = 3;
+    fl.frequency.setValueAtTime(300, t); fl.frequency.exponentialRampToValueAtTime(3200, t + .18); fl.frequency.exponentialRampToValueAtTime(1900, t + .6);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + .09);
+    g.gain.setValueAtTime(.22, t + d - .35); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    fl.connect(g); vers(g, .7);
+    const lfo = ctx.createOscillator(), prof = ctx.createGain(); lfo.frequency.value = 5.6;
+    prof.gain.setValueAtTime(0, t); prof.gain.linearRampToValueAtTime(4, t + d * .6); lfo.connect(prof); lfo.start(t); lfo.stop(t + d);
+    notes.forEach(f => [-5, 5].forEach(ct => {
+      const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = ct;
+      o.frequency.setValueAtTime(f * .94, t); o.frequency.exponentialRampToValueAtTime(f, t + .12);
+      if (monte) { o.frequency.setValueAtTime(f, t + d * .45); o.frequency.exponentialRampToValueAtTime(f * 4 / 3, t + d * .6); }
+      prof.connect(o.frequency); o.connect(fl); o.start(t); o.stop(t + d);
+    }));
+  };
+  const parler = (t, debut, duree) => {
+    if (!voix) return;
+    const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 1.6;
+    s.buffer = voix; s.connect(g); vers(g, .18); s.start(t, debut, duree);
+  };
+  const plus = (sec, f) => setTimeout(() => { if (document.body.contains(intro)) f(); }, sec * 1000);
   const jouer = () => {
-    a.currentTime = 0;
-    return a.play().then(() => {
-      prolonger();
-      if (sous) {
-        sous.classList.remove('cache');
-        requestAnimationFrame(() => requestAnimationFrame(() => sous.classList.add('l1')));
-        setTimeout(() => sous.classList.add('l2'), 2600);
-      }
-    });
+    if (lance) return; lance = true;
+    prolonger(); intro.classList.add('grave');
+    const T = ctx.currentTime + .15;
+    bourdon(T, T + 11.5);
+    [0, .9, 1.8, 2.7].forEach((x, k) => { tambour(T + x, .8 + k * .07); plus(.15 + x, () => coup(false)); });
+    souffle(T + 1.7, 1.1);
+    parler(T + .6, .25, 1.75);
+    plus(.75, () => dire('La trompette va sonner…'));
+    tambour(T + 2.85, 1.1);
+    trompette(T + 2.85, .75, [233.08, 349.23, 116.54]);
+    trompette(T + 3.75, 1.7, [233.08, 349.23, 466.16, 116.54], true);
+    plus(3, () => { coup(true); intro.classList.add('lumiere'); });
+    parler(T + 5.0, 2.7, 4.9);
+    plus(5.15, () => { dire('Jésus revient !', true); coup(true); });
+    tambour(T + 5.1, 1.1);
+    [6.1, 6.9, 7.7, 8.5].forEach(x => tambour(T + x, .55));
+    plus(6.75, () => dire('Préparez-vous à la rencontre de votre Seigneur.'));
+    tambour(T + 9.9, 1.15); plus(10.05, () => coup(true));
   };
   setTimeout(() => {
     if (!document.body.contains(intro)) return;
-    jouer().catch(() => {
-      // le navigateur bloque le son : bouton pour l'entendre
-      const b = $('#introSon');
-      if (!b || !a.readyState) return;
+    // le navigateur peut bloquer le son : resume() reste alors en attente
+    ctx.resume().then(() => { if (ctx.state === 'running') jouer(); }).catch(() => {});
+    setTimeout(() => {
+      if (lance || ctx.state === 'running') return;
+      const b = $('#introSon'); if (!b) return;
       b.classList.remove('cache');
-      b.onclick = e => { e.stopPropagation(); b.classList.add('cache'); jouer().catch(() => {}); };
-    });
-  }, 700);
-  const couper = new MutationObserver(() => { if (intro.classList.contains('fin')) { let v = 1; const f = setInterval(() => { v -= .1; if (v <= 0) { a.pause(); clearInterval(f); } else a.volume = v; }, 60); couper.disconnect(); } });
+      b.onclick = e => { e.stopPropagation(); b.classList.add('cache'); ctx.resume().then(jouer); };
+    }, 400);
+  }, 500);
+  const couper = new MutationObserver(() => {
+    if (!intro.classList.contains('fin')) return;
+    couper.disconnect();
+    try { maitre.gain.setTargetAtTime(0, ctx.currentTime, .25); } catch (e) {}
+    setTimeout(() => ctx.close().catch(() => {}), 1500);
+  });
   couper.observe(intro, { attributes: true, attributeFilter: ['class'] });
 }
 

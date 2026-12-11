@@ -609,11 +609,20 @@ body.ecoute #app{padding-bottom:200px}
 .emo-ic{font-size:20px;line-height:1}
 .qj-chargement{display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 10px;color:var(--doux);text-align:center}
 .qj-chargement .niv-colombe{font-size:60px}
-/* voix du générique */
-.intro-voix{position:absolute;z-index:3;left:0;right:0;top:calc(26px + env(safe-area-inset-top));margin:0 auto;max-width:90%;text-align:center;pointer-events:none}
-.intro-voix span{display:block;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#ffe6a8;text-shadow:0 0 18px rgba(255,200,90,.7),0 2px 8px rgba(0,0,0,.6);opacity:0;transform:translateY(8px) scale(.96);filter:blur(6px);transition:opacity .7s,transform .9s,filter .7s}
-.intro-voix span:first-child{font-size:clamp(22px,4.4vw,34px)}
-.intro-voix span:last-child{font-size:clamp(13px,2.4vw,18px);margin-top:6px;color:#fff;letter-spacing:.04em}
-.intro-voix.l1 span:first-child,.intro-voix.l2 span:last-child{opacity:1;transform:none;filter:none}
-.intro-son{position:absolute;z-index:3;bottom:calc(28px + env(safe-area-inset-bottom));left:22px;color:#fff;font-size:14px;font-weight:700;padding:8px 16px;border-radius:20px;background:rgba(255,190,90,.25);border:1px solid rgba(255,210,130,.5);backdrop-filter:blur(6px);animation:sonPulse 1.4s ease-in-out infinite}
-@keyframes sonPulse{50%{box-shadow:0 0 0 8px rgba(255,200,110,.15)}}
+/* générique sonore */
+.intro-voix{position:absolute;z-index:3;left:0;right:0;top:calc(30px + env(safe-area-inset-top));margin:0 auto;max-width:92%;text-align:center;pointer-events:none}
+.intro-voix span{display:block;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:clamp(16px,3vw,22px);color:#fff;text-shadow:0 0 18px rgba(255,90,60,.7),0 2px 8px rgba(0,0,0,.7);opacity:0;transform:scale(1.25);filter:blur(8px);transition:opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1),filter .5s}
+.intro-voix span.grand{font-size:clamp(30px,6vw,48px);color:#ffe6a8;text-shadow:0 0 26px rgba(255,190,80,.9),0 0 60px rgba(255,120,40,.6)}
+.intro-voix.l1 span{opacity:1;transform:none;filter:none}
+.intro::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(60,0,0,.15),rgba(10,0,0,.92) 75%);opacity:0;transition:opacity 1.2s}
+.intro.grave::after{opacity:1}
+.intro.grave.lumiere::after{opacity:.25;transition:opacity 2.5s}
+.intro.coup{animation:secousse .35s}
+.intro.coup-fort{animation:secousseF .6s}
+.intro.coup .intro-flash,.intro.coup-fort .intro-flash{animation:eclair .5s ease-out}
+@keyframes secousse{20%{transform:translate(3px,-2px)}40%{transform:translate(-3px,2px)}60%{transform:translate(2px,1px)}}
+@keyframes secousseF{10%{transform:translate(6px,-4px) scale(1.01)}25%{transform:translate(-6px,4px)}40%{transform:translate(4px,2px)}60%{transform:translate(-3px,-2px)}}
+@keyframes eclair{0%{opacity:.9}100%{opacity:0}}
+.intro-son{position:absolute;z-index:3;bottom:calc(28px + env(safe-area-inset-bottom));left:22px;color:#fff;font-size:14px;font-weight:700;padding:8px 16px;border-radius:20px;background:rgba(255,120,60,.3);border:1px solid rgba(255,170,110,.6);backdrop-filter:blur(6px);animation:sonPulse 1.4s ease-in-out infinite}
+@keyframes sonPulse{50%{box-shadow:0 0 0 8px rgba(255,140,90,.18)}}
+.intro.coup .intro-flash,.intro.coup-fort .intro-flash{z-index:2}
