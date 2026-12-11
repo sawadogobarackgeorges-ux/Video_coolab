@@ -3,7 +3,7 @@
 
 const CLE = 'parolia';
 const DEFAUT = {
-  prenom: '', email: '', quiz: { record: 0, etoiles: {}, parties: 0, bonnes: 0, total: 0 }, heures: ['06:00'], notif: false, taille: 20,
+  prenom: '', email: '', ia: [], visite: '', quiz: { record: 0, etoiles: {}, parties: 0, bonnes: 0, total: 0 }, heures: ['06:00'], notif: false, taille: 20,
   plan: 'jean21', planJour: 0, lus: [], chapLus: {}, decalage: 0, dejaVu: false,
   favoris: [], dernier: null, recents: [], vitesse: 1, prieres: [], ytLiens: [], medMin: 10, medVolume: 60, medTotal: 0
 };
@@ -771,7 +771,7 @@ function brancherVoix() {
 }
 
 /* ================= Navigation ================= */
-const ORDRE = ['accueil', 'lire', 'plans', 'mediter', 'favoris', 'param'];
+const ORDRE = ['accueil', 'lire', 'plans', 'mediter', 'ia', 'param'];
 
 function placerIndic(nom) {
   const i = ORDRE.indexOf(nom), ind = $('#indic'); ind.style.opacity = i < 0 ? 0 : 1; if (i < 0) return;
@@ -786,7 +786,7 @@ function allerVue(nom, rafraichir = true) {
   document.querySelectorAll('.vue').forEach(v => v.classList.toggle('active', v.id === `v-${nom}`));
   document.querySelectorAll('.menu-liens button').forEach(b => b.classList.toggle('actif', b.dataset.vue === nom));
   placerIndic(nom);
-  if (rafraichir) ({ accueil: afficherAccueil, lire: () => afficherLivres(), plans: afficherPlans, mediter: afficherMediter, favoris: afficherFavoris, param: afficherParam, quiz: afficherQuiz })[nom]();
+  if (rafraichir) ({ accueil: afficherAccueil, lire: () => afficherLivres(), plans: afficherPlans, mediter: afficherMediter, favoris: afficherFavoris, param: afficherParam, quiz: afficherQuiz, ia: afficherIA })[nom]();
   window.scrollTo(0, 0);
 }
 addEventListener('resize', () => { const a = document.querySelector('.menu-liens button.actif'); if (a) placerIndic(a.dataset.vue); });
@@ -853,7 +853,7 @@ async function demarrer() {
     const dire = t => { err.textContent = t; err.classList.remove('cache'); vibrer(30); };
     if (!prenom) return dire('Écris ton prénom 🙂');
     if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email)) return dire('Écris une adresse email valide (ex. : marie@gmail.com)');
-    err.classList.add('cache'); etat.prenom = prenom; etat.email = email; sauver();
+    err.classList.add('cache'); etat.prenom = prenom; etat.email = email; sauver(); serveur('inscription', { prenom, email, appareil: navigator.userAgent.slice(0, 80) });
     if (etat.dejaVu) { $('#bienvenue').classList.add('cache'); entrerApp(); return; }
     $('#bvE1').classList.add('cache'); $('#bvE2').classList.remove('cache'); etapes[1].classList.add('on');
   };
@@ -874,13 +874,13 @@ async function demarrer() {
   $('#btnFavori').onclick = e => { majCoeur(e.currentTarget, basculerFavori(versetDuJour())); afficherFavorisAccueil(); };
   $('#btnLireJour').onclick = lireAujourdhui;
   $('#banniereQuiz').onclick = () => allerVue('quiz');
-  brancherQuiz();
+  brancherQuiz(); brancherIA();
   $('#btnJaiLu').onclick = marquerLu;
   $('#bulleOui').onclick = () => { marquerLu(); };
   $('#bulleNon').onclick = () => { toast('Allez, on lit ensemble ! 📖'); setTimeout(lireAujourdhui, 500); };
   const autreVerset = () => { etat.decalage = etat.decalage + 1 + Math.floor(Math.random() * 20); sauver(); afficherVerset(); $('#hero').scrollIntoView({ behavior: 'smooth', block: 'center' }); vibrer(10); };
   document.querySelectorAll('#puces button').forEach(b => b.onclick = () => ({
-    quiz: () => allerVue('quiz'), mediter: () => allerVue('mediter'), lire: () => allerVue('lire'), jour: lireAujourdhui, hasard: autreVerset, favoris: () => allerVue('favoris'),
+    ia: () => allerVue('ia'), quiz: () => allerVue('quiz'), mediter: () => allerVue('mediter'), lire: () => allerVue('lire'), jour: lireAujourdhui, hasard: autreVerset, favoris: () => allerVue('favoris'),
     rappels: () => $('#hautCloche').click(),
     inviter: () => partagerTexte(`📖 Je lis la Bible chaque jour avec Parolia : un verset par jour et un rappel pour ne pas oublier. C'est gratuit !\n${LIEN_APP}`)
   })[b.dataset.act]());
@@ -1118,4 +1118,82 @@ function tourEtoiles(t) {
     requestAnimationFrame(boucle);
   })(0);
   return { stop: () => actif = false };
+}
+
+/* ================= Serveur Parolia (Google Apps Script) ================= */
+// Adresse du serveur gratuit (Google Apps Script). Vide = cerveau IA pas encore branché.
+const SERVEUR = '';
+async function serveur(action, donnees = {}) {
+  if (!SERVEUR) return { ok: false, erreur: 'pas-de-serveur' };
+  try {
+    const r = await fetch(SERVEUR, { method: 'POST', body: JSON.stringify({ action, ...donnees }) });
+    return await r.json();
+  } catch (e) { return { ok: false, erreur: 'reseau' }; }
+}
+function visiteDuJour() {
+  if (!etat.email || etat.visite === jourCle()) return;
+  etat.visite = jourCle(); sauver(); serveur('visite', { email: etat.email, prenom: etat.prenom, appareil: navigator.userAgent.slice(0, 80) });
+}
+
+/* ================= Parolia IA ================= */
+const SUGGESTIONS = [
+  () => `Explique-moi le verset du jour : ${versetDuJour().ref}`,
+  () => 'Donne-moi 3 versets quand j\'ai peur',
+  () => 'Crée-moi un quiz de 5 questions sur Moïse',
+  () => 'Prie avec moi pour ma famille',
+  () => 'Résume le livre de Ruth en quelques lignes',
+  () => 'Comment commencer à lire la Bible ?',
+];
+function texteRiche(t) {
+  const esc = t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return esc.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^\s*[\*\-]\s+/gm, '• ').replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>');
+}
+function bulleIA(m) {
+  const b = el('div', { class: `ia-msg ${m.role}` });
+  if (m.role === 'ia') {
+    b.innerHTML = texteRiche(m.text);
+    b.append(el('div', { class: 'ia-outils' },
+      el('button', { onclick: () => ecouterSeul({ ref: 'Parolia IA', text: m.text.replace(/\*\*/g, '') }) }, '🔊 Écouter'),
+      el('button', { onclick: async () => { try { await navigator.clipboard.writeText(m.text.replace(/\*\*/g, '')); toast('Copié'); } catch (e) {} } }, '📋 Copier'),
+      el('button', { onclick: () => partagerTexte(`${m.text.replace(/\*\*/g, '')}\n\n✨ Parolia IA : ${LIEN_APP}`) }, '📤 Partager')));
+  } else b.textContent = m.text;
+  return b;
+}
+function afficherIA() {
+  const fil = $('#iaFil');
+  if (!etat.ia.length) {
+    fil.replaceChildren(el('div', { class: 'ia-bienvenue' }, el('div', { class: 'ia-orbe' }),
+      el('h3', {}, `${etat.prenom ? etat.prenom + ', p' : 'P'}ose-moi tes questions`),
+      el('p', {}, SERVEUR ? 'Je connais la Bible et je t\'aide à la comprendre, à prier et à méditer.' : 'Le cerveau IA arrive très bientôt dans Parolia ✨')));
+  } else fil.replaceChildren(...etat.ia.map(bulleIA));
+  $('#iaSugg').replaceChildren(...(etat.ia.length ? [] : SUGGESTIONS.map((s, i) => { const t = s(); return el('button', { style: `animation-delay:${i * .05}s`, onclick: () => envoyerIA(t) }, t); })));
+  setTimeout(() => fil.lastElementChild && fil.lastElementChild.scrollIntoView({ block: 'end' }), 50);
+}
+let iaOccupe = false;
+async function envoyerIA(texte) {
+  texte = (texte || '').trim(); if (!texte || iaOccupe) return;
+  if (!SERVEUR) { toast('Le cerveau IA sera branché très bientôt ✨'); return; }
+  if ($('#v-ia').classList.contains('active') === false) allerVue('ia');
+  if (!etat.ia.length) $('#iaFil').replaceChildren();
+  $('#iaSugg').replaceChildren(); $('#iaTexte').value = ''; ajusterSaisie();
+  const m = { role: 'moi', text: texte }; etat.ia.push(m); $('#iaFil').append(bulleIA(m));
+  const ecrit = el('div', { class: 'ia-msg ia ia-ecrit' }, el('i'), el('i'), el('i')); $('#iaFil').append(ecrit);
+  ecrit.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  iaOccupe = true; $('#iaEnvoyer').disabled = true;
+  const r = await serveur('ia', { email: etat.email, prenom: etat.prenom, messages: etat.ia.slice(-12) });
+  iaOccupe = false; $('#iaEnvoyer').disabled = false; ecrit.remove();
+  const erreurs = { limite: 'Tu as posé beaucoup de questions aujourd\'hui 🙏 Reviens demain pour continuer.', occupe: 'Je suis très demandé en ce moment. Réessaie dans une minute 🙏', reseau: 'Pas de connexion internet. Vérifie ta connexion et réessaie.', cle: 'Le cerveau IA n\'est pas encore activé sur le serveur.' };
+  const rep = r.ok ? { role: 'ia', text: r.texte } : { role: 'ia', text: erreurs[r.erreur] || 'Oups, je n\'ai pas pu répondre. Réessaie dans un instant 🙏' };
+  if (r.ok) { etat.ia.push(rep); etat.ia = etat.ia.slice(-30); sauver(); } else etat.ia.pop();
+  const b = bulleIA(rep); $('#iaFil').append(b); b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (!r.ok) $('#iaTexte').value = texte;
+}
+function ajusterSaisie() { const t = $('#iaTexte'); t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; }
+function brancherIA() {
+  $('#iaForm').onsubmit = e => { e.preventDefault(); envoyerIA($('#iaTexte').value); };
+  $('#iaTexte').addEventListener('input', ajusterSaisie);
+  $('#iaTexte').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(min-width:860px)').matches) { e.preventDefault(); envoyerIA($('#iaTexte').value); } });
+  $('#iaEffacer').onclick = () => { etat.ia = []; sauver(); afficherIA(); };
+  $('#fExpliquer').onclick = () => { const v = versetFeuille; fermerFeuille(); if (v) { allerVue('ia'); envoyerIA(`Explique-moi ce verset : « ${v.text} » (${v.ref})`); } };
+  visiteDuJour();
 }
