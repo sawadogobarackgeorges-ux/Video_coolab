@@ -854,9 +854,7 @@ async function demarrer() {
     if (!etat.tourVu) presentation(() => { etat.tourVu = true; sauver(); suite(); }); else suite();
   };
   $('#passerIntro').onclick = finIntro;
-  cielIntro(intro);
-  let finT = setTimeout(finIntro, 6000);
-  voixIntro(intro, () => { clearTimeout(finT); finT = setTimeout(finIntro, 12000); });
+  generique(intro, finIntro);
 
   const etapes = document.querySelectorAll('.bv-etapes i');
   $('#bvSuivant').onclick = () => {
@@ -932,147 +930,176 @@ demarrer();
 
 
 // Générique : lettres du titre + étoiles + étincelles dorées
-// Générique sonore : tambours, trompette, voix grave « Jésus revient »
-function voixIntro(intro, prolonger) {
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return;
-  const ctx = new AC();
-  let voix = null, lance = false;
-  fetch('audio/jesus_revient.mp3').then(r => r.ok ? r.arrayBuffer() : null)
-    .then(buf => buf && ctx.decodeAudioData(buf)).then(v => { voix = v || null; }).catch(() => {});
-  const sous = $('#introVoix'), ligne = sous && sous.querySelector('span');
-  const dire = (txt, grand) => {
-    if (!ligne) return;
-    sous.classList.remove('cache', 'l1'); ligne.textContent = txt; ligne.classList.toggle('grand', !!grand);
-    requestAnimationFrame(() => requestAnimationFrame(() => sous.classList.add('l1')));
-  };
-  const coup = (fort) => {
-    intro.classList.remove('coup', 'coup-fort'); void intro.offsetWidth;
-    intro.classList.add(fort ? 'coup-fort' : 'coup'); vibrer(fort ? 60 : 25);
-  };
-  // briques sonores
-  const sortie = ctx.createDynamicsCompressor(); sortie.connect(ctx.destination);
-  const maitre = ctx.createGain(); maitre.gain.value = .9; maitre.connect(sortie);
-  const echo = ctx.createConvolver();
-  const ir = ctx.createBuffer(2, ctx.sampleRate * 3.2, ctx.sampleRate);
-  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.6); }
-  echo.buffer = ir; const retour = ctx.createGain(); retour.gain.value = .5; echo.connect(retour); retour.connect(maitre);
-  const bruit = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  { const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-  const vers = (n, mouille = .3) => { n.connect(maitre); const g = ctx.createGain(); g.gain.value = mouille; n.connect(g); g.connect(echo); };
-  const tambour = (t, f = 1) => {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(36, t + .55);
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(f, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + 1.5);
-    o.connect(g); vers(g, .35); o.start(t); o.stop(t + 1.6);
-    const n = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), gn = ctx.createGain();
-    n.buffer = bruit; fl.type = 'lowpass'; fl.frequency.value = 420;
-    gn.gain.setValueAtTime(f * .7, t); gn.gain.exponentialRampToValueAtTime(.0001, t + .35);
-    n.connect(fl); fl.connect(gn); vers(gn, .5); n.start(t); n.stop(t + .4);
-  };
-  const bourdon = (t0, t1) => {
-    const g = ctx.createGain(), fl = ctx.createBiquadFilter();
-    fl.type = 'lowpass'; fl.frequency.value = 190; fl.connect(g); vers(g, .4);
-    g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.35, t0 + 1.8);
-    g.gain.setValueAtTime(.35, t1 - 1.2); g.gain.exponentialRampToValueAtTime(.0001, t1);
-    [[55, 'sawtooth'], [55.5, 'sawtooth'], [27.5, 'sine'], [82.4, 'sawtooth']].forEach(([f, ty]) => { const o = ctx.createOscillator(); o.type = ty; o.frequency.value = f; o.connect(fl); o.start(t0); o.stop(t1); });
-  };
-  const souffle = (t, d) => { // montée avant la trompette
-    const n = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
-    n.buffer = bruit; n.loop = true; fl.type = 'bandpass'; fl.Q.value = 4;
-    fl.frequency.setValueAtTime(200, t); fl.frequency.exponentialRampToValueAtTime(3500, t + d);
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + d); g.gain.exponentialRampToValueAtTime(.0001, t + d + .1);
-    n.connect(fl); fl.connect(g); vers(g, .6); n.start(t); n.stop(t + d + .2);
-  };
-  const trompette = (t, d, notes, monte) => {
-    const g = ctx.createGain(), fl = ctx.createBiquadFilter();
-    fl.type = 'lowpass'; fl.Q.value = 3;
-    fl.frequency.setValueAtTime(300, t); fl.frequency.exponentialRampToValueAtTime(3200, t + .18); fl.frequency.exponentialRampToValueAtTime(1900, t + .6);
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + .09);
-    g.gain.setValueAtTime(.22, t + d - .35); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-    fl.connect(g); vers(g, .7);
-    const lfo = ctx.createOscillator(), prof = ctx.createGain(); lfo.frequency.value = 5.6;
-    prof.gain.setValueAtTime(0, t); prof.gain.linearRampToValueAtTime(4, t + d * .6); lfo.connect(prof); lfo.start(t); lfo.stop(t + d);
-    notes.forEach(f => [-5, 5].forEach(ct => {
-      const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = ct;
-      o.frequency.setValueAtTime(f * .94, t); o.frequency.exponentialRampToValueAtTime(f, t + .12);
-      if (monte) { o.frequency.setValueAtTime(f, t + d * .45); o.frequency.exponentialRampToValueAtTime(f * 4 / 3, t + d * .6); }
-      prof.connect(o.frequency); o.connect(fl); o.start(t); o.stop(t + d);
-    }));
-  };
-  const parler = (t, debut, duree) => {
-    if (!voix) return;
-    const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 1.6;
-    s.buffer = voix; s.connect(g); vers(g, .18); s.start(t, debut, duree);
-  };
-  const plus = (sec, f) => setTimeout(() => { if (document.body.contains(intro)) f(); }, sec * 1000);
-  const jouer = () => {
-    if (lance) return; lance = true;
-    prolonger(); intro.classList.add('grave');
-    const T = ctx.currentTime + .15;
-    bourdon(T, T + 11.5);
-    [0, .9, 1.8, 2.7].forEach((x, k) => { tambour(T + x, .8 + k * .07); plus(.15 + x, () => coup(false)); });
-    souffle(T + 1.7, 1.1);
-    parler(T + .6, .2, 1.68);
-    plus(.75, () => dire('La trompette va sonner…'));
-    tambour(T + 2.85, 1.1);
-    trompette(T + 2.85, .75, [233.08, 349.23, 116.54]);
-    trompette(T + 3.75, 1.7, [233.08, 349.23, 466.16, 116.54], true);
-    plus(3, () => { coup(true); intro.classList.add('lumiere'); });
-    parler(T + 5.0, 2.62, 4.82);
-    plus(5.15, () => { dire('Jésus revient !', true); coup(true); });
-    tambour(T + 5.1, 1.1);
-    [6.1, 6.9, 7.7, 8.5].forEach(x => tambour(T + x, .55));
-    plus(6.9, () => dire('Préparez-vous à la rencontre de votre Seigneur.'));
-    tambour(T + 9.9, 1.15); plus(10.05, () => coup(true));
-  };
-  setTimeout(() => {
-    if (!document.body.contains(intro)) return;
-    // le navigateur peut bloquer le son : resume() reste alors en attente
-    ctx.resume().then(() => { if (ctx.state === 'running') jouer(); }).catch(() => {});
-    setTimeout(() => {
-      if (lance || ctx.state === 'running') return;
-      const b = $('#introSon'); if (!b) return;
-      b.classList.remove('cache');
-      b.onclick = e => { e.stopPropagation(); b.classList.add('cache'); ctx.resume().then(jouer); };
-    }, 400);
-  }, 500);
-  const couper = new MutationObserver(() => {
-    if (!intro.classList.contains('fin')) return;
-    couper.disconnect();
-    try { maitre.gain.setTargetAtTime(0, ctx.currentTime, .25); } catch (e) {}
-    setTimeout(() => ctx.close().catch(() => {}), 1500);
-  });
-  couper.observe(intro, { attributes: true, attributeFilter: ['class'] });
-}
-
-function cielIntro(intro) {
+// ===== Générique : « Le Seigneur descendra du ciel » =====
+// Musique et voix : audio/musique_peur.mp3 et audio/voix_verset.mp3
+// (sinon sons fabriqués ici). Le film dure DUREE secondes.
+function generique(intro, fin) {
+  const DUREE = 16.5, VOIX_A = 1.0;
   const t = $('#introTitre');
   t.innerHTML = [...'PAROLIA'].map((l, i) => `<span style="--i:${i}">${l}</span>`).join('');
+  const sous = $('#introVoix'), ligne = sous.querySelector('span');
+  const dire = (txt, grand) => {
+    sous.classList.remove('l1'); ligne.textContent = txt; ligne.classList.toggle('grand', !!grand);
+    requestAnimationFrame(() => requestAnimationFrame(() => sous.classList.add('l1')));
+  };
+  const taire = () => sous.classList.remove('l1');
+  const secoue = fort => { intro.classList.remove('coup', 'coup-fort'); void intro.offsetWidth; intro.classList.add(fort ? 'coup-fort' : 'coup'); vibrer(fort ? 80 : 30); };
+  // ---------- ciel : nuages, braises, éclairs ----------
   const cv = $('#introCiel'), x = cv.getContext('2d');
   const dpr = Math.min(devicePixelRatio || 1, 2);
   let W, H; const taille = () => { W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; };
   taille(); addEventListener('resize', taille);
-  const etoiles = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.4 + .3, p: Math.random() * 6 }));
-  const grains = []; const t0 = performance.now(); let explose = false;
-  const centre = () => { const r = $('.intro-scene').getBoundingClientRect(); return { cx: (r.left + r.width / 2) * dpr, cy: (r.top + r.height * .45) * dpr }; };
-  const ajouter = (n, vite) => { const { cx, cy } = centre(); for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = (vite ? Math.random() * 7 + 2 : Math.random() * .8) * dpr;
-    grains.push({ x: cx + (vite ? 0 : (Math.random() - .5) * 220 * dpr), y: cy + (vite ? 0 : 60 * dpr), vx: Math.cos(a) * v, vy: Math.sin(a) * v - (vite ? 0 : 1.2 * dpr), v: 1, r: (Math.random() * 2.2 + .8) * dpr, c: Math.random() < .6 ? '255,214,130' : '190,225,255' }); } };
+  const nuages = Array.from({ length: 34 }, (_, i) => ({ x: Math.random(), y: i < 22 ? Math.random() * .42 : .55 + Math.random() * .5, r: .16 + Math.random() * .22, v: (Math.random() - .5) * .006, s: Math.random() * .4 + .6 }));
+  const braises = [];
+  let lum = 0, lumCible = 0, eclairs = [];
+  const eclair = (fort) => {
+    const pts = []; let px = (.15 + Math.random() * .7) * W, py = 0;
+    while (py < H * (fort ? .75 : .5)) { pts.push([px, py]); px += (Math.random() - .5) * 90 * dpr; py += (20 + Math.random() * 45) * dpr; }
+    eclairs.push({ pts, v: 1 });
+    intro.classList.remove('eclaire'); void intro.offsetWidth; intro.classList.add('eclaire');
+  };
+  const t0 = performance.now();
   const boucle = now => {
     if (!intro.isConnected) { removeEventListener('resize', taille); return; }
     const s = (now - t0) / 1000; x.clearRect(0, 0, W, H);
-    for (const e of etoiles) { x.globalAlpha = Math.min(1, s / 1.2) * (.35 + .65 * Math.abs(Math.sin(s * 1.6 + e.p))); x.fillStyle = '#fff'; x.beginPath(); x.arc(e.x * W, e.y * H, e.r * dpr, 0, 7); x.fill(); }
-    if (s > 2 && !explose) { explose = true; ajouter(110, true); }
-    if (s > 2.4 && Math.random() < .5) ajouter(1, false);
+    lum += (lumCible - lum) * .02;
+    // nuages : sombres, éclairés en or quand le ciel s'ouvre
+    for (const n of nuages) {
+      n.x += n.v / 60; if (n.x < -.3) n.x = 1.3; if (n.x > 1.3) n.x = -.3;
+      const cx = n.x * W, cy = n.y * H, r = n.r * Math.max(W, H);
+      const prox = Math.max(0, 1 - Math.hypot(n.x - .5, n.y - .1) * 1.6) * lum;
+      const c1 = `rgba(${78 + 170 * prox | 0},${36 + 140 * prox | 0},${38 + 60 * prox | 0},${.8 * n.s})`;
+      const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, c1); g.addColorStop(1, 'rgba(20,10,12,0)');
+      x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+    }
+    // braises qui montent et crépitent
+    if (Math.random() < .55) braises.push({ x: Math.random() * W, y: H + 10, vx: (Math.random() - .5) * .6 * dpr, vy: -(Math.random() * 1.6 + .6) * dpr, v: 1, r: (Math.random() * 1.8 + .6) * dpr });
     x.globalCompositeOperation = 'lighter';
-    for (let i = grains.length - 1; i >= 0; i--) { const g = grains[i]; g.x += g.vx; g.y += g.vy; g.vx *= .96; g.vy = g.vy * .96 - .02 * dpr; g.v -= .008;
-      if (g.v <= 0) { grains.splice(i, 1); continue; }
-      x.globalAlpha = g.v; const d = x.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r * 4); d.addColorStop(0, `rgba(${g.c},1)`); d.addColorStop(1, `rgba(${g.c},0)`);
-      x.fillStyle = d; x.beginPath(); x.arc(g.x, g.y, g.r * 4, 0, 7); x.fill(); }
+    for (let i = braises.length - 1; i >= 0; i--) { const b = braises[i]; b.x += b.vx + Math.sin(s * 3 + i) * .3; b.y += b.vy; b.v -= .004;
+      if (b.v <= 0 || b.y < 0) { braises.splice(i, 1); continue; }
+      x.globalAlpha = b.v * (.5 + Math.random() * .5); x.fillStyle = Math.random() < .5 ? '#ff9a3c' : '#ffd27a';
+      x.beginPath(); x.arc(b.x, b.y, b.r, 0, 7); x.fill(); }
+    // éclairs
+    for (let i = eclairs.length - 1; i >= 0; i--) { const e = eclairs[i]; e.v -= .06; if (e.v <= 0) { eclairs.splice(i, 1); continue; }
+      x.globalAlpha = e.v * (Math.random() < .3 ? .4 : 1); x.strokeStyle = '#e8eeff'; x.shadowColor = '#9ab8ff'; x.shadowBlur = 25 * dpr; x.lineWidth = 3 * dpr;
+      x.beginPath(); e.pts.forEach(([a, b], k) => k ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); x.shadowBlur = 0; }
     x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
     requestAnimationFrame(boucle);
   };
   requestAnimationFrame(boucle);
+  // ---------- son ----------
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = AC ? new AC() : null;
+  const sons = {};
+  const charger = (nom, url) => ctx && fetch(url).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && ctx.decodeAudioData(b)).then(v => { if (v) sons[nom] = v; }).catch(() => {});
+  const prets = ctx ? Promise.all([charger('musique', 'audio/musique_peur.mp3'), charger('voix', 'audio/voix_verset.mp3')]) : Promise.resolve();
+  let maitre = null, echo = null, bruit = null;
+  const brancher = () => {
+    const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
+    maitre = ctx.createGain(); maitre.gain.value = 1; maitre.connect(comp);
+    echo = ctx.createConvolver();
+    const ir = ctx.createBuffer(2, ctx.sampleRate * 3, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.6); }
+    echo.buffer = ir; const r = ctx.createGain(); r.gain.value = .45; echo.connect(r); r.connect(maitre);
+    bruit = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  };
+  const vers = (n, m = .3) => { n.connect(maitre); const g = ctx.createGain(); g.gain.value = m; n.connect(g); g.connect(echo); };
+  const sature = (() => { const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const v = i / 512 - 1; c[i] = Math.tanh(v * 4); } return c; })();
+  const boum = (t, f = 1) => { // gros coup de cinéma saturé
+    const o = ctx.createOscillator(), g = ctx.createGain(), ws = ctx.createWaveShaper(); ws.curve = sature;
+    o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(30, t + 1.2);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(f, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + 2.4);
+    o.connect(ws); ws.connect(g); vers(g, .4); o.start(t); o.stop(t + 2.5);
+    const n = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), gn = ctx.createGain();
+    n.buffer = bruit; fl.type = 'lowpass'; fl.frequency.setValueAtTime(3000, t); fl.frequency.exponentialRampToValueAtTime(200, t + .5);
+    gn.gain.setValueAtTime(f * .9, t); gn.gain.exponentialRampToValueAtTime(.0001, t + .9);
+    n.connect(fl); fl.connect(gn); vers(gn, .7); n.start(t); n.stop(t + 1);
+  };
+  const crepite = (t, d) => { // crépitements de feu et d'électricité
+    const len = ctx.sampleRate * 3, b = ctx.createBuffer(1, len, ctx.sampleRate), c = b.getChannelData(0);
+    for (let i = 0; i < len; i++) if (Math.random() < .0022) { const a = Math.random() * .9 + .1, l = 20 + Math.random() * 300 | 0; for (let k = 0; k < l && i + k < len; k++) c[i + k] += (Math.random() * 2 - 1) * a * Math.pow(1 - k / l, 3); }
+    const s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = b; s.loop = true; hp.type = 'highpass'; hp.frequency.value = 900;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(1.1, t + .6); g.gain.setValueAtTime(1.1, t + d - 1.5); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    s.connect(hp); hp.connect(g); vers(g, .25); s.start(t); s.stop(t + d);
+    const r = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), gr = ctx.createGain(); // grondement
+    r.buffer = bruit; r.loop = true; lp.type = 'lowpass'; lp.frequency.value = 90;
+    gr.gain.setValueAtTime(.0001, t); gr.gain.exponentialRampToValueAtTime(.9, t + 2); gr.gain.setValueAtTime(.9, t + d - 1.5); gr.gain.exponentialRampToValueAtTime(.0001, t + d);
+    r.connect(lp); lp.connect(gr); vers(gr, .2); r.start(t); r.stop(t + d);
+    // tremblement : basses très graves qui vibrent
+    const gt = ctx.createGain(), lfo = ctx.createOscillator(), pl = ctx.createGain();
+    gt.gain.setValueAtTime(.0001, t); gt.gain.exponentialRampToValueAtTime(.55, t + 1.5); gt.gain.setValueAtTime(.55, t + d - 1.5); gt.gain.exponentialRampToValueAtTime(.0001, t + d);
+    lfo.frequency.value = 7; pl.gain.value = .45; lfo.connect(pl); pl.connect(gt.gain); lfo.start(t); lfo.stop(t + d);
+    [33, 41, 49.5].forEach(f => { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(gt); o.start(t); o.stop(t + d); });
+    gt.connect(maitre);
+  };
+  const fanfare = (t) => { // ta-da-da-DAM ×4 puis ta-DAAAM
+    const n = [[0, .12, 466.16], [.14, .12, 466.16], [.28, .12, 466.16], [.42, .5, 698.46]];
+    for (let k = 0; k < 4; k++) n.forEach(([d, l, f]) => trompette(t + k * 1.0 + d, l + .05, [f, f / 2], false, .16));
+    trompette(t + 4.0, .2, [466.16, 233.08]); trompette(t + 4.25, 1.8, [932.33, 466.16, 698.46, 233.08]);
+  };
+  const trompette = (t, d, notes, monte, vol = .2) => {
+    const g = ctx.createGain(), fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = 3;
+    fl.frequency.setValueAtTime(300, t); fl.frequency.exponentialRampToValueAtTime(3200, t + .18); fl.frequency.exponentialRampToValueAtTime(1900, t + .6);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.05, d / 3)); g.gain.setValueAtTime(vol, t + Math.max(.06, d - .3)); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    fl.connect(g); vers(g, .7);
+    notes.forEach(f => [-6, 6].forEach(ct => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = ct;
+      o.frequency.setValueAtTime(f * .94, t); o.frequency.exponentialRampToValueAtTime(f, t + .12);
+      if (monte) { o.frequency.setValueAtTime(f, t + d * .45); o.frequency.exponentialRampToValueAtTime(f * 4 / 3, t + d * .6); }
+      o.connect(fl); o.start(t); o.stop(t + d); }));
+  };
+  const jouerBuf = (buf, quand, depart, vol) => { const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol; s.buffer = buf; s.connect(g); vers(g, .15); s.start(quand, depart); };
+  let sonLance = false;
+  const lancerSon = (e) => { // e = secondes déjà écoulées du film
+    if (sonLance || !ctx) return; sonLance = true;
+    brancher(); const N = ctx.currentTime + .05;
+    try { navigator.vibrate && navigator.vibrate([300, 120, 300, 120, 300, 120, 300, 600, 900, 300, 1200, 600, 1500]); } catch (er) {}
+    const a = (sec, f) => { if (sec >= e) f(N + sec - e); };
+    crepite(N, DUREE - e);
+    if (sons.musique) { if (e < sons.musique.duration) jouerBuf(sons.musique, N, e, 1); }
+    else {
+      [.2, 1.2, 2.2, 3.2].forEach((sec, k) => a(sec, q => boum(q, .7 + k * .1)));
+      a(4.6, q => fanfare(q));
+    }
+    [7.2, 10.1].forEach(sec => a(sec, q => boum(q, 1)));
+    a(13.3, q => boum(q, 1));
+    if (sons.voix) { const d = VOIX_A - e; if (d >= 0) jouerBuf(sons.voix, N + d, 0, 1.5); else if (-d < sons.voix.duration) jouerBuf(sons.voix, N, -d, 1.5); }
+  };
+  // ---------- le film ----------
+  const film = [
+    [.05, () => intro.classList.add('tremble')], [.2, () => { eclair(); secoue(); }], [1.2, () => secoue()], [2.2, () => { eclair(); secoue(); }], [3.2, () => secoue()],
+    [VOIX_A + .1, () => dire('Car le Seigneur lui-même…')],
+    [VOIX_A + 2.0, () => dire("à la voix d'un archange…")],
+    [VOIX_A + 3.7, () => dire('et au son de la trompette de Dieu…')],
+    [4.6, () => { lumCible = 1; intro.classList.add('ciel-ouvert'); eclair(true); }],
+    [5.2, () => intro.classList.add('descend')],
+    [7.2, () => { dire('DESCENDRA DU CIEL !', true); secoue(true); eclair(true); }],
+    [8.6, () => intro.classList.add('plane')],
+    [9.3, () => taire()],
+    [10.1, () => { dire('Prépare-toi à la rencontre de ton Dieu !', true); secoue(true); eclair(); }],
+    [13.3, () => { taire(); intro.classList.add('titre'); secoue(true); }],
+    [DUREE, fin]
+  ];
+  const debut = performance.now();
+  film.forEach(([sec, f]) => setTimeout(() => { if (intro.isConnected && !intro.classList.contains('fin')) f(); }, sec * 1000));
+  const ecoule = () => (performance.now() - debut) / 1000;
+  if (ctx) {
+    prets.then(() => {
+      ctx.resume().then(() => { if (ctx.state === 'running') lancerSon(ecoule()); }).catch(() => {});
+      setTimeout(() => {
+        if (sonLance || !intro.isConnected) return;
+        const b = $('#introSon'); b.classList.remove('cache');
+        b.onclick = e => { e.stopPropagation(); b.classList.add('cache'); ctx.resume().then(() => lancerSon(ecoule())); };
+      }, 400);
+    });
+    const couper = new MutationObserver(() => {
+      if (!intro.classList.contains('fin')) return; couper.disconnect();
+      try { maitre && maitre.gain.setTargetAtTime(0, ctx.currentTime, .3); } catch (e) {}
+      setTimeout(() => ctx.close().catch(() => {}), 1800);
+    });
+    couper.observe(intro, { attributes: true, attributeFilter: ['class'] });
+  }
 }
 
 /* ================= Quiz biblique ================= */

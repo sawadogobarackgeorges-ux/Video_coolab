@@ -609,20 +609,49 @@ body.ecoute #app{padding-bottom:200px}
 .emo-ic{font-size:20px;line-height:1}
 .qj-chargement{display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 10px;color:var(--doux);text-align:center}
 .qj-chargement .niv-colombe{font-size:60px}
-/* générique sonore */
-.intro-voix{position:absolute;z-index:3;left:0;right:0;top:calc(30px + env(safe-area-inset-top));margin:0 auto;max-width:92%;text-align:center;pointer-events:none}
-.intro-voix span{display:block;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:clamp(16px,3vw,22px);color:#fff;text-shadow:0 0 18px rgba(255,90,60,.7),0 2px 8px rgba(0,0,0,.7);opacity:0;transform:scale(1.25);filter:blur(8px);transition:opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1),filter .5s}
-.intro-voix span.grand{font-size:clamp(30px,6vw,48px);color:#ffe6a8;text-shadow:0 0 26px rgba(255,190,80,.9),0 0 60px rgba(255,120,40,.6)}
+/* générique : le retour de Jésus */
+.intro.apo{background:radial-gradient(ellipse at 50% 14%,#3b1712 0%,#1b0b0d 42%,#040203 82%)}
+.intro.apo>*{position:absolute}
+.ap-lumiere{left:50%;top:-30vh;width:150vmax;height:150vmax;margin-left:-75vmax;margin-top:-50vmax;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 50% 50%,rgba(255,248,220,.95) 0%,rgba(255,214,120,.55) 9%,rgba(255,150,60,.18) 22%,transparent 40%);opacity:0;transform:scale(.3);transition:opacity 2.6s ease-out,transform 3.4s cubic-bezier(.2,.7,.2,1)}
+.intro.ciel-ouvert .ap-lumiere{opacity:1;transform:scale(1)}
+.ap-rayons{left:50%;top:-10vh;width:200vmax;height:200vmax;margin-left:-100vmax;margin-top:-100vmax;pointer-events:none;opacity:0;transition:opacity 3s;
+  background:repeating-conic-gradient(from 0deg,rgba(255,226,150,.16) 0deg 3deg,transparent 3deg 14deg);-webkit-mask:radial-gradient(circle,#000 0,#000 18%,transparent 48%);mask:radial-gradient(circle,#000 0,#000 18%,transparent 48%);animation:tourne 40s linear infinite}
+.intro.ciel-ouvert .ap-rayons{opacity:1}
+.ap-jesus{left:50%;top:6vh;width:min(46vh,80vw);aspect-ratio:3/4;transform:translate(-50%,-75vh) scale(.7);opacity:0;pointer-events:none;
+  transition:transform 3.4s cubic-bezier(.16,.8,.25,1),opacity 1.6s;filter:drop-shadow(0 0 30px rgba(255,214,130,.8)) drop-shadow(0 0 80px rgba(255,170,70,.5))}
+.ap-jesus svg{width:100%;height:100%;overflow:visible}
+.intro.descend .ap-jesus{transform:translate(-50%,0) scale(1);opacity:1}
+.intro.descend.plane .ap-jesus{animation:planeJ 4s ease-in-out infinite}
+@keyframes planeJ{50%{transform:translate(-50%,-10px) scale(1)}}
+.ap-auree{transform-box:fill-box;transform-origin:center;animation:auree 2.4s ease-in-out infinite}
+@keyframes auree{50%{opacity:.7;transform:scale(1.08)}}
+.ap-brume{left:0;right:0;bottom:-6vh;height:45vh;pointer-events:none;filter:blur(22px)}
+.ap-brume i{position:absolute;bottom:0;width:70vw;height:32vh;border-radius:50%;background:radial-gradient(ellipse,rgba(70,40,40,.95),rgba(30,14,16,.85) 55%,transparent 72%);animation:brume 14s ease-in-out infinite alternate}
+.ap-brume i:nth-child(1){left:-15vw}.ap-brume i:nth-child(2){left:30vw;height:26vh;animation-duration:17s}.ap-brume i:nth-child(3){right:-20vw;animation-duration:12s}
+.intro.ciel-ouvert .ap-brume i{background:radial-gradient(ellipse,rgba(150,100,70,.9),rgba(60,30,24,.85) 55%,transparent 72%);transition:background 2s}
+@keyframes brume{to{transform:translateX(6vw)}}
+.intro.apo .intro-flash{background:radial-gradient(circle at 50% 30%,#fff,rgba(255,240,220,.5) 40%,rgba(255,255,255,0) 75%);animation:none;z-index:4}
+.intro-voix{z-index:5;left:0;right:0;bottom:calc(16vh + env(safe-area-inset-bottom));margin:0 auto;max-width:92%;text-align:center;pointer-events:none}
+.intro-voix span{display:block;font-weight:800;letter-spacing:.05em;text-transform:uppercase;font-size:clamp(17px,3.2vw,26px);color:#fff;
+  text-shadow:0 0 16px rgba(255,80,40,.8),0 2px 10px #000,0 0 2px #000;opacity:0;transform:scale(1.3);filter:blur(8px);transition:opacity .45s,transform .6s cubic-bezier(.2,.8,.2,1),filter .45s}
+.intro-voix span.grand{font-size:clamp(30px,6.4vw,58px);color:#ffe3a0;text-shadow:0 0 26px rgba(255,170,60,.95),0 0 70px rgba(255,90,30,.7),0 3px 10px #000}
 .intro-voix.l1 span{opacity:1;transform:none;filter:none}
-.intro::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(60,0,0,.15),rgba(10,0,0,.92) 75%);opacity:0;transition:opacity 1.2s}
-.intro.grave::after{opacity:1}
-.intro.grave.lumiere::after{opacity:.25;transition:opacity 2.5s}
+.ap-fin{z-index:5;left:0;right:0;bottom:calc(9vh + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.ap-fin .intro-titre{position:relative}
+.ap-fin .intro-titre span{animation:none}
+.intro.titre .ap-fin .intro-titre span{animation:lettre .7s calc(var(--i)*.09s) cubic-bezier(.2,1.4,.4,1) forwards,reflet 2.4s calc(1s + var(--i)*.05s) ease-in-out infinite}
+.ap-ref{margin:6px 0 0;font-size:13px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#ffcf7a;opacity:0;transition:opacity 1s .8s}
+.intro.titre .ap-ref{opacity:1}
 .intro.coup{animation:secousse .35s}
-.intro.coup-fort{animation:secousseF .6s}
-.intro.coup .intro-flash,.intro.coup-fort .intro-flash{animation:eclair .5s ease-out}
-@keyframes secousse{20%{transform:translate(3px,-2px)}40%{transform:translate(-3px,2px)}60%{transform:translate(2px,1px)}}
-@keyframes secousseF{10%{transform:translate(6px,-4px) scale(1.01)}25%{transform:translate(-6px,4px)}40%{transform:translate(4px,2px)}60%{transform:translate(-3px,-2px)}}
-@keyframes eclair{0%{opacity:.9}100%{opacity:0}}
-.intro-son{position:absolute;z-index:3;bottom:calc(28px + env(safe-area-inset-bottom));left:22px;color:#fff;font-size:14px;font-weight:700;padding:8px 16px;border-radius:20px;background:rgba(255,120,60,.3);border:1px solid rgba(255,170,110,.6);backdrop-filter:blur(6px);animation:sonPulse 1.4s ease-in-out infinite}
-@keyframes sonPulse{50%{box-shadow:0 0 0 8px rgba(255,140,90,.18)}}
-.intro.coup .intro-flash,.intro.coup-fort .intro-flash{z-index:2}
+.intro.coup-fort{animation:secousseF .7s}
+@keyframes secousse{20%{transform:translate(4px,-3px)}40%{transform:translate(-4px,3px)}60%{transform:translate(3px,1px)}}
+@keyframes secousseF{10%{transform:translate(9px,-6px) scale(1.015)}25%{transform:translate(-9px,6px)}40%{transform:translate(6px,3px)}60%{transform:translate(-4px,-3px)}80%{transform:translate(2px,1px)}}
+.intro.eclaire .intro-flash{animation:eclair .55s ease-out}
+@keyframes eclair{0%{opacity:.95}15%{opacity:.2}25%{opacity:.8}100%{opacity:0}}
+.intro-son{z-index:6;bottom:calc(28px + env(safe-area-inset-bottom));left:22px;color:#fff;font-size:14px;font-weight:700;padding:9px 16px;border-radius:20px;background:rgba(255,100,50,.35);border:1px solid rgba(255,170,110,.7);backdrop-filter:blur(6px);animation:sonPulse 1.2s ease-in-out infinite}
+@keyframes sonPulse{50%{box-shadow:0 0 0 10px rgba(255,120,70,.2)}}
+.intro.apo .intro-passer{z-index:6}
+@media (orientation:landscape){.ap-jesus{width:44vh;top:4vh}.intro-voix{bottom:calc(19vh + env(safe-area-inset-bottom))}}
+.intro.tremble:not(.coup):not(.coup-fort){animation:tremble .11s linear infinite}
+@keyframes tremble{0%{transform:translate(0,0)}25%{transform:translate(1.5px,-1px)}50%{transform:translate(-1px,1.5px)}75%{transform:translate(1px,1px)}}
