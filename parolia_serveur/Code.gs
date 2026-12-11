@@ -8,7 +8,7 @@
 const CLE_GEMINI = 'COLLE_TA_CLE_ICI';
 
 // Modèles gratuits essayés dans l'ordre (si l'un n'existe plus, on passe au suivant)
-const MODELES = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
+const MODELES = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.1-flash-lite'];
 const QUESTIONS_PAR_JOUR = 40; // limite par personne, pour rester dans le gratuit
 
 const CONSIGNE = `Tu es « Parolia IA », l'assistant biblique chrétien de l'application Parolia.
@@ -93,7 +93,7 @@ function demanderIA(d) {
   const messages = (d.messages || []).slice(-12).map(m => ({ role: m.role === 'ia' ? 'model' : 'user', parts: [{ text: String(m.text || '').slice(0, 2000) }] }));
   if (!messages.length) return { ok: false, erreur: 'vide' };
   const consigne = CONSIGNE + (d.prenom ? `\nLa personne s'appelle ${String(d.prenom).slice(0, 40)}.` : '');
-  const corps = { systemInstruction: { parts: [{ text: consigne }] }, contents: messages, generationConfig: { temperature: 0.7, maxOutputTokens: 900 } };
+  const corps = { systemInstruction: { parts: [{ text: consigne }] }, contents: messages, generationConfig: { temperature: 0.7, maxOutputTokens: 1500, thinkingConfig: { thinkingLevel: 'low' } } };
 
   let derniere = '';
   for (const modele of MODELES) {
@@ -105,13 +105,13 @@ function demanderIA(d) {
     if (code === 200) {
       const j = JSON.parse(r.getContentText());
       const texte = (((j.candidates || [])[0] || {}).content || {}).parts;
-      const t = (texte || []).map(p => p.text || '').join('').trim();
+      const t = (texte || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
       compterQuestion(email);
       return { ok: true, texte: t || "Je n'ai pas pu répondre cette fois. Reformule ta question 🙏", modele: modele };
     }
     derniere = code + ' ' + r.getContentText().slice(0, 200);
-    if (code === 429) return { ok: false, erreur: 'occupe' };
   }
+  if (/^(429|503)/.test(derniere)) return { ok: false, erreur: 'occupe' };
   return { ok: false, erreur: 'gemini', detail: derniere };
 }
 function compterQuestion(email) {
