@@ -842,7 +842,8 @@ async function demarrer() {
     if (!etat.dejaVu) $('#bienvenue').classList.remove('cache'); else entrerApp();
   };
   $('#passerIntro').onclick = finIntro;
-  setTimeout(finIntro, 4600);
+  cielIntro(intro);
+  setTimeout(finIntro, 6000);
 
   const etapes = document.querySelectorAll('.bv-etapes i');
   $('#bvSuivant').onclick = () => { etat.prenom = $('#bvPrenom').value.trim(); $('#bvE1').classList.add('cache'); $('#bvE2').classList.remove('cache'); etapes[1].classList.add('on'); };
@@ -900,3 +901,33 @@ async function demarrer() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('#v-accueil').classList.contains('active') && !$('#coquille').classList.contains('cache')) afficherAccueil(); });
 }
 demarrer();
+
+// Générique : lettres du titre + étoiles + étincelles dorées
+function cielIntro(intro) {
+  const t = $('#introTitre');
+  t.innerHTML = [...'PAROLIA'].map((l, i) => `<span style="--i:${i}">${l}</span>`).join('');
+  const cv = $('#introCiel'), x = cv.getContext('2d');
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  let W, H; const taille = () => { W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; };
+  taille(); addEventListener('resize', taille);
+  const etoiles = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.4 + .3, p: Math.random() * 6 }));
+  const grains = []; const t0 = performance.now(); let explose = false;
+  const centre = () => { const r = $('.intro-scene').getBoundingClientRect(); return { cx: (r.left + r.width / 2) * dpr, cy: (r.top + r.height * .45) * dpr }; };
+  const ajouter = (n, vite) => { const { cx, cy } = centre(); for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = (vite ? Math.random() * 7 + 2 : Math.random() * .8) * dpr;
+    grains.push({ x: cx + (vite ? 0 : (Math.random() - .5) * 220 * dpr), y: cy + (vite ? 0 : 60 * dpr), vx: Math.cos(a) * v, vy: Math.sin(a) * v - (vite ? 0 : 1.2 * dpr), v: 1, r: (Math.random() * 2.2 + .8) * dpr, c: Math.random() < .6 ? '255,214,130' : '190,225,255' }); } };
+  const boucle = now => {
+    if (!intro.isConnected) { removeEventListener('resize', taille); return; }
+    const s = (now - t0) / 1000; x.clearRect(0, 0, W, H);
+    for (const e of etoiles) { x.globalAlpha = Math.min(1, s / 1.2) * (.35 + .65 * Math.abs(Math.sin(s * 1.6 + e.p))); x.fillStyle = '#fff'; x.beginPath(); x.arc(e.x * W, e.y * H, e.r * dpr, 0, 7); x.fill(); }
+    if (s > 2 && !explose) { explose = true; ajouter(110, true); }
+    if (s > 2.4 && Math.random() < .5) ajouter(1, false);
+    x.globalCompositeOperation = 'lighter';
+    for (let i = grains.length - 1; i >= 0; i--) { const g = grains[i]; g.x += g.vx; g.y += g.vy; g.vx *= .96; g.vy = g.vy * .96 - .02 * dpr; g.v -= .008;
+      if (g.v <= 0) { grains.splice(i, 1); continue; }
+      x.globalAlpha = g.v; const d = x.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r * 4); d.addColorStop(0, `rgba(${g.c},1)`); d.addColorStop(1, `rgba(${g.c},0)`);
+      x.fillStyle = d; x.beginPath(); x.arc(g.x, g.y, g.r * 4, 0, 7); x.fill(); }
+    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
+    requestAnimationFrame(boucle);
+  };
+  requestAnimationFrame(boucle);
+}
