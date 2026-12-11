@@ -665,3 +665,11 @@ body.ecoute #app{padding-bottom:200px}
 .ap-video-fond{display:none}
 @media (orientation:landscape){.ap-video-fond{display:block;left:0;top:0;width:100%;height:100%;object-fit:cover;filter:blur(28px) brightness(.55) saturate(1.2);transform:scale(1.15);opacity:0;transition:opacity 1.4s;pointer-events:none}
 .intro.video .ap-video-fond{opacity:1}.intro.video .ap-rayons,.intro.video .ap-lumiere{opacity:0!important}}
+/* caméra qui tremble en zigzag */
+.intro.tremble:not(.coup):not(.coup-fort) .ap-video{animation:zigzag .16s linear infinite}
+.intro.coup .ap-video{animation:zigCoup .32s ease-out}
+.intro.coup-fort .ap-video{animation:zigFort .6s ease-out}
+.intro.coup,.intro.coup-fort{animation:none}
+@keyframes zigzag{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(2px,-2px) rotate(.25deg)}50%{transform:translate(-2px,1px) rotate(-.2deg)}75%{transform:translate(1px,2px) rotate(.15deg)}100%{transform:translate(0,0) rotate(0)}}
+@keyframes zigCoup{0%{transform:scale(1.04) translate(0,0)}15%{transform:scale(1.04) translate(-9px,6px) rotate(-.8deg)}30%{transform:scale(1.03) translate(8px,-6px) rotate(.7deg)}45%{transform:scale(1.02) translate(-6px,4px) rotate(-.5deg)}60%{transform:scale(1.01) translate(4px,-3px) rotate(.3deg)}100%{transform:none}}
+@keyframes zigFort{0%{transform:scale(1.1) translate(0,0)}10%{transform:scale(1.09) translate(-18px,12px) rotate(-1.6deg)}20%{transform:scale(1.08) translate(16px,-12px) rotate(1.4deg)}32%{transform:scale(1.06) translate(-13px,9px) rotate(-1.1deg)}45%{transform:scale(1.04) translate(10px,-7px) rotate(.8deg)}60%{transform:scale(1.02) translate(-6px,4px) rotate(-.4deg)}80%{transform:scale(1.01) translate(3px,-2px)}100%{transform:none}}

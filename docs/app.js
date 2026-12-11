@@ -1072,8 +1072,11 @@ function generique(intro, fin) {
     [9.0, () => taire()],
     [10.1, () => dire('Prépare-toi à la rencontre de ton Dieu !', true)],
     [13.3, () => { taire(); intro.classList.add('titre'); }],
+    [.05, () => intro.classList.add('tremble')],
     [DUREE, fin]
   ];
+  // secousses en zigzag sur chaque coup de tambour
+  [[0.2,0],[0.95,0],[1.7,0],[2.45,0],[3.2,0],[3.95,0],[4.7,0],[5.45,0],[6.2,0],[7.1,1],[8.0,0],[8.75,0],[9.4,0],[10.1,1],[11.0,0],[11.75,0],[12.5,0],[12.6,0],[12.7,0],[12.8,0],[12.9,0],[13.0,0],[13.1,0],[13.2,0],[13.3,1]].forEach(([sec, fort]) => film.push([sec, () => secoue(!!fort)]));
   const debut = performance.now();
   film.forEach(([sec, f]) => setTimeout(() => { if (intro.isConnected && !intro.classList.contains('fin')) f(); }, sec * 1000));
   const ecoule = () => (performance.now() - debut) / 1000;
