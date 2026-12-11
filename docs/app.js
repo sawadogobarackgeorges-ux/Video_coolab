@@ -1062,7 +1062,7 @@ function generique(intro, fin) {
     }
   };
   // ---------- le film ----------
-  // film : sa vidéo de la trompette, telle quelle, avec son son + la voix A
+  // film : sa 1re vidéo (lumière dorée, ralentie) + trompette 2 + voix A
   const film = [
     [.2, () => { const v = $('#introVideo'), vf = $('#introVideoFond'); if (v) { v.play().catch(() => {}); intro.classList.add('video'); } if (vf && innerWidth > innerHeight) vf.play().catch(() => {}); }],
     [VOIX_A + .1, () => dire('Car le Seigneur lui-même…')],
