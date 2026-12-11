@@ -934,7 +934,7 @@ demarrer();
 // Musique et voix : audio/musique_peur.mp3 et audio/voix_verset.mp3
 // (sinon sons fabriqués ici). Le film dure DUREE secondes.
 function generique(intro, fin) {
-  const DUREE = 16.5, VOIX_A = 1.0;
+  const DUREE = 15.5, VOIX_A = 1.0;
   const vid = $('#introVideo'); if (vid) vid.load();
   const vidF = $('#introVideoFond'); if (vidF && innerWidth > innerHeight) vidF.load(); else if (vidF) vidF.preload = 'none';
   const t = $('#introTitre');
@@ -1062,7 +1062,7 @@ function generique(intro, fin) {
     }
   };
   // ---------- le film ----------
-  // film : la vidéo de Jésus qui descend (ralentie) + voix et musique, sans effets
+  // film : sa vidéo de la trompette, telle quelle, avec son son + la voix A
   const film = [
     [.2, () => { const v = $('#introVideo'), vf = $('#introVideoFond'); if (v) { v.play().catch(() => {}); intro.classList.add('video'); } if (vf && innerWidth > innerHeight) vf.play().catch(() => {}); }],
     [VOIX_A + .1, () => dire('Car le Seigneur lui-même…')],
@@ -1072,11 +1072,8 @@ function generique(intro, fin) {
     [9.0, () => taire()],
     [10.1, () => dire('Prépare-toi à la rencontre de ton Dieu !', true)],
     [13.3, () => { taire(); intro.classList.add('titre'); }],
-    [.05, () => intro.classList.add('tremble')],
     [DUREE, fin]
   ];
-  // secousses en zigzag sur chaque coup de tambour
-  [[0.2,0],[0.95,0],[1.7,0],[2.45,0],[3.2,0],[3.95,0],[4.7,0],[5.45,0],[6.2,0],[7.1,1],[8.0,0],[8.75,0],[9.4,0],[10.1,1],[11.0,0],[11.75,0],[12.5,0],[12.6,0],[12.7,0],[12.8,0],[12.9,0],[13.0,0],[13.1,0],[13.2,0],[13.3,1]].forEach(([sec, fort]) => film.push([sec, () => secoue(!!fort)]));
   const debut = performance.now();
   film.forEach(([sec, f]) => setTimeout(() => { if (intro.isConnected && !intro.classList.contains('fin')) f(); }, sec * 1000));
   const ecoule = () => (performance.now() - debut) / 1000;
