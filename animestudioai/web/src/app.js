@@ -259,6 +259,19 @@ Réponds seulement en JSON, par exemple :
   return ph.slice(0, n).map((t) => ({texte: t, image: idee}));
 }
 
+// enlève les silences au début et à la fin de la voix
+function rogner(ac, buf) {
+  const d = buf.getChannelData(0), sr = buf.sampleRate, seuil = 0.012;
+  let a = 0, b = d.length - 1;
+  while (a < d.length && Math.abs(d[a]) < seuil) a++;
+  while (b > a && Math.abs(d[b]) < seuil) b--;
+  a = Math.max(0, a - Math.round(sr * 0.04)); b = Math.min(d.length - 1, b + Math.round(sr * 0.08));
+  if (b - a < sr * 0.3) return buf;
+  const n = ac.createBuffer(buf.numberOfChannels, b - a + 1, sr);
+  for (let c = 0; c < buf.numberOfChannels; c++) n.copyToChannel(buf.getChannelData(c).subarray(a, b + 1), c);
+  return n;
+}
+
 // ---------- médias
 function chargerImage(blob) {
   return new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(blob); });
@@ -285,7 +298,7 @@ async function monter(scenes, W, H, titre, mini) {
   await ac.resume();
   const dest = ac.createMediaStreamDestination();
   let t0 = 0;
-  scenes.forEach((s) => { s.d = s.audio ? s.audio.duration + 0.35 : mini; s.t0 = t0; t0 += s.d; });
+  scenes.forEach((s) => { s.d = s.audio ? s.audio.duration + 0.25 : mini; s.t0 = t0; t0 += s.d; });
   const total = t0;
   // calques fixes
   const vign = document.createElement("canvas"); vign.width = W; vign.height = H;
@@ -395,7 +408,7 @@ async function generer() {
         try {
           const mp3 = await appel("/api/voix", {texte: s.texte});
           const tmp = new (window.AudioContext || window.webkitAudioContext)();
-          s.audio = await tmp.decodeAudioData(await mp3.arrayBuffer()); tmp.close();
+          s.audio = rogner(tmp, await tmp.decodeAudioData(await mp3.arrayBuffer())); tmp.close();
         } catch (e) { journal("(voix indisponible : " + e.message + ")"); }
       }
     }
