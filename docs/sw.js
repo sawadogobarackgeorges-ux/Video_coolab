@@ -1,6 +1,6 @@
 /* Parolia — service worker : hors ligne + rappels */
-const VERSION = 'parolia-v2';
-const COQUILLE = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/logo.svg', 'icons/badge.png', 'data/books.json', 'data/versets.json'];
+const VERSION = 'parolia-v4';
+const COQUILLE = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/logo.svg', 'icons/app.svg', 'fonts/Lora-italic.woff2', 'fonts/Lora-normal.woff2', 'fonts/PlusJakartaSans-normal.woff2', 'icons/badge.png', 'data/books.json', 'data/versets.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(COQUILLE)).then(() => self.skipWaiting()));
@@ -37,10 +37,12 @@ async function rappels() {
   await c.put('config', new Response(JSON.stringify(conf), { headers: { 'Content-Type': 'application/json' } }));
   const v = conf.versets[((numJour() * 7 + (conf.decalage || 0)) % conf.versets.length + conf.versets.length) % conf.versets.length];
   const dejaLu = (conf.lus || []).includes(auj);
-  const titre = dejaLu ? '✨ Ton verset du jour' : (conf.prenom ? `${conf.prenom}, c'est l'heure de ta lecture 📖` : "C'est l'heure de ta lecture 📖");
-  await self.registration.showNotification(titre, {
-    body: `« ${v.t} » — ${v.r}`, icon: 'icons/icon-192.png', badge: 'icons/badge.png', tag: 'parolia', renotify: true,
-    data: { url: './#lire-jour' }
+  const suite = dejaLu ? 'Belle journée avec Dieu ✨' : (conf.prenom ? conf.prenom + ', c' : 'C') + "'est l'heure de ta lecture 🙏";
+  await self.registration.showNotification(`📖 ${v.r}`, {
+    body: `« ${v.t} »\n\n${suite}`, icon: 'icons/icon-192.png', badge: 'icons/badge.png', tag: 'parolia-verset', renotify: true, silent: false,
+    vibrate: [200, 100, 200, 100, 300], timestamp: Date.now(),
+    actions: [{ action: 'lire', title: '📖 Lire' }, { action: 'partager', title: '📤 Partager' }],
+    data: { url: './#lire-jour', ref: v.r, text: v.t }
   });
 }
 self.addEventListener('periodicsync', e => { if (e.tag === 'rappel-lumi') e.waitUntil(rappels()); });
@@ -48,8 +50,10 @@ self.addEventListener('message', e => { if (e.data === 'rappels') e.waitUntil(ra
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  const d = e.notification.data || {};
+  const type = e.action === 'partager' ? 'partager' : 'lire';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
-    for (const w of ws) if ('focus' in w) return w.focus();
-    return self.clients.openWindow(e.notification.data && e.notification.data.url || './');
+    for (const w of ws) if ('focus' in w) { w.postMessage({ type, ref: d.ref, text: d.text }); return w.focus(); }
+    return self.clients.openWindow(type === 'partager' ? './#partager' : './#lire-jour');
   }));
 });

@@ -3,9 +3,9 @@
 
 const CLE = 'parolia';
 const DEFAUT = {
-  prenom: '', heures: ['06:00'], notif: false, taille: 19,
+  prenom: '', heures: ['06:00'], notif: false, taille: 20,
   plan: 'jean21', planJour: 0, lus: [], chapLus: {}, decalage: 0, dejaVu: false,
-  favoris: [], dernier: null
+  favoris: [], dernier: null, recents: [], vitesse: 1, prieres: [], ytLiens: [], medMin: 10, medVolume: 60, medTotal: 0
 };
 let etat = Object.assign({}, DEFAUT, JSON.parse(localStorage.getItem(CLE) || '{}'));
 let LIVRES = [], VERSETS = [];
@@ -15,18 +15,18 @@ const $ = s => document.querySelector(s);
 const el = (tag, attrs = {}, ...enfants) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v;
+    if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v; else if (k === 'html') e.innerHTML = v;
     else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
   }
   enfants.flat().forEach(c => c != null && e.append(c));
   return e;
 };
+const svgIc = id => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.innerHTML = `<use href="#${id}"/>`; return s; };
 const vibrer = (ms = 10) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
 /* ---------- Dates ---------- */
 const jourCle = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const numJour = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
-
 function sauver() { localStorage.setItem(CLE, JSON.stringify(etat)); partagerConfigAvecSW(); }
 
 /* ---------- Données ---------- */
@@ -35,75 +35,80 @@ async function chargerLivre(n) {
   return cacheLivres[n];
 }
 const livre = n => LIVRES.find(l => l.n === n) || {};
+function famille(n) {
+  if (n <= 5) return ['Loi', 'linear-gradient(135deg,#7c5cff,#a66bff)'];
+  if (n <= 17) return ['Histoire', 'linear-gradient(135deg,#2f80ed,#56ccf2)'];
+  if (n <= 22) return ['Poésie', 'linear-gradient(135deg,#e05bd5,#ff7eb3)'];
+  if (n <= 39) return ['Prophètes', 'linear-gradient(135deg,#f2994a,#f2c94c)'];
+  if (n <= 43) return ['Évangiles', 'linear-gradient(135deg,#ff7a59,#f25f8c)'];
+  if (n === 44) return ['Actes', 'linear-gradient(135deg,#27ae60,#6fcf97)'];
+  if (n <= 65) return ['Lettres', 'linear-gradient(135deg,#11998e,#38ef7d)'];
+  return ['Prophétie', 'linear-gradient(135deg,#8e2de2,#4a00e0)'];
+}
 
-/* ================= Paysages (fonds des versets) ================= */
+/* ================= Paysages ================= */
 const PALETTES = [
-  { nom: 'aube',     ciel: ['#1d2a63', '#7b4f9e', '#f08a74', '#ffd59a'], soleil: '#fff1c4', monts: ['#4b2d63', '#33204e', '#1c1434'], y: .62 },
-  { nom: 'matin',    ciel: ['#3a78c2', '#7fb6e6', '#cfe6f5', '#fff0c8'], soleil: '#fffbe8', monts: ['#5f8fb3', '#3f6c8f', '#21455f'], y: .55 },
-  { nom: 'couchant', ciel: ['#2b1650', '#8a2f6e', '#e2585e', '#ffb35c'], soleil: '#ffe0a0', monts: ['#5a1f4a', '#3a1238', '#1e0a22'], y: .66 },
-  { nom: 'nuit',     ciel: ['#03061a', '#0c1640', '#1c2c6b', '#3a4c96'], soleil: '#f4f1ff', monts: ['#16204a', '#0e1636', '#070b20'], y: .3, nuit: true },
-  { nom: 'lavande',  ciel: ['#2c2160', '#6a4fa8', '#c58fc9', '#ffd3c4'], soleil: '#fff4e6', monts: ['#4a3678', '#33265a', '#1d163a'], y: .6 },
-  { nom: 'désert',   ciel: ['#3f2a5a', '#c0607a', '#f2a65e', '#ffe2a6'], soleil: '#fff6da', monts: ['#a3524a', '#6e3140', '#3a1a2a'], y: .64 },
-  { nom: 'océan',    ciel: ['#0d2a4a', '#1f6a8a', '#6fb6c0', '#ffe6b0'], soleil: '#fffbe6', monts: ['#16506a', '#0e3a52', '#06223a'], y: .6, mer: true }
+  { ciel: ['#1d2a63', '#7b4f9e', '#f08a74', '#ffd59a'], soleil: '#fff1c4', monts: ['#4b2d63', '#33204e', '#1c1434'], y: .62 },
+  { ciel: ['#3a78c2', '#7fb6e6', '#cfe6f5', '#fff0c8'], soleil: '#fffbe8', monts: ['#5f8fb3', '#3f6c8f', '#21455f'], y: .55 },
+  { ciel: ['#2b1650', '#8a2f6e', '#e2585e', '#ffb35c'], soleil: '#ffe0a0', monts: ['#5a1f4a', '#3a1238', '#1e0a22'], y: .66 },
+  { ciel: ['#03061a', '#0c1640', '#1c2c6b', '#3a4c96'], soleil: '#f4f1ff', monts: ['#16204a', '#0e1636', '#070b20'], y: .3, nuit: true },
+  { ciel: ['#2c2160', '#6a4fa8', '#c58fc9', '#ffd3c4'], soleil: '#fff4e6', monts: ['#4a3678', '#33265a', '#1d163a'], y: .6 },
+  { ciel: ['#3f2a5a', '#c0607a', '#f2a65e', '#ffe2a6'], soleil: '#fff6da', monts: ['#a3524a', '#6e3140', '#3a1a2a'], y: .64 },
+  { ciel: ['#0d2a4a', '#1f6a8a', '#6fb6c0', '#ffe6b0'], soleil: '#fffbe6', monts: ['#16506a', '#0e3a52', '#06223a'], y: .6, mer: true }
 ];
-function hasard(graine) { let s = graine * 9301 + 49297; return () => ((s = (s * 9301 + 49297) % 233280) / 233280); }
-function paysage(graine, W = 800, H = 1000) {
+function hasard(g) { let s = Math.abs(g) * 9301 + 49297; return () => ((s = (s * 9301 + 49297) % 233280) / 233280); }
+function paysage(graine, W = 1200, H = 900) {
   const p = PALETTES[((graine % PALETTES.length) + PALETTES.length) % PALETTES.length], r = hasard(graine + 7);
-  const sx = W * (.3 + r() * .4), sy = H * p.y;
+  const sx = W * (.35 + r() * .4), sy = H * p.y;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"><defs>
   <linearGradient id="c" x1="0" y1="0" x2="0" y2="1">${p.ciel.map((c, i) => `<stop offset="${i / (p.ciel.length - 1) * .85}" stop-color="${c}"/>`).join('')}</linearGradient>
   <radialGradient id="s" cx="${sx / W}" cy="${sy / H}" r=".6"><stop offset="0" stop-color="${p.soleil}" stop-opacity=".95"/><stop offset=".12" stop-color="${p.soleil}" stop-opacity=".45"/><stop offset=".5" stop-color="${p.soleil}" stop-opacity="0"/></radialGradient>
   <linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
   <rect width="${W}" height="${H}" fill="url(#c)"/>`;
   if (p.nuit) {
-    for (let i = 0; i < 140; i++) s += `<circle cx="${r() * W}" cy="${r() * H * .7}" r="${r() * 1.8 + .3}" fill="#fff" opacity="${r() * .8 + .2}"/>`;
-    s += `<circle cx="${sx}" cy="${sy}" r="${W * .06}" fill="${p.soleil}"/><circle cx="${sx + W * .025}" cy="${sy - W * .015}" r="${W * .055}" fill="${p.ciel[1]}"/>`;
+    for (let i = 0; i < 160; i++) s += `<circle cx="${r() * W}" cy="${r() * H * .7}" r="${r() * 1.8 + .3}" fill="#fff" opacity="${r() * .8 + .2}"/>`;
+    s += `<circle cx="${sx}" cy="${sy}" r="${H * .07}" fill="${p.soleil}"/><circle cx="${sx + H * .03}" cy="${sy - H * .018}" r="${H * .064}" fill="${p.ciel[1]}"/>`;
   }
   s += `<rect width="${W}" height="${H}" fill="url(#s)"/>`;
-  if (!p.nuit) for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (r() - .5) * 2.2, l = H * 1.2; s += `<path d="M${sx} ${sy} L${sx + Math.cos(a - .04) * l} ${sy + Math.sin(a - .04) * l} L${sx + Math.cos(a + .04) * l} ${sy + Math.sin(a + .04) * l}Z" fill="url(#r)" opacity="${.3 + r() * .5}"/>`; }
-  if (!p.nuit) s += `<circle cx="${sx}" cy="${sy}" r="${W * .05}" fill="${p.soleil}"/>`;
-  // nuages doux
-  for (let i = 0; i < 4; i++) { const cy = H * (.15 + r() * .35), cx = r() * W; s += `<ellipse cx="${cx}" cy="${cy}" rx="${W * (.18 + r() * .2)}" ry="${H * .018}" fill="#fff" opacity="${p.nuit ? .04 : .12}"/>`; }
-  // montagnes en couches
+  if (!p.nuit) for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (r() - .5) * 2.2, l = H * 1.4; s += `<path d="M${sx} ${sy} L${sx + Math.cos(a - .04) * l} ${sy + Math.sin(a - .04) * l} L${sx + Math.cos(a + .04) * l} ${sy + Math.sin(a + .04) * l}Z" fill="url(#r)" opacity="${.3 + r() * .5}"/>`; }
+  if (!p.nuit) s += `<circle cx="${sx}" cy="${sy}" r="${H * .06}" fill="${p.soleil}"/>`;
+  for (let i = 0; i < 4; i++) s += `<ellipse cx="${r() * W}" cy="${H * (.15 + r() * .35)}" rx="${W * (.12 + r() * .15)}" ry="${H * .02}" fill="#fff" opacity="${p.nuit ? .04 : .12}"/>`;
   p.monts.forEach((c, k) => {
     const base = H * (p.y + .04 + k * .09), amp = H * (.12 - k * .025);
-    let d = `M0 ${H} L0 ${base}`; const n = 7 + k * 2;
-    for (let i = 0; i <= n; i++) { const x = i / n * W, y = base - amp * (.3 + r() * .7) * (i % 2 ? 1 : .45); const px = (i - .5) / n * W; d += ` Q${px} ${y} ${x} ${base - amp * r() * .4}`; }
-    d += ` L${W} ${H}Z`;
-    s += `<path d="${d}" fill="${c}" opacity="${p.mer && k === 2 ? 0 : 1}"/>`;
+    let d = `M0 ${H} L0 ${base}`; const n = 8 + k * 2;
+    for (let i = 0; i <= n; i++) { const x = i / n * W, y = base - amp * (.3 + r() * .7) * (i % 2 ? 1 : .45); d += ` Q${(i - .5) / n * W} ${y} ${x} ${base - amp * r() * .4}`; }
+    s += `<path d="${d} L${W} ${H}Z" fill="${c}" opacity="${p.mer && k === 2 ? 0 : 1}"/>`;
   });
   if (p.mer) {
     s += `<rect y="${H * .8}" width="${W}" height="${H * .2}" fill="#0a2a44"/>`;
-    for (let i = 0; i < 14; i++) s += `<rect x="${sx - W * .12 + (r() - .5) * W * .1}" y="${H * .8 + i * H * .013}" width="${W * (.24 - i * .012)}" height="2" fill="${p.soleil}" opacity="${.5 - i * .03}"/>`;
+    for (let i = 0; i < 14; i++) s += `<rect x="${sx - W * .1 + (r() - .5) * W * .08}" y="${H * .8 + i * H * .013}" width="${W * (.2 - i * .01)}" height="2" fill="${p.soleil}" opacity="${.5 - i * .03}"/>`;
   }
   return s + '</svg>';
 }
 const urlPaysage = g => `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(paysage(g))}")`;
 
-/* ---------- Plans de lecture ---------- */
+/* ---------- Plans ---------- */
 function chapitres(de, a) { const r = []; LIVRES.filter(l => l.n >= de && l.n <= a).forEach(l => { for (let c = 1; c <= l.chapters; c++) r.push([l.n, c]); }); return r; }
 function decouper(liste, jours) { const res = []; for (let i = 0; i < jours; i++) res.push(liste.slice(Math.round(i * liste.length / jours), Math.round((i + 1) * liste.length / jours))); return res; }
 const PLANS = {
-  jean21:      { nom: 'Jean en 21 jours', emoji: '🕊️', couleur: 'linear-gradient(135deg,#3b5bdb,#7c4dff)', desc: "Découvrir Jésus, un chapitre par jour. Idéal pour commencer.", jours: () => decouper(chapitres(43, 43), 21) },
-  marc16:      { nom: 'Marc en 16 jours', emoji: '🦁', couleur: 'linear-gradient(135deg,#e8590c,#f59f00)', desc: "L'Évangile le plus court, vivant et rapide.", jours: () => decouper(chapitres(41, 41), 16) },
-  proverbes31: { nom: 'Proverbes en 31 jours', emoji: '💡', couleur: 'linear-gradient(135deg,#0ca678,#74b816)', desc: "Un chapitre de sagesse chaque jour pendant un mois.", jours: () => decouper(chapitres(20, 20), 31) },
-  psaumes30:   { nom: 'Psaumes en 30 jours', emoji: '🎵', couleur: 'linear-gradient(135deg,#c2255c,#f06595)', desc: "Cinq psaumes par jour pour prier et louer.", jours: () => decouper(chapitres(19, 19), 30) },
-  nt260:       { nom: 'Le Nouveau Testament', emoji: '✝️', couleur: 'linear-gradient(135deg,#1864ab,#15aabf)', desc: "Tout le Nouveau Testament, un chapitre par jour.", jours: () => decouper(chapitres(40, 66), 260) },
-  bible365:    { nom: 'Toute la Bible en 1 an', emoji: '📜', couleur: 'linear-gradient(135deg,#5f3dc4,#d6336c)', desc: "De la Genèse à l'Apocalypse, 3 à 4 chapitres par jour.", jours: () => decouper(chapitres(1, 66), 365) }
+  jean21:      { nom: 'Jean en 21 jours', emoji: '🕊️', couleur: 'linear-gradient(135deg,#5b3cf5,#a66bff)', desc: "Découvrir Jésus, un chapitre par jour. Idéal pour commencer.", jours: () => decouper(chapitres(43, 43), 21) },
+  marc16:      { nom: 'Marc en 16 jours', emoji: '🦁', couleur: 'linear-gradient(135deg,#e8590c,#fbb040)', desc: "L'Évangile le plus court, vivant et rapide.", jours: () => decouper(chapitres(41, 41), 16) },
+  proverbes31: { nom: 'Proverbes en 31 jours', emoji: '💡', couleur: 'linear-gradient(135deg,#0ca678,#94d82d)', desc: "Un chapitre de sagesse chaque jour pendant un mois.", jours: () => decouper(chapitres(20, 20), 31) },
+  psaumes30:   { nom: 'Psaumes en 30 jours', emoji: '🎵', couleur: 'linear-gradient(135deg,#c2255c,#ff7eb3)', desc: "Cinq psaumes par jour pour prier et louer.", jours: () => decouper(chapitres(19, 19), 30) },
+  nt260:       { nom: 'Le Nouveau Testament', emoji: '✝️', couleur: 'linear-gradient(135deg,#1864ab,#22b8cf)', desc: "Tout le Nouveau Testament, un chapitre par jour.", jours: () => decouper(chapitres(40, 66), 260) },
+  bible365:    { nom: 'Toute la Bible en 1 an', emoji: '📜', couleur: 'linear-gradient(135deg,#7c5cff,#ff7a59)', desc: "De la Genèse à l'Apocalypse, 3 à 4 chapitres par jour.", jours: () => decouper(chapitres(1, 66), 365) }
 };
 const joursPlan = {};
 const planJours = id => (joursPlan[id] ||= PLANS[id].jours());
 function texteChapitres(liste) {
-  const parLivre = [];
-  liste.forEach(([b, c]) => { const d = parLivre[parLivre.length - 1]; if (d && d.b === b) d.c.push(c); else parLivre.push({ b, c: [c] }); });
-  return parLivre.map(p => `${livre(p.b).name} ${p.c.length > 1 ? p.c[0] + '–' + p.c[p.c.length - 1] : p.c[0]}`).join(', ');
+  const pl = [];
+  liste.forEach(([b, c]) => { const d = pl[pl.length - 1]; if (d && d.b === b) d.c.push(c); else pl.push({ b, c: [c] }); });
+  return pl.map(p => `${livre(p.b).name} ${p.c.length > 1 ? p.c[0] + '–' + p.c[p.c.length - 1] : p.c[0]}`).join(', ');
 }
 
-/* ---------- Verset du jour ---------- */
+/* ---------- Verset du jour, série ---------- */
 const indexDuJour = () => (((numJour() * 7 + etat.decalage) % VERSETS.length) + VERSETS.length) % VERSETS.length;
 const versetDuJour = () => VERSETS[indexDuJour()];
-
-/* ---------- Série ---------- */
 function serie() {
   const lus = new Set(etat.lus); let n = 0; const d = new Date();
   if (!lus.has(jourCle(d))) d.setDate(d.getDate() - 1);
@@ -111,11 +116,11 @@ function serie() {
   return n;
 }
 
-/* ---------- Toast + effets ---------- */
+/* ---------- Effets ---------- */
 let toastMinuteur;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('vu'); clearTimeout(toastMinuteur); toastMinuteur = setTimeout(() => t.classList.remove('vu'), 2400); }
 document.addEventListener('pointerdown', e => {
-  const b = e.target.closest('.btn, .rond, .ligne, .livre, .grille button');
+  const b = e.target.closest('.btn, .rond, .ligne, .livre, .grille button, .puces button, .pilule');
   if (!b) return;
   const r = b.getBoundingClientRect(), t = Math.max(r.width, r.height);
   const o = el('span', { class: 'onde', style: `width:${t}px;height:${t}px;left:${e.clientX - r.left - t / 2}px;top:${e.clientY - r.top - t / 2}px` });
@@ -123,73 +128,115 @@ document.addEventListener('pointerdown', e => {
   b.style.overflow = 'hidden'; b.append(o); setTimeout(() => o.remove(), 650);
 });
 function fete() {
-  const couleurs = ['#ffd27a', '#ff8f7a', '#fff1c4', '#9db4ff', '#ff6b81'];
-  for (let i = 0; i < 46; i++) {
-    const p = el('i', { style: `position:fixed;left:50%;top:40%;width:${6 + Math.random() * 6}px;height:${10 + Math.random() * 8}px;background:${couleurs[i % 5]};border-radius:2px;z-index:70;pointer-events:none;transition:transform 1.4s cubic-bezier(.15,.8,.3,1),opacity 1.4s` });
+  const couleurs = ['#ffc24a', '#ff7a59', '#f25f8c', '#9b7bff', '#7ea6ff', '#ffffff'];
+  for (let i = 0; i < 60; i++) {
+    const p = el('i', { style: `position:fixed;left:50%;top:42%;width:${6 + Math.random() * 7}px;height:${10 + Math.random() * 9}px;background:${couleurs[i % 6]};border-radius:2px;z-index:70;pointer-events:none;transition:transform 1.5s cubic-bezier(.15,.8,.3,1),opacity 1.5s` });
     document.body.append(p);
-    const a = Math.random() * Math.PI * 2, r = 120 + Math.random() * 220;
-    requestAnimationFrame(() => requestAnimationFrame(() => { p.style.transform = `translate(${Math.cos(a) * r}px,${Math.sin(a) * r + 160}px) rotate(${Math.random() * 720}deg)`; p.style.opacity = 0; }));
-    setTimeout(() => p.remove(), 1500);
+    const a = Math.random() * Math.PI * 2, r = 140 + Math.random() * 260;
+    requestAnimationFrame(() => requestAnimationFrame(() => { p.style.transform = `translate(${Math.cos(a) * r}px,${Math.sin(a) * r + 180}px) rotate(${Math.random() * 720}deg)`; p.style.opacity = 0; }));
+    setTimeout(() => p.remove(), 1600);
   }
+}
+function compter(elm, cible) {
+  const depart = +elm.textContent || 0; if (depart === cible) { elm.textContent = cible; return; }
+  const t0 = performance.now();
+  (function pas(t) { const k = Math.min(1, (t - t0) / 700); elm.textContent = Math.round(depart + (cible - depart) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(pas); })(t0);
 }
 
 /* ================= Accueil ================= */
 function salutation() {
   const h = new Date().getHours();
   const mot = h < 5 ? 'Bonne nuit' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
-  return etat.prenom ? `${mot}, ${etat.prenom}` : mot;
+  return `${mot}${etat.prenom ? ', ' + etat.prenom : ''} 👋`;
 }
 const initiale = () => (etat.prenom || '✦').trim().charAt(0).toUpperCase();
+function majCompteurs() {
+  compter($('#cSerie'), serie());
+  compter($('#cChap'), Object.keys(etat.chapLus).length);
+  compter($('#cFav'), etat.favoris.length);
+  $('#avatar').textContent = initiale();
+  $('#pointCloche').classList.toggle('cache', etat.notif);
+}
 function afficherVerset(anime = true) {
-  const i = indexDuJour(), v = VERSETS[i];
-  $('#heroFond').style.backgroundImage = urlPaysage(numJour() + etat.decalage);
+  const v = versetDuJour();
+  const fond = $('#heroFond'); fond.style.opacity = 0;
+  setTimeout(() => { fond.style.backgroundImage = urlPaysage(numJour() + etat.decalage); fond.style.opacity = 1; }, anime ? 150 : 0);
   const bq = $('#vjTexte'); bq.innerHTML = '';
-  `« ${v.text} »`.split(' ').forEach((m, k) => { const s = el('span', { style: anime ? `animation-delay:${.25 + k * .045}s` : 'animation:none;opacity:1;filter:none;transform:none' }, m); bq.append(s, ' '); });
+  `« ${v.text} »`.split(' ').forEach((m, k) => bq.append(el('span', { style: anime ? `animation-delay:${.2 + k * .04}s` : 'animation:none;opacity:1;filter:none;transform:none' }, m), ' '));
   $('#vjRef').textContent = v.ref;
   majCoeur($('#btnFavori'), estFavori(v.ref));
+  const pts = $('#pointsHero'); pts.innerHTML = '';
+  for (let i = 0; i < 5; i++) pts.append(el('i', { class: i === ((etat.decalage % 5) + 5) % 5 ? 'on' : '' }));
+}
+function afficherBulle() {
+  const luAuj = etat.lus.includes(jourCle()), s = serie();
+  $('#bulleTexte').innerHTML = '';
+  $('#bulleTexte').textContent = luAuj
+    ? (s > 1 ? `Bravo ! ${s} jours d'affilée 🔥 Reviens demain pour continuer.` : 'Bravo ! Ta lecture du jour est faite 🙌')
+    : (etat.prenom ? `${etat.prenom}, as-tu lu ta Bible aujourd'hui\u00a0?` : "As-tu lu ta Bible aujourd'hui\u00a0?");
+  $('#bulleChoix').classList.toggle('cache', luAuj);
 }
 function afficherAccueil() {
   $('#salut').textContent = salutation();
-  $('#dateJour').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-  $('#avatar').textContent = initiale();
-  afficherVerset();
+  majCompteurs(); afficherVerset(); afficherBulle();
 
   const s = serie();
-  $('#serieNb').textContent = s;
-  $('#serieTxt').textContent = s > 1 ? "jours d'affilée" : "jour d'affilée";
-  const lusSemaine = [...Array(7)].filter((_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return etat.lus.includes(jourCle(d)); }).length;
-  requestAnimationFrame(() => $('#anneauVal').style.strokeDashoffset = 213.6 * (1 - lusSemaine / 7));
-
-  const box = $('#joursSemaine'); box.innerHTML = '';
+  $('#serieNb').textContent = s; $('#serieTxt').textContent = s > 1 ? "jours d'affilée" : "jour d'affilée";
+  const box = $('#joursSemaine'); box.innerHTML = ''; let nb = 0;
   for (let i = 6; i >= 0; i--) {
-    const d = new Date(); d.setDate(d.getDate() - i);
-    const lettre = d.toLocaleDateString('fr-FR', { weekday: 'narrow' });
-    box.append(el('div', { class: `jour${etat.lus.includes(jourCle(d)) ? ' lu' : ''}${i === 0 ? ' aujourdhui' : ''}` }, lettre, el('i')));
+    const d = new Date(); d.setDate(d.getDate() - i); const lu = etat.lus.includes(jourCle(d)); if (lu) nb++;
+    box.append(el('div', { class: `jour${lu ? ' lu' : ''}${i === 0 ? ' aujourdhui' : ''}` }, d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''), el('i', {}, lu ? '🔥' : '')));
   }
+  $('#semaineMsg').textContent = nb === 7 ? 'Semaine parfaite ! 🏆' : nb ? `${nb} jour${nb > 1 ? 's' : ''} de lecture cette semaine. Continue !` : 'Commence ta série aujourd\'hui ✨';
 
   const plan = PLANS[etat.plan], jours = planJours(etat.plan), fini = etat.planJour >= jours.length;
   $('#ljTuile').textContent = plan.emoji; $('#ljTuile').style.background = plan.couleur;
   $('#ljPlan').textContent = plan.nom;
   $('#ljChapitres').textContent = fini ? 'Plan terminé, bravo ! 🎉' : `Jour ${etat.planJour + 1} · ${texteChapitres(jours[etat.planJour])}`;
-  const pc = Math.round(Math.min(1, etat.planJour / jours.length) * 100);
-  $('#ljPourcent').textContent = `${pc} %`;
-  requestAnimationFrame(() => $('#ljBarre').style.width = `${pc}%`);
+  const pc = Math.min(1, etat.planJour / jours.length);
+  $('#ljPourcent').textContent = `${Math.round(pc * 100)}%`;
+  requestAnimationFrame(() => $('#ljAnneau').style.strokeDashoffset = 113.1 * (1 - pc));
   const luAuj = etat.lus.includes(jourCle());
   $('#btnJaiLu').textContent = luAuj ? '✓ Lu aujourd\'hui' : 'J\'ai lu';
   $('#btnJaiLu').classList.toggle('fait', luAuj);
   $('#btnLireJour').textContent = fini ? 'Choisir un plan' : 'Lire maintenant';
 
-  const c = $('#carteContinuer');
-  if (etat.dernier) { c.classList.remove('cache'); $('#continuerTxt').textContent = `${livre(etat.dernier[0]).name} ${etat.dernier[1]}`; }
-  else c.classList.add('cache');
-
-  afficherFavorisAccueil();
+  afficherReprendre(); afficherPlansAccueil(); afficherFavorisAccueil();
 }
+function titreSection(t, action) {
+  return el('div', { class: 'section-titre' }, el('h3', {}, t), action ? el('button', { onclick: action }, 'Tout voir', svgIc('i-chevron')) : null);
+}
+function afficherReprendre() {
+  const bloc = $('#blocReprendre'); bloc.innerHTML = '';
+  if (!etat.recents.length) return;
+  bloc.append(titreSection('Reprendre', () => allerVue('lire')), el('div', { class: 'defile' }, etat.recents.slice(0, 8).map(([b, c], i) => {
+    const l = livre(b);
+    return el('button', { class: 'vignette', style: `animation-delay:${i * .06}s`, onclick: () => ouvrirChapitre(b, c) },
+      el('div', { class: 'image', style: `background-image:${urlPaysage(b * 3 + c)}` },
+        el('span', { class: 'lecture' }, svgIc('i-livre')), el('span', { class: 'barre-v' }, el('i', { style: `width:${c / l.chapters * 100}%` }))),
+      el('h4', {}, `${l.name} ${c}`), el('p', {}, `${famille(b)[0]} · chapitre ${c} sur ${l.chapters}`));
+  })));
+}
+function afficherPlansAccueil() {
+  const bloc = $('#blocPlans'); bloc.innerHTML = '';
+  bloc.append(titreSection('Plans de lecture', () => allerVue('plans')), el('div', { class: 'defile' }, Object.entries(PLANS).map(([id, p], i) =>
+    el('button', { class: 'vignette plan-v', style: `animation-delay:${i * .06}s`, onclick: () => allerVue('plans') },
+      el('div', { class: 'image', style: `background:${p.couleur}` }, p.emoji),
+      el('h4', {}, p.nom), el('p', {}, id === etat.plan ? `En cours · jour ${Math.min(etat.planJour + 1, planJours(id).length)}` : `${planJours(id).length} jours`)))));
+}
+function carteCitation(f, i) { return el('button', { class: 'citation', style: `background-image:${urlPaysage(f.ref.length * 13 + i)};animation-delay:${i * .05}s`, onclick: () => ouvrirFeuille(f) }, el('p', {}, f.text), el('b', {}, f.ref)); }
 function afficherFavorisAccueil() {
   const bloc = $('#blocFavoris'); bloc.innerHTML = '';
   if (!etat.favoris.length) return;
-  bloc.append(el('div', { class: 'section-titre' }, el('h3', {}, 'Mes versets favoris'), el('span', { class: 'petit' }, String(etat.favoris.length))),
-    el('div', { class: 'defile' }, [...etat.favoris].reverse().map((f, i) => el('button', { class: 'mini', style: `background-image:${urlPaysage(f.ref.length * 13 + i)}`, onclick: () => ouvrirFeuille(f) }, el('p', {}, f.text), el('b', {}, f.ref)))));
+  bloc.append(titreSection('Mes versets favoris', () => allerVue('favoris')), el('div', { class: 'defile' }, [...etat.favoris].reverse().slice(0, 10).map(carteCitation)));
+}
+function afficherFavoris() {
+  const z = $('#listeFavoris'); z.innerHTML = '';
+  if (!etat.favoris.length) {
+    z.append(el('div', { class: 'vide', style: 'grid-column:1/-1' }, el('img', { src: 'icons/app.svg', alt: '' }), el('p', {}, 'Pas encore de favoris. Touche ❤️ sur un verset pour le garder ici.')));
+    return;
+  }
+  [...etat.favoris].reverse().forEach((f, i) => z.append(carteCitation(f, i)));
 }
 function marquerLu() {
   const auj = jourCle();
@@ -198,7 +245,6 @@ function marquerLu() {
   const jours = planJours(etat.plan);
   if (etat.planJour < jours.length) { jours[etat.planJour].forEach(([b, c]) => etat.chapLus[`${b}:${c}`] = 1); etat.planJour++; }
   sauver(); afficherAccueil(); fete(); vibrer([20, 40, 20]);
-  $('#feu').classList.remove('anime'); void $('#feu').offsetWidth; $('#feu').classList.add('anime');
   const s = serie();
   toast(s > 1 ? `Bravo ! ${s} jours d'affilée 🔥` : 'Bravo ! Lecture du jour validée 🙌');
 }
@@ -208,7 +254,7 @@ const estFavori = ref => etat.favoris.some(f => f.ref === ref);
 function basculerFavori(v) {
   if (estFavori(v.ref)) { etat.favoris = etat.favoris.filter(f => f.ref !== v.ref); toast('Retiré des favoris'); }
   else { etat.favoris.push({ ref: v.ref, text: v.text }); toast('Ajouté à tes favoris ❤️'); vibrer(15); }
-  sauver(); return estFavori(v.ref);
+  sauver(); majCompteurs(); return estFavori(v.ref);
 }
 function majCoeur(b, oui) { b.classList.toggle('aime', oui); }
 
@@ -219,9 +265,7 @@ async function partagerTexte(texte) {
   location.href = 'https://wa.me/?text=' + encodeURIComponent(texte);
 }
 const texteVerset = v => `« ${v.text} »\n— ${v.ref} (Louis Segond)\n\n✨ Un verset chaque jour avec Parolia : ${LIEN_APP}`;
-async function copier(v) {
-  try { await navigator.clipboard.writeText(`« ${v.text} » — ${v.ref}`); toast('Verset copié'); } catch (e) { toast('Copie impossible sur cet appareil'); }
-}
+async function copier(v) { try { await navigator.clipboard.writeText(`« ${v.text} » — ${v.ref}`); toast('Verset copié'); } catch (e) { toast('Copie impossible sur cet appareil'); } }
 function decouperLignes(ctx, texte, largeur) {
   const mots = texte.split(' '), lignes = []; let l = '';
   for (const m of mots) { const t = l ? l + ' ' + m : m; if (ctx.measureText(t).width > largeur && l) { lignes.push(l); l = m; } else l = t; }
@@ -230,23 +274,24 @@ function decouperLignes(ctx, texte, largeur) {
 const chargerImage = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
 async function imageVerset(v, graine) {
   toast('Création de l\'image…');
+  await document.fonts.ready;
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
-  const fond = await chargerImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(paysage(graine, W, H)));
-  x.drawImage(fond, 0, 0, W, H);
-  const voile = x.createLinearGradient(0, 0, 0, H); voile.addColorStop(0, 'rgba(5,8,25,.15)'); voile.addColorStop(.45, 'rgba(5,8,25,.45)'); voile.addColorStop(1, 'rgba(5,8,25,.85)');
+  x.drawImage(await chargerImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(paysage(graine, W, H))), 0, 0, W, H);
+  const voile = x.createLinearGradient(0, 0, 0, H); voile.addColorStop(0, 'rgba(17,12,36,.15)'); voile.addColorStop(.45, 'rgba(17,12,36,.5)'); voile.addColorStop(1, 'rgba(17,12,36,.9)');
   x.fillStyle = voile; x.fillRect(0, 0, W, H);
-  try { const logo = await chargerImage('icons/logo.svg'); x.drawImage(logo, W / 2 - 70, 70, 140, 140); } catch (e) {}
+  try { const logo = await chargerImage('icons/app.svg'); x.drawImage(logo, W / 2 - 60, 80, 120, 120); } catch (e) {}
   x.textAlign = 'center';
   let taille = 66, lignes;
-  do { x.font = `italic ${taille}px Georgia, serif`; lignes = decouperLignes(x, `« ${v.text} »`, W - 170); taille -= 2; } while (lignes.length * taille * 1.42 > 720 && taille > 32);
+  do { x.font = `italic 500 ${taille}px Lora, Georgia, serif`; lignes = decouperLignes(x, `« ${v.text} »`, W - 170); taille -= 2; } while (lignes.length * taille * 1.42 > 720 && taille > 32);
   taille += 2; const hl = taille * 1.42, y0 = 300 + (760 - lignes.length * hl) / 2;
-  x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 24;
-  x.fillStyle = '#fffdf7'; lignes.forEach((l, i) => x.fillText(l, W / 2, y0 + i * hl + taille));
+  x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 24; x.fillStyle = '#fffdf7';
+  lignes.forEach((l, i) => x.fillText(l, W / 2, y0 + i * hl + taille));
   x.shadowBlur = 0;
-  x.fillStyle = '#f3c562'; x.fillRect(W / 2 - 40, 1128, 80, 4);
-  x.font = 'bold 46px system-ui, sans-serif'; x.fillStyle = '#fff1c4'; x.fillText(v.ref, W / 2, 1200);
-  x.font = '600 28px system-ui, sans-serif'; x.fillStyle = 'rgba(255,255,255,.7)'; x.fillText('PAROLIA  ·  LOUIS SEGOND 1910', W / 2, 1280);
+  const g = x.createLinearGradient(W / 2 - 50, 0, W / 2 + 50, 0); g.addColorStop(0, '#9b7bff'); g.addColorStop(.5, '#e05bd5'); g.addColorStop(1, '#ff8a5c');
+  x.fillStyle = g; x.fillRect(W / 2 - 50, 1126, 100, 6);
+  x.font = '800 48px Jakarta, system-ui, sans-serif'; x.fillStyle = '#ffc24a'; x.fillText(v.ref, W / 2, 1200);
+  x.font = '700 26px Jakarta, system-ui, sans-serif'; x.fillStyle = 'rgba(255,255,255,.7)'; x.fillText('PAROLIA  ·  LOUIS SEGOND 1910', W / 2, 1278);
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
   const fichier = new File([blob], 'verset-parolia.png', { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
@@ -268,10 +313,11 @@ function fermerFeuille() { $('#feuille').classList.add('cache'); if (spanFeuille
 
 /* ================= Bible ================= */
 let testament = 'AT';
-function afficherLivres() {
+function afficherLivres(focus = false) {
+  $('#lireEcouter').classList.add('cache'); $('#lireEspace').classList.remove('cache');
   $('#lireTitre').textContent = 'La Bible'; $('#lireRetour').classList.add('cache'); $('#progLecture').style.width = 0;
   const zone = $('#lireContenu'); zone.innerHTML = '';
-  const champ = el('input', { class: 'recherche', type: 'search', placeholder: 'Rechercher un livre…' });
+  const champ = el('input', { class: 'recherche', type: 'search', placeholder: '🔎  Rechercher un livre (Jean, Psaumes…)' });
   const seg = el('div', { class: `segment${testament === 'NT' ? ' nt' : ''}` }, el('i'));
   const liste = el('div', { class: 'liste-livres' });
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -280,9 +326,11 @@ function afficherLivres() {
     const f = norm(champ.value);
     LIVRES.filter(l => (f ? norm(l.name).includes(f) : l.t === testament)).forEach((l, i) => {
       let lus = 0; for (let c = 1; c <= l.chapters; c++) if (etat.chapLus[`${l.n}:${c}`]) lus++;
-      liste.append(el('button', { class: 'livre', style: `animation-delay:${Math.min(i, 14) * .025}s`, onclick: () => afficherChapitres(l.n) },
-        el('span', { class: 'num' }, String(l.n)), el('span', { class: 'nom' }, l.name),
-        el('span', { class: 'petit' }, `${l.chapters} ch.`), el('span', { class: 'mini-barre' }, el('i', { style: `width:${lus / l.chapters * 100}%` }))));
+      const [fam, coul] = famille(l.n);
+      liste.append(el('button', { class: 'livre', style: `animation-delay:${Math.min(i, 16) * .025}s`, onclick: () => afficherChapitres(l.n) },
+        el('span', { class: 'num', style: `background:${coul}` }, String(l.n)),
+        el('span', { class: 'nom' }, l.name, el('br'), el('small', { class: 'petit' }, `${fam} · ${l.chapters} ch.`)),
+        el('span', { class: 'mini-barre' }, el('i', { style: `width:${lus / l.chapters * 100}%` }))));
     });
   };
   ['AT', 'NT'].forEach(t => seg.append(el('button', { class: testament === t ? 'on' : '', onclick: e => {
@@ -290,34 +338,41 @@ function afficherLivres() {
   } }, t === 'AT' ? 'Ancien Testament' : 'Nouveau Testament')));
   champ.addEventListener('input', remplir);
   remplir(); zone.append(champ, seg, liste);
+  if (focus) setTimeout(() => champ.focus(), 300);
 }
 function afficherChapitres(n) {
+  $('#lireEcouter').classList.add('cache'); $('#lireEspace').classList.remove('cache');
   const l = livre(n);
   $('#lireTitre').textContent = l.name;
-  const r = $('#lireRetour'); r.classList.remove('cache'); r.onclick = afficherLivres;
+  const r = $('#lireRetour'); r.classList.remove('cache'); r.onclick = () => afficherLivres();
   const zone = $('#lireContenu'); zone.innerHTML = '';
   const g = el('div', { class: 'grille num' });
-  for (let c = 1; c <= l.chapters; c++) g.append(el('button', { class: etat.chapLus[`${n}:${c}`] ? 'lu' : '', style: `animation-delay:${Math.min(c, 30) * .012}s`, onclick: () => ouvrirChapitre(n, c) }, String(c)));
-  zone.append(el('p', { class: 'petit', style: 'margin:0 4px 12px' }, 'Choisis un chapitre'), g);
+  for (let c = 1; c <= l.chapters; c++) g.append(el('button', { class: etat.chapLus[`${n}:${c}`] ? 'lu' : '', style: `animation-delay:${Math.min(c, 40) * .01}s`, onclick: () => ouvrirChapitre(n, c) }, String(c)));
+  zone.append(el('p', { class: 'petit', style: 'margin:0 4px 14px' }, `${famille(n)[0]} · choisis un chapitre`), g);
   window.scrollTo(0, 0);
 }
 async function ouvrirChapitre(b, c, suite = null) {
+  if (V.actif && !V.enchaine) arreterVoix();
+  V.enchaine = false;
   allerVue('lire', false);
   const l = livre(b);
-  etat.dernier = [b, c]; sauver();
+  etat.dernier = [b, c];
+  etat.recents = [[b, c], ...etat.recents.filter(([x]) => x !== b)].slice(0, 10);
+  sauver();
   $('#lireTitre').textContent = `${l.name} ${c}`;
-  const r = $('#lireRetour'); r.classList.remove('cache'); r.onclick = () => suite ? allerVue('accueil') : afficherChapitres(b);
+  const r = $('#lireRetour'); r.classList.remove('cache'); r.onclick = () => { arreterVoix(); suite ? allerVue('accueil') : afficherChapitres(b); };
+  $('#lireEcouter').classList.remove('cache'); $('#lireEspace').classList.add('cache');
+  if (!V.actif) { V.b = b; V.c = c; V.suite = suite; } else { V.b = b; V.c = c; V.suite = suite; }
   const zone = $('#lireContenu');
   const versets = (await chargerLivre(b))[c - 1] || [];
   zone.innerHTML = '';
   const texte = el('div', { class: 'texte-chapitre' }, el('span', { class: 'chap-num' }, String(c)));
   versets.forEach((t, i) => {
     const ref = `${l.name} ${c}:${i + 1}`;
-    const s = el('span', { class: `v${estFavori(ref) ? ' fav' : ''}`, onclick: e => { e.currentTarget.classList.add('choisi'); ouvrirFeuille({ ref, text: t }, e.currentTarget); } }, el('sup', {}, String(i + 1)), t + ' ');
-    texte.append(s);
+    texte.append(el('span', { class: `v${estFavori(ref) ? ' fav' : ''}`, 'data-t': t, onclick: e => { e.currentTarget.classList.add('choisi'); ouvrirFeuille({ ref, text: t }, e.currentTarget); } }, el('sup', {}, String(i + 1)), t + ' '));
   });
   const nav = el('div', { class: 'nav-chap' });
-  const marquer = () => { etat.chapLus[`${b}:${c}`] = 1; sauver(); };
+  const marquer = () => { etat.chapLus[`${b}:${c}`] = 1; sauver(); majCompteurs(); };
   if (suite) {
     const i = suite.findIndex(([x, y]) => x === b && y === c);
     if (i > 0) nav.append(el('button', { class: 'btn', onclick: () => ouvrirChapitre(...suite[i - 1], suite) }, '‹ Précédent'));
@@ -325,12 +380,11 @@ async function ouvrirChapitre(b, c, suite = null) {
     else nav.append(el('button', { class: 'btn principal', onclick: () => { allerVue('accueil'); marquerLu(); } }, '✓ Terminer la lecture du jour'));
   } else {
     if (c > 1) nav.append(el('button', { class: 'btn', onclick: () => ouvrirChapitre(b, c - 1) }, `‹ ${c - 1}`));
-    nav.append(el('button', { class: 'btn' + (etat.chapLus[`${b}:${c}`] ? ' fait' : ''), onclick: e => { marquer(); e.currentTarget.classList.add('fait'); e.currentTarget.textContent = '✓ Lu'; toast('Chapitre marqué comme lu'); } }, etat.chapLus[`${b}:${c}`] ? '✓ Lu' : 'Marquer lu'));
+    nav.append(el('button', { class: 'btn' + (etat.chapLus[`${b}:${c}`] ? ' fait' : ''), onclick: e => { marquer(); e.currentTarget.classList.add('fait'); e.currentTarget.textContent = '✓ Lu'; toast('Chapitre marqué comme lu ⚡'); } }, etat.chapLus[`${b}:${c}`] ? '✓ Lu' : 'Marquer lu'));
     if (c < l.chapters) nav.append(el('button', { class: 'btn principal', onclick: () => ouvrirChapitre(b, c + 1) }, `${c + 1} ›`));
   }
-  zone.append(texte, nav, el('p', { class: 'aide' }, 'Touche un verset pour le garder, le copier ou le partager'));
+  zone.append(texte, nav, el('p', { class: 'aide' }, 'Touche un verset pour le garder, le copier ou le partager · glisse pour changer de chapitre'));
   window.scrollTo(0, 0); majProgression();
-  // glisser à gauche / droite pour changer de chapitre
   let x0 = null, y0 = null;
   texte.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   texte.addEventListener('touchend', e => {
@@ -340,7 +394,7 @@ async function ouvrirChapitre(b, c, suite = null) {
   });
 }
 function majProgression() {
-  const v = $('#v-lire'); if (!v.classList.contains('active')) return;
+  if (!$('#v-lire').classList.contains('active')) return;
   const h = document.documentElement.scrollHeight - innerHeight;
   $('#progLecture').style.width = $('#lireContenu .texte-chapitre') && h > 0 ? `${Math.min(100, scrollY / h * 100)}%` : 0;
 }
@@ -366,10 +420,11 @@ function afficherPlans() {
   });
 }
 
-/* ================= Réglages ================= */
+/* ================= Réglages + notifications ================= */
 function afficherParam() {
   $('#pPrenom').value = etat.prenom; $('#pAvatar').textContent = initiale();
-  $('#pStats').textContent = `${etat.lus.length} jour${etat.lus.length > 1 ? 's' : ''} de lecture · ${Object.keys(etat.chapLus).length} chapitre${Object.keys(etat.chapLus).length > 1 ? "s" : ""} · ${etat.favoris.length} favori${etat.favoris.length > 1 ? 's' : ''}`;
+  const nc = Object.keys(etat.chapLus).length, pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
+  $('#pStats').textContent = `${pl(etat.lus.length, 'jour')} de lecture · ${pl(nc, 'chapitre')} · ${pl(etat.favoris.length, 'favori')}`;
   $('#pNotif').checked = etat.notif && 'Notification' in window && Notification.permission === 'granted';
   $('#pTaille').value = etat.taille;
   const box = $('#pHeures'); box.innerHTML = '';
@@ -384,26 +439,34 @@ const estInstallee = () => matchMedia('(display-mode: standalone)').matches || n
 function majEtatNotif() {
   const p = $('#pNotifEtat');
   if (!('Notification' in window)) { p.textContent = 'Ton navigateur ne gère pas les notifications. Ouvre Parolia avec Chrome.'; return; }
-  if (Notification.permission === 'denied') { p.textContent = 'Les notifications sont bloquées. Autorise-les dans les réglages de Chrome (icône 🔒 à côté de l\'adresse).'; return; }
-  if (!etat.notif) { p.textContent = 'Active-les pour recevoir ton verset et ton rappel de lecture chaque jour.'; return; }
-  p.textContent = `Rappel chaque jour à ${etat.heures.map(h => h.replace(':', ' h ')).join(' et à ')}.` + (estInstallee() ? '' : ' Astuce : installe Parolia sur l\'écran d\'accueil pour des rappels plus fiables.');
+  if (Notification.permission === 'denied') { p.textContent = 'Les notifications sont bloquées. Autorise-les dans les réglages de Chrome (icône à gauche de l\'adresse).'; return; }
+  if (!etat.notif) { p.textContent = 'Active-les pour recevoir le verset du jour en notification.'; return; }
+  p.textContent = `Tu recevras le verset du jour à ${etat.heures.map(h => h.replace(':', ' h ')).join(' et à ')}. Pour le son : Paramètres Android › Notifications › Parolia (ou Chrome) › choisis « Son » / « Alerte ».` + (estInstallee() ? '' : ' Installe Parolia sur l\'écran d\'accueil pour des rappels plus fiables.');
 }
 async function activerNotif(oui) {
-  if (!oui) { etat.notif = false; sauver(); majEtatNotif(); return; }
+  if (!oui) { etat.notif = false; sauver(); majEtatNotif(); majCompteurs(); return; }
   if (!('Notification' in window)) { majEtatNotif(); $('#pNotif').checked = false; return; }
   const perm = await Notification.requestPermission();
   etat.notif = perm === 'granted'; $('#pNotif').checked = etat.notif; sauver();
   if (etat.notif) { await enregistrerSyncPeriodique(); toast('Rappels activés 🔔'); }
-  majEtatNotif();
+  majEtatNotif(); majCompteurs();
 }
-async function notifier(titre, corps) {
+/* La notification montre le verset lui-même, avec son et vibration */
+function optionsNotif(v) {
+  const dejaLu = etat.lus.includes(jourCle());
+  return {
+    titre: `📖 ${v.ref}`,
+    body: `« ${v.text} »\n\n${dejaLu ? 'Belle journée avec Dieu ✨' : (etat.prenom ? etat.prenom + ', c' : 'C') + "'est l'heure de ta lecture 🙏"}`,
+    icon: 'icons/icon-192.png', badge: 'icons/badge.png', tag: 'parolia-verset', renotify: true, silent: false,
+    vibrate: [200, 100, 200, 100, 300], requireInteraction: false, timestamp: Date.now(),
+    actions: [{ action: 'lire', title: '📖 Lire' }, { action: 'partager', title: '📤 Partager' }],
+    data: { url: './#lire-jour', ref: v.ref, text: v.text }
+  };
+}
+async function notifier(v = versetDuJour()) {
+  const o = optionsNotif(v); const titre = o.titre; delete o.titre;
   const reg = await navigator.serviceWorker?.ready;
-  const opts = { body: corps, icon: 'icons/icon-192.png', badge: 'icons/badge.png', tag: 'parolia', renotify: true, data: { url: LIEN_APP } };
-  return reg ? reg.showNotification(titre, opts) : new Notification(titre, opts);
-}
-function messageRappel() {
-  const v = versetDuJour();
-  return { titre: etat.prenom ? `${etat.prenom}, c'est l'heure de ta lecture 📖` : "C'est l'heure de ta lecture 📖", corps: `« ${v.text} » — ${v.ref}` };
+  return reg ? reg.showNotification(titre, o) : new Notification(titre, o);
 }
 async function partagerConfigAvecSW() {
   if (!('caches' in window)) return;
@@ -435,7 +498,7 @@ async function verifierRappels() {
     if (hm >= h && !conf.envoyes[cle]) {
       conf.envoyes[cle] = 1; change = true;
       if (document.visibilityState === 'visible' && hm > h) continue;
-      const m = messageRappel(); await notifier(m.titre, m.corps);
+      await notifier();
     }
   }
   if (change) {
@@ -444,29 +507,302 @@ async function verifierRappels() {
   }
 }
 
-/* ================= Navigation ================= */
-const ORDRE = ['accueil', 'lire', 'plans', 'param'];
-function allerVue(nom, rafraichir = true) {
-  document.querySelectorAll('.vue').forEach(v => v.classList.toggle('active', v.id === `v-${nom}`));
-  document.querySelectorAll('.onglets button').forEach(b => b.classList.toggle('actif', b.dataset.vue === nom));
-  $('#indic').style.transform = `translateX(${ORDRE.indexOf(nom) * 100}%)`;
-  if (rafraichir) ({ accueil: afficherAccueil, lire: afficherLivres, plans: afficherPlans, param: afficherParam })[nom]();
-  window.scrollTo(0, 0);
+/* ================= Méditer : musique, respiration, minuteur, prière ================= */
+const A = { ctx: null, maitre: null, reverb: null, mode: 'aucune', noeuds: [], boucle: null };
+function audioPret() {
+  if (!A.ctx) {
+    A.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    A.maitre = A.ctx.createGain(); A.maitre.gain.value = (etat.medVolume ?? 60) / 100 * .8; A.maitre.connect(A.ctx.destination);
+    // réverbération douce (salle d'église)
+    const sr = A.ctx.sampleRate, len = sr * 3.5, ir = A.ctx.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    A.reverb = A.ctx.createConvolver(); A.reverb.buffer = ir;
+    const wet = A.ctx.createGain(); wet.gain.value = .55; A.reverb.connect(wet).connect(A.maitre);
+  }
+  if (A.ctx.state === 'suspended') A.ctx.resume();
+  return A.ctx;
+}
+function sortie(dry = .5) { const g = A.ctx.createGain(); g.gain.value = 0; const d = A.ctx.createGain(); d.gain.value = dry; g.connect(d).connect(A.maitre); g.connect(A.reverb); return g; }
+function bruit(sec = 4, type = 'rose') {
+  const sr = A.ctx.sampleRate, b = A.ctx.createBuffer(2, sr * sec, sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = b.getChannelData(ch); let b0 = 0, b1 = 0, b2 = 0, last = 0;
+    for (let i = 0; i < d.length; i++) {
+      const w = Math.random() * 2 - 1;
+      if (type === 'brun') { last = (last + .02 * w) / 1.02; d[i] = last * 3.5; }
+      else { b0 = .99765 * b0 + w * .099046; b1 = .963 * b1 + w * .2965164; b2 = .57 * b2 + w * 1.0526913; d[i] = (b0 + b1 + b2 + w * .1848) * .11; }
+    }
+  }
+  const s = A.ctx.createBufferSource(); s.buffer = b; s.loop = true; return s;
+}
+const ACCORDS = [[146.83, 185, 220, 293.66], [110, 164.81, 220, 277.18], [123.47, 185, 246.94, 293.66], [98, 146.83, 196, 246.94]]; // Ré, La, Si m, Sol
+function jouerAccord(i) {
+  const t = A.ctx.currentTime, sor = A.mode === 'louange' && A.sortiePad; if (!sor) return;
+  ACCORDS[i % 4].forEach((f, k) => [-4, 4].forEach(dt => {
+    const o = A.ctx.createOscillator(), g = A.ctx.createGain(), filt = A.ctx.createBiquadFilter();
+    o.type = k === 0 ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = dt;
+    filt.type = 'lowpass'; filt.frequency.value = 900;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k === 0 ? .09 : .05, t + 3); g.gain.setValueAtTime(k === 0 ? .09 : .05, t + 7); g.gain.linearRampToValueAtTime(0, t + 11.5);
+    o.connect(filt).connect(g).connect(sor); o.start(t); o.stop(t + 12);
+  }));
+  if (Math.random() < .7) { // petite note cristalline
+    const o = A.ctx.createOscillator(), g = A.ctx.createGain(), notes = [587.33, 739.99, 880, 1174.66];
+    o.type = 'sine'; o.frequency.value = notes[Math.floor(Math.random() * 4)];
+    const t2 = t + 2 + Math.random() * 4; g.gain.setValueAtTime(0, t2); g.gain.linearRampToValueAtTime(.035, t2 + .05); g.gain.exponentialRampToValueAtTime(.0001, t2 + 4);
+    o.connect(g).connect(sor); o.start(t2); o.stop(t2 + 4.2);
+  }
+}
+function arreterAmbiance() {
+  clearInterval(A.boucle); A.boucle = null;
+  const anciens = A.noeuds; A.noeuds = []; A.sortiePad = null;
+  if (!A.ctx) return;
+  const t = A.ctx.currentTime;
+  anciens.forEach(n => { if (n.gain) { n.gain.cancelScheduledValues(t); n.gain.setValueAtTime(n.gain.value, t); n.gain.linearRampToValueAtTime(0, t + 1.5); } });
+  setTimeout(() => anciens.forEach(n => { try { n.stop && n.stop(); n.disconnect(); } catch (e) {} }), 1700);
+}
+function choisirAmbiance(mode) {
+  arreterAmbiance(); A.mode = mode;
+  document.querySelectorAll('#ambiances button').forEach(b => b.classList.toggle('on', b.dataset.amb === mode));
+  if (mode === 'aucune') return;
+  audioPret(); const t = A.ctx.currentTime;
+  const s = sortie(mode === 'louange' ? .45 : .8); s.gain.linearRampToValueAtTime(1, t + 2); A.noeuds.push(s);
+  if (mode === 'louange') {
+    A.sortiePad = s; let i = 0; jouerAccord(i++); A.boucle = setInterval(() => jouerAccord(i++), 8000);
+  } else if (mode === 'pluie') {
+    const n = bruit(5, 'rose'), hp = A.ctx.createBiquadFilter(), lp = A.ctx.createBiquadFilter(), g = A.ctx.createGain();
+    hp.type = 'highpass'; hp.frequency.value = 500; lp.type = 'lowpass'; lp.frequency.value = 5500; g.gain.value = .9;
+    n.connect(hp).connect(lp).connect(g).connect(s); n.start(); A.noeuds.push(n);
+    const n2 = bruit(5, 'brun'), g2 = A.ctx.createGain(); g2.gain.value = .5; n2.connect(g2).connect(s); n2.start(); A.noeuds.push(n2);
+  } else if (mode === 'vagues') {
+    const n = bruit(6, 'rose'), lp = A.ctx.createBiquadFilter(), g = A.ctx.createGain(), lfo = A.ctx.createOscillator(), prof = A.ctx.createGain();
+    lp.type = 'lowpass'; lp.frequency.value = 700; g.gain.value = .55; lfo.frequency.value = .09; prof.gain.value = .5;
+    lfo.connect(prof).connect(g.gain); n.connect(lp).connect(g).connect(s); n.start(); lfo.start(); A.noeuds.push(n, lfo);
+    const lfo2 = A.ctx.createOscillator(), p2 = A.ctx.createGain(); lfo2.frequency.value = .09; p2.gain.value = 450; lfo2.connect(p2).connect(lp.frequency); lfo2.start(); A.noeuds.push(lfo2);
+  }
+}
+function cloche() {
+  audioPret(); const t0 = A.ctx.currentTime;
+  [0, 2.2, 4.4].forEach(dt => [528, 792, 1056].forEach((f, k) => {
+    const o = A.ctx.createOscillator(), g = A.ctx.createGain(); o.type = 'sine'; o.frequency.value = f; const t = t0 + dt;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22 / (k + 1), t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + 5);
+    o.connect(g); g.connect(A.maitre); g.connect(A.reverb); o.start(t); o.stop(t + 5.2);
+  }));
 }
 
-/* ================= Fond : poussière de lumière ================= */
+/* YouTube */
+function idYouTube(lien) {
+  const m = String(lien).trim().match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})/);
+  return m ? m[1] : (/^[\w-]{11}$/.test(lien.trim()) ? lien.trim() : null);
+}
+function jouerYouTube(id) {
+  const c = $('#ytCadre'); c.classList.remove('cache');
+  c.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&loop=1&playlist=${id}&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Louange YouTube"></iframe>`;
+}
+function afficherMesYT() {
+  const z = $('#ytMes'); z.innerHTML = '';
+  (etat.ytLiens || []).forEach((id, i) => z.append(el('button', { onclick: () => jouerYouTube(id) }, '▶️', el('span', {}, `Ma louange ${i + 1} · youtu.be/${id}`),
+    el('b', { onclick: e => { e.stopPropagation(); etat.ytLiens = etat.ytLiens.filter(x => x !== id); sauver(); afficherMesYT(); } }, '✕'))));
+}
+
+/* Respiration + minuteur */
+let souffleMinuteur = null, medMinuteur = null, medFin = 0, medVerset = 0;
+function cycleSouffle() {
+  clearInterval(souffleMinuteur);
+  const r = $('.souffle-rond'); r.style.animation = 'none'; void r.offsetWidth; r.style.animation = '';
+  const t0 = performance.now();
+  const maj = () => { const s = ((performance.now() - t0) / 1000) % 10; $('#souffleTxt').textContent = s < 4 ? 'Inspire…' : s < 5 ? 'Garde…' : 'Expire…'; };
+  maj(); souffleMinuteur = setInterval(maj, 250);
+}
+function afficherVersetMed() {
+  const v = VERSETS[(((numJour() * 11 + medVerset) % VERSETS.length) + VERSETS.length) % VERSETS.length];
+  $('#medVerset').textContent = `« ${v.text} »`; $('#medRef').textContent = v.ref;
+}
+function demarrerMeditation() {
+  const min = etat.medMin || 10; medFin = Date.now() + min * 60000;
+  if (A.mode === 'aucune' && $('#ytCadre').classList.contains('cache')) choisirAmbiance('louange');
+  $('#medMinuteur').classList.remove('cache'); $('#medScene').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  clearInterval(medMinuteur);
+  const tic = () => {
+    const reste = Math.max(0, medFin - Date.now()), m = Math.floor(reste / 60000), s = Math.floor(reste / 1000) % 60;
+    $('#medReste').textContent = `${m}:${String(s).padStart(2, '0')}`;
+    if (!reste) { clearInterval(medMinuteur); finMeditation(min); }
+  };
+  tic(); medMinuteur = setInterval(tic, 500); vibrer(10);
+}
+function finMeditation(min) {
+  $('#medMinuteur').classList.add('cache'); cloche(); vibrer([100, 80, 100]);
+  etat.medTotal = (etat.medTotal || 0) + min; sauver(); majStatsMed();
+  toast('Amen 🙏 Que la paix de Dieu soit avec toi'); fete();
+}
+function majStatsMed() { const t = etat.medTotal || 0; $('#medStats').textContent = t ? `Tu as déjà passé ${t} minute${t > 1 ? 's' : ''} en prière avec Parolia 🕯️` : 'Choisis une durée, mets ta musique, et prie en paix.'; }
+
+/* Carnet de prière */
+function afficherPrieres() {
+  const z = $('#prieres'); z.innerHTML = '';
+  [...(etat.prieres || [])].reverse().slice(0, 20).forEach(p => z.append(el('div', { class: `priere${p.ex ? ' exaucee' : ''}` }, el('p', {}, p.t),
+    el('div', { class: 'bas' }, new Date(p.d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }),
+      el('span', {}, el('button', { class: 'ex', onclick: () => { p.ex = !p.ex; sauver(); afficherPrieres(); if (p.ex) { fete(); toast('Gloire à Dieu ! 🙌'); } } }, p.ex ? '✓ Exaucée' : 'Exaucée ?'), ' ',
+        el('button', { onclick: () => { if (confirm('Supprimer cette prière ?')) { etat.prieres = etat.prieres.filter(x => x !== p); sauver(); afficherPrieres(); } } }, '✕'))))));
+}
+function afficherMediter() { afficherVersetMed(); cycleSouffle(); afficherMesYT(); afficherPrieres(); majStatsMed();
+  document.querySelectorAll('#minutes button').forEach(b => b.classList.toggle('on', +b.dataset.min === (etat.medMin || 10)));
+  $('#medVolume').value = etat.medVolume ?? 60; }
+function brancherMediter() {
+  document.querySelectorAll('#ambiances button').forEach(b => b.onclick = () => choisirAmbiance(b.dataset.amb));
+  $('#medVolume').oninput = e => { etat.medVolume = +e.target.value; if (A.maitre) A.maitre.gain.value = etat.medVolume / 100 * .8; };
+  $('#medVolume').onchange = sauver;
+  $('#ytJouer').onclick = () => {
+    const id = idYouTube($('#ytLien').value);
+    if (!id) { toast('Ce lien YouTube n\'est pas reconnu'); return; }
+    etat.ytLiens = [id, ...(etat.ytLiens || []).filter(x => x !== id)].slice(0, 8); sauver();
+    jouerYouTube(id); afficherMesYT(); $('#ytLien').value = '';
+    if (A.mode !== 'aucune') choisirAmbiance('aucune');
+  };
+  document.querySelectorAll('#minutes button').forEach(b => b.onclick = () => { etat.medMin = +b.dataset.min; sauver(); document.querySelectorAll('#minutes button').forEach(x => x.classList.toggle('on', x === b)); });
+  $('#medCommencer').onclick = demarrerMeditation;
+  $('#medStop').onclick = () => { clearInterval(medMinuteur); $('#medMinuteur').classList.add('cache'); toast('Méditation arrêtée'); };
+  $('#medVerset').onclick = () => { medVerset++; afficherVersetMed(); };
+  $('#medZen').onclick = async () => {
+    const on = document.body.classList.toggle('zen');
+    try { if (on) await document.documentElement.requestFullscreen(); else if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
+  };
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) document.body.classList.remove('zen'); });
+  $('#priereGarder').onclick = () => {
+    const t = $('#priereTexte').value.trim(); if (!t) { toast('Écris d\'abord ta prière ✍️'); return; }
+    etat.prieres = [...(etat.prieres || []), { t, d: Date.now(), ex: false }]; sauver(); $('#priereTexte').value = ''; afficherPrieres(); toast('Prière gardée 🙏');
+  };
+}
+
+/* ================= Écouter : la Bible lue à voix haute ================= */
+const V = { rates: 0, actif: false, pause: false, i: 0, spans: [], b: 0, c: 0, suite: null, vitesse: 1, seul: false };
+const VITESSES = [.8, 1, 1.2, 1.5];
+function voixFr() {
+  const vs = speechSynthesis.getVoices();
+  return vs.find(v => /^fr(-|_)FR/i.test(v.lang) && /google/i.test(v.name)) || vs.find(v => /^fr(-|_)FR/i.test(v.lang)) || vs.find(v => /^fr/i.test(v.lang)) || null;
+}
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => {};
+function dire(texte, fin) {
+  const u = new SpeechSynthesisUtterance(texte.replace(/«|»/g, ''));
+  u.lang = 'fr-FR'; const v = voixFr(); if (v) u.voice = v; u.rate = V.vitesse; u.pitch = 1;
+  u.onend = fin; u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') fin && fin(); };
+  speechSynthesis.speak(u);
+}
+function majLecteur() {
+  const l = livre(V.b);
+  $('#lvTitre').textContent = `${l.name} ${V.c}`;
+  $('#lvVerset').textContent = `Verset ${Math.min(V.i + 1, V.spans.length)} sur ${V.spans.length}`;
+  $('#lvProg').style.width = `${V.spans.length ? (V.i + 1) / V.spans.length * 100 : 0}%`;
+  $('#lvPlay').textContent = V.pause ? '▶' : '⏸';
+  $('#lvVitesse').textContent = `${V.vitesse}×`.replace('.', ',');
+}
+function lireVerset(i) {
+  if (!V.actif || V.pause) return;
+  V.spans.forEach(s => s.classList.remove('voix'));
+  if (i >= V.spans.length) { finChapitreVoix(); return; }
+  V.i = i; const s = V.spans[i]; s.classList.add('voix');
+  s.scrollIntoView({ behavior: 'smooth', block: 'center' }); majLecteur();
+  const texte = s.dataset.t;
+  const jeton = Symbol(); V.jeton = jeton; const t0 = Date.now();
+  dire(texte, () => {
+    if (V.jeton !== jeton || !V.actif || V.pause) return;
+    // sécurité : si la voix ne parle pas vraiment (aucune voix installée), on s'arrête
+    if (texte.length > 40 && Date.now() - t0 < 300) { if (++V.rates >= 3) { arreterVoix(); toast('Aucune voix française trouvée. Installe « Synthèse vocale Google » dans les paramètres Android.'); return; } } else V.rates = 0;
+    lireVerset(i + 1);
+  });
+}
+async function finChapitreVoix() {
+  etat.chapLus[`${V.b}:${V.c}`] = 1; sauver(); majCompteurs();
+  const l = livre(V.b);
+  let prochain = null;
+  if (V.suite) { const k = V.suite.findIndex(([x, y]) => x === V.b && y === V.c); if (k < V.suite.length - 1) prochain = V.suite[k + 1]; }
+  else if (V.c < l.chapters) prochain = [V.b, V.c + 1];
+  if (!prochain) {
+    const suite = V.suite; arreterVoix();
+    if (suite) { dire('Fin de la lecture du jour. Amen.'); allerVue('accueil'); marquerLu(); } else toast(`Fin du livre ${l.name} 🙏`);
+    return;
+  }
+  V.enchaine = true;
+  await ouvrirChapitre(...prochain, V.suite);
+  demarrerVoix(0, true);
+}
+function demarrerVoix(depuis = 0, enchaine = false) {
+  if (!('speechSynthesis' in window)) { toast('La lecture à voix haute n\'est pas disponible sur cet appareil'); return; }
+  speechSynthesis.cancel();
+  V.spans = [...document.querySelectorAll('#lireContenu .texte-chapitre span.v')];
+  if (!V.spans.length) return;
+  V.actif = true; V.pause = false; V.seul = false;
+  $('#lecteurVoix').classList.remove('cache'); document.body.classList.add('ecoute');
+  majLecteur();
+  const l = livre(V.b);
+  if (depuis === 0) dire(`${l.name}, chapitre ${V.c}.`, () => lireVerset(0)); else lireVerset(depuis);
+  if (!enchaine) vibrer(10);
+}
+function arreterVoix() {
+  V.actif = false; V.pause = false; V.jeton = null;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  $('#lecteurVoix').classList.add('cache'); document.body.classList.remove('ecoute');
+  V.spans.forEach(s => s.classList.remove('voix'));
+}
+function ecouterSeul(v) {
+  if (!('speechSynthesis' in window)) { toast('La lecture à voix haute n\'est pas disponible sur cet appareil'); return; }
+  arreterVoix(); dire(`${v.text}. ${v.ref.replace(':', ', verset ')}.`);
+  toast('🔊 Lecture du verset');
+}
+function brancherVoix() {
+  $('#lvPlay').onclick = () => {
+    if (V.pause) { V.pause = false; lireVerset(V.i); } else { V.pause = true; V.jeton = null; speechSynthesis.cancel(); }
+    majLecteur();
+  };
+  $('#lvSuiv').onclick = () => { V.jeton = null; speechSynthesis.cancel(); V.pause = false; lireVerset(V.i + 1); };
+  $('#lvPrec').onclick = () => { V.jeton = null; speechSynthesis.cancel(); V.pause = false; lireVerset(Math.max(0, V.i - 1)); };
+  $('#lvFermer').onclick = arreterVoix;
+  $('#lvVitesse').onclick = () => {
+    V.vitesse = VITESSES[(VITESSES.indexOf(V.vitesse) + 1) % VITESSES.length]; etat.vitesse = V.vitesse; sauver(); majLecteur();
+    if (V.actif && !V.pause) { V.jeton = null; speechSynthesis.cancel(); lireVerset(V.i); }
+  };
+  $('#lireEcouter').onclick = () => V.actif ? arreterVoix() : demarrerVoix(0);
+  $('#btnEcouterVerset').onclick = () => ecouterSeul(versetDuJour());
+  $('#fEcouter').onclick = () => {
+    const span = spanFeuille; fermerFeuille();
+    if (span) { const i = [...document.querySelectorAll('#lireContenu .texte-chapitre span.v')].indexOf(span); if (i >= 0) { demarrerVoix(i); return; } }
+    ecouterSeul(versetFeuille);
+  };
+  V.vitesse = etat.vitesse || 1;
+}
+
+/* ================= Navigation ================= */
+const ORDRE = ['accueil', 'lire', 'plans', 'mediter', 'favoris', 'param'];
+function placerIndic(nom) {
+  const i = ORDRE.indexOf(nom), ind = $('#indic');
+  if (matchMedia('(min-width:860px)').matches) {
+    const b = document.querySelectorAll('.menu-liens button')[i];
+    ind.style.transform = `translateY(${b.offsetTop}px)`;
+  } else ind.style.transform = `translateX(${i * 100}%)`;
+}
+function allerVue(nom, rafraichir = true) {
+  if (nom !== 'lire' && typeof V !== 'undefined' && V.actif) arreterVoix();
+  document.querySelectorAll('.vue').forEach(v => v.classList.toggle('active', v.id === `v-${nom}`));
+  document.querySelectorAll('.menu-liens button').forEach(b => b.classList.toggle('actif', b.dataset.vue === nom));
+  placerIndic(nom);
+  if (rafraichir) ({ accueil: afficherAccueil, lire: () => afficherLivres(), plans: afficherPlans, mediter: afficherMediter, favoris: afficherFavoris, param: afficherParam })[nom]();
+  window.scrollTo(0, 0);
+}
+addEventListener('resize', () => { const a = document.querySelector('.menu-liens button.actif'); if (a) placerIndic(a.dataset.vue); });
+
+/* ================= Fond animé ================= */
 function fondAnime() {
   const cv = $('#fond'), x = cv.getContext('2d'); let W, H; const pts = [];
   const taille = () => { W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; };
   taille(); addEventListener('resize', taille);
-  for (let i = 0; i < 55; i++) pts.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.8 + .4, v: Math.random() * .00022 + .00006, p: Math.random() * 6 });
+  const coul = ['255,231,170', '200,170,255', '255,170,200'];
+  for (let i = 0; i < 60; i++) pts.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.8 + .4, v: Math.random() * .0002 + .00005, p: Math.random() * 6, c: coul[i % 3] });
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
   (function boucle(t) {
     x.clearRect(0, 0, W, H);
     for (const p of pts) {
       if (!calme) { p.y -= p.v; if (p.y < -.02) { p.y = 1.02; p.x = Math.random(); } }
-      const a = .25 + .35 * Math.sin(t / 900 + p.p), px = (p.x + Math.sin(t / 5000 + p.p) * .012) * W, py = p.y * H, r = p.r * devicePixelRatio;
-      const g = x.createRadialGradient(px, py, 0, px, py, r * 5); g.addColorStop(0, `rgba(255,231,170,${a})`); g.addColorStop(1, 'rgba(255,231,170,0)');
+      const a = .2 + .3 * Math.sin(t / 900 + p.p), px = (p.x + Math.sin(t / 5000 + p.p) * .012) * W, py = p.y * H, r = p.r * devicePixelRatio;
+      const g = x.createRadialGradient(px, py, 0, px, py, r * 5); g.addColorStop(0, `rgba(${p.c},${a})`); g.addColorStop(1, `rgba(${p.c},0)`);
       x.fillStyle = g; x.beginPath(); x.arc(px, py, r * 5, 0, 7); x.fill();
     }
     if (!calme) requestAnimationFrame(boucle);
@@ -479,62 +815,80 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; $
 
 /* ================= Démarrage ================= */
 async function demarrer() {
-  // reprise des données de la version précédente
-  const ancien = localStorage.getItem('parolia') || localStorage.getItem('lumiverset');
-  if (!localStorage.getItem(CLE) && ancien) etat = Object.assign({}, DEFAUT, JSON.parse(ancien));
+  if (!localStorage.getItem(CLE) && localStorage.getItem('lumiverset')) etat = Object.assign({}, DEFAUT, JSON.parse(localStorage.getItem('lumiverset')));
+  if (etat.dernier && !etat.recents.length) etat.recents = [etat.dernier];
   document.documentElement.style.setProperty('--taille', etat.taille + 'px');
   fondAnime();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.addEventListener('message', e => {
+      if (e.data && e.data.type === 'partager') partagerTexte(texteVerset(e.data));
+      if (e.data && e.data.type === 'lire') lireAujourdhui();
+    });
+  }
   [LIVRES, VERSETS] = await Promise.all([fetch('data/books.json').then(r => r.json()), fetch('data/versets.json').then(r => r.json())]);
   partagerConfigAvecSW();
 
   const intro = $('#intro');
+  const entrerApp = () => {
+    $('#coquille').classList.remove('cache'); allerVue('accueil');
+    const h = location.hash; if (h) history.replaceState(null, '', location.pathname);
+    if (h === '#lire-jour') lireAujourdhui();
+    if (h.startsWith('#partager')) partagerTexte(texteVerset(versetDuJour()));
+  };
   const finIntro = () => {
     if (intro.classList.contains('fin')) return;
     intro.classList.add('fin'); setTimeout(() => intro.remove(), 900);
-    if (!etat.dejaVu) { $('#bienvenue').classList.remove('cache'); return; }
-    $('#app').classList.remove('cache'); allerVue('accueil');
-    if (location.hash === '#lire-jour') { history.replaceState(null, '', location.pathname); lireAujourdhui(); }
+    if (!etat.dejaVu) $('#bienvenue').classList.remove('cache'); else entrerApp();
   };
   $('#passerIntro').onclick = finIntro;
   setTimeout(finIntro, 4600);
 
-  // Bienvenue en 2 étapes
   const etapes = document.querySelectorAll('.bv-etapes i');
   $('#bvSuivant').onclick = () => { etat.prenom = $('#bvPrenom').value.trim(); $('#bvE1').classList.add('cache'); $('#bvE2').classList.remove('cache'); etapes[1].classList.add('on'); };
   $('#bvPrenom').addEventListener('keydown', e => { if (e.key === 'Enter') $('#bvSuivant').click(); });
-  document.querySelectorAll('#bvChoix button').forEach(b => b.onclick = () => {
-    document.querySelectorAll('#bvChoix button').forEach(x => x.classList.toggle('on', x === b)); $('#bvHeure').value = b.dataset.h; vibrer(8);
-  });
-  const entrer = () => { etat.dejaVu = true; sauver(); $('#bienvenue').classList.add('cache'); $('#app').classList.remove('cache'); allerVue('accueil'); };
-  $('#bvValider').onclick = async () => { etat.heures = [$('#bvHeure').value || '06:00']; entrer(); await activerNotif(true); };
-  $('#bvPlusTard').onclick = () => { etat.heures = [$('#bvHeure').value || '06:00']; entrer(); };
+  document.querySelectorAll('#bvChoix button').forEach(b => b.onclick = () => { document.querySelectorAll('#bvChoix button').forEach(x => x.classList.toggle('on', x === b)); $('#bvHeure').value = b.dataset.h; vibrer(8); });
+  const fin = () => { etat.dejaVu = true; etat.heures = [$('#bvHeure').value || '06:00']; sauver(); $('#bienvenue').classList.add('cache'); entrerApp(); };
+  $('#bvValider').onclick = async () => { fin(); await activerNotif(true); };
+  $('#bvPlusTard').onclick = fin;
 
-  document.querySelectorAll('.onglets button').forEach(b => b.onclick = () => { vibrer(6); allerVue(b.dataset.vue); });
+  document.querySelectorAll('.menu-liens button').forEach(b => b.onclick = () => { vibrer(6); allerVue(b.dataset.vue); });
   $('#avatar').onclick = () => allerVue('param');
+  $('#hautRecherche').onclick = () => { allerVue('lire', false); afficherLivres(true); };
+  $('#hautCloche').onclick = () => { allerVue('param'); setTimeout(() => $('#titreRappels').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); };
   $('#btnPartager').onclick = () => partagerTexte(texteVerset(versetDuJour()));
   $('#btnCopier').onclick = () => copier(versetDuJour());
   $('#btnImage').onclick = () => imageVerset(versetDuJour(), numJour() + etat.decalage);
   $('#btnFavori').onclick = e => { majCoeur(e.currentTarget, basculerFavori(versetDuJour())); afficherFavorisAccueil(); };
-  $('#hero').addEventListener('dblclick', () => { etat.decalage++; sauver(); afficherVerset(); });
   $('#btnLireJour').onclick = lireAujourdhui;
   $('#btnJaiLu').onclick = marquerLu;
-  $('#carteContinuer').onclick = () => etat.dernier && ouvrirChapitre(...etat.dernier);
+  $('#bulleOui').onclick = () => { marquerLu(); };
+  $('#bulleNon').onclick = () => { toast('Allez, on lit ensemble ! 📖'); setTimeout(lireAujourdhui, 500); };
+  const autreVerset = () => { etat.decalage = etat.decalage + 1 + Math.floor(Math.random() * 20); sauver(); afficherVerset(); $('#hero').scrollIntoView({ behavior: 'smooth', block: 'center' }); vibrer(10); };
+  document.querySelectorAll('#puces button').forEach(b => b.onclick = () => ({
+    mediter: () => allerVue('mediter'), lire: () => allerVue('lire'), jour: lireAujourdhui, hasard: autreVerset, favoris: () => allerVue('favoris'),
+    rappels: () => $('#hautCloche').click(),
+    inviter: () => partagerTexte(`📖 Je lis la Bible chaque jour avec Parolia : un verset par jour et un rappel pour ne pas oublier. C'est gratuit !\n${LIEN_APP}`)
+  })[b.dataset.act]());
+  // glisser sur le verset du jour pour en voir un autre
+  let hx = null;
+  $('#hero').addEventListener('touchstart', e => hx = e.touches[0].clientX, { passive: true });
+  $('#hero').addEventListener('touchend', e => { if (hx != null && Math.abs(e.changedTouches[0].clientX - hx) > 70) { etat.decalage += e.changedTouches[0].clientX < hx ? 1 : -1; sauver(); afficherVerset(); } hx = null; });
 
+  brancherMediter(); brancherVoix();
   $('#feuille').onclick = e => { if (e.target.id === 'feuille') fermerFeuille(); };
-  $('#fFavori').onclick = () => { const oui = basculerFavori(versetFeuille); majCoeur($('#fFavori'), oui); if (spanFeuille) spanFeuille.classList.toggle('fav', oui); afficherFavorisAccueil(); };
+  $('#fFavori').onclick = () => { const oui = basculerFavori(versetFeuille); majCoeur($('#fFavori'), oui); if (spanFeuille) spanFeuille.classList.toggle('fav', oui); afficherFavorisAccueil(); if ($('#v-favoris').classList.contains('active')) afficherFavoris(); };
   $('#fCopier').onclick = () => { copier(versetFeuille); fermerFeuille(); };
   $('#fImage').onclick = () => { imageVerset(versetFeuille, versetFeuille.ref.length * 13); fermerFeuille(); };
   $('#fPartager').onclick = () => { partagerTexte(texteVerset(versetFeuille)); fermerFeuille(); };
 
-  $('#pPrenom').onchange = e => { etat.prenom = e.target.value.trim(); sauver(); $('#pAvatar').textContent = initiale(); };
+  $('#pPrenom').onchange = e => { etat.prenom = e.target.value.trim(); sauver(); $('#pAvatar').textContent = initiale(); majCompteurs(); };
   $('#pNotif').onchange = e => activerNotif(e.target.checked);
   $('#pAjoutHeure').onclick = () => { etat.heures = [...new Set([...etat.heures, '21:00'])].sort(); sauver(); afficherParam(); };
   $('#pTestNotif').onclick = async () => {
     if (!('Notification' in window)) return majEtatNotif();
     if (Notification.permission !== 'granted') { await activerNotif(true); if (Notification.permission !== 'granted') return; }
-    const m = messageRappel(); await notifier(m.titre, m.corps); toast('Notification envoyée 🔔');
+    await notifier(); toast('Notification envoyée 🔔');
   };
   $('#pTaille').oninput = e => { etat.taille = +e.target.value; document.documentElement.style.setProperty('--taille', etat.taille + 'px'); };
   $('#pTaille').onchange = sauver;
@@ -543,6 +897,6 @@ async function demarrer() {
   $('#pEffacer').onclick = () => { if (confirm('Effacer ton prénom, ta progression, tes favoris et tes réglages ?')) { localStorage.removeItem(CLE); caches.delete('lumi-config'); location.reload(); } };
 
   verifierRappels(); setInterval(verifierRappels, 60 * 1000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('#v-accueil').classList.contains('active') && !$('#app').classList.contains('cache')) afficherAccueil(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('#v-accueil').classList.contains('active') && !$('#coquille').classList.contains('cache')) afficherAccueil(); });
 }
 demarrer();

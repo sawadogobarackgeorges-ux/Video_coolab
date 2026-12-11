@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Parolia</title>
 <meta name="description" content="Parolia : un verset chaque jour et des rappels pour lire la Bible (Louis Segond 1910).">
-<meta name="theme-color" content="#0b1028">
+<meta name="theme-color" content="#120d26">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -61,6 +61,9 @@
   <symbol id="i-cloche" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-retour" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-mediter" viewBox="0 0 24 24"><path d="M12 3.5c1.6 1.8 2.4 3.4 2.4 4.9a2.4 2.4 0 0 1-4.8 0c0-1.5.8-3.1 2.4-4.9zM4 20c1.5-3.2 4.4-5 8-5s6.5 1.8 8 5M7.5 13.5 5 12M16.5 13.5 19 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-hp" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-loupe" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
 </svg>
 
 <!-- Générique d'ouverture -->
@@ -82,10 +85,10 @@
 <!-- Bienvenue (première ouverture) -->
 <div id="bienvenue" class="ecran-plein cache">
   <div class="bv">
-    <svg class="bv-logo"><use href="#logo"/></svg>
+    <img class="bv-logo" src="icons/app.svg" alt="">
     <div class="bv-etapes"><i class="on"></i><i></i></div>
     <div class="bv-etape" id="bvE1">
-      <h2>Bienvenue sur Parolia</h2>
+      <h2>Bienvenue sur <span class="degrade">Parolia</span></h2>
       <p>Chaque jour, un verset pour ton cœur et un petit rappel pour lire ta Bible.</p>
       <label class="champ">Comment t'appelles-tu ?
         <input id="bvPrenom" type="text" maxlength="30" placeholder="Ton prénom" autocomplete="given-name">
@@ -93,7 +96,7 @@
       <button class="btn principal large" id="bvSuivant">Continuer</button>
     </div>
     <div class="bv-etape cache" id="bvE2">
-      <h2>Ton moment avec Dieu</h2>
+      <h2>Ton moment avec <span class="degrade">Dieu</span></h2>
       <p>À quelle heure veux-tu recevoir ton verset et ton rappel de lecture ?</p>
       <div class="choix-heures" id="bvChoix">
         <button data-h="06:00" class="on"><span>🌅</span><b>Matin</b>6 h</button>
@@ -109,143 +112,252 @@
   </div>
 </div>
 
-<main id="app" class="cache">
-  <!-- ACCUEIL -->
-  <section id="v-accueil" class="vue active">
-    <header class="entete">
-      <div>
-        <p class="date" id="dateJour"></p>
-        <p class="salut" id="salut">Bonjour</p>
-      </div>
-      <button class="avatar" id="avatar" aria-label="Mon profil"></button>
-    </header>
-
-    <article class="hero" id="hero">
-      <div class="hero-fond" id="heroFond"></div>
-      <div class="hero-voile"></div>
-      <div class="hero-contenu">
-        <p class="etiquette clair">✦ Verset du jour</p>
-        <blockquote id="vjTexte"></blockquote>
-        <p class="ref" id="vjRef"></p>
-      </div>
-      <div class="hero-actions">
-        <button class="rond" id="btnFavori" aria-label="Favori"><svg><use href="#i-coeur"/></svg></button>
-        <button class="rond" id="btnCopier" aria-label="Copier"><svg><use href="#i-copier"/></svg></button>
-        <button class="rond" id="btnImage" aria-label="Image"><svg><use href="#i-image"/></svg></button>
-        <button class="rond principal" id="btnPartager" aria-label="Partager"><svg><use href="#i-partager"/></svg></button>
-      </div>
-    </article>
-
-    <div class="duo">
-      <article class="carte serie-carte">
-        <div class="anneau">
-          <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" class="a-fond"/><circle cx="40" cy="40" r="34" class="a-val" id="anneauVal"/></svg>
-          <span class="feu" id="feu">🔥</span>
-        </div>
-        <div><p class="gros" id="serieNb">0</p><p class="petit" id="serieTxt">jour d'affilée</p></div>
-      </article>
-      <article class="carte semaine">
-        <p class="etiquette">Cette semaine</p>
-        <div class="jours" id="joursSemaine"></div>
-      </article>
+<div id="coquille" class="coquille cache">
+  <!-- Menu latéral (tablette) / barre du bas (téléphone) -->
+  <nav class="menu" id="menu">
+    <img class="menu-logo" src="icons/app.svg" alt="Parolia">
+    <div class="menu-liens">
+      <i class="indic" id="indic"></i>
+      <button data-vue="accueil" class="actif"><svg><use href="#i-maison"/></svg><span>Accueil</span></button>
+      <button data-vue="lire"><svg><use href="#i-livre"/></svg><span>Bible</span></button>
+      <button data-vue="plans"><svg><use href="#i-plan"/></svg><span>Plans</span></button>
+      <button data-vue="mediter"><svg><use href="#i-mediter"/></svg><span>Méditer</span></button>
+      <button data-vue="favoris"><svg><use href="#i-coeur"/></svg><span>Favoris</span></button>
+      <button data-vue="param"><svg><use href="#i-reglage"/></svg><span>Réglages</span></button>
     </div>
-
-    <article class="carte lecture-jour">
-      <div class="lj-haut">
-        <div class="tuile" id="ljTuile">🕊️</div>
-        <div style="flex:1;min-width:0">
-          <p class="etiquette">Lecture du jour</p>
-          <p class="lj-plan" id="ljPlan"></p>
-        </div>
-        <div class="pourcent" id="ljPourcent">0 %</div>
-      </div>
-      <p class="lj-chapitres" id="ljChapitres"></p>
-      <div class="barre"><div id="ljBarre"></div></div>
-      <div class="actions">
-        <button class="btn principal" id="btnLireJour">Lire maintenant</button>
-        <button class="btn" id="btnJaiLu">J'ai lu</button>
-      </div>
-    </article>
-
-    <button class="carte continuer cache" id="carteContinuer">
-      <span class="tuile bleu"><svg class="ic"><use href="#i-livre"/></svg></span>
-      <span style="flex:1;text-align:left"><span class="etiquette">Reprendre la lecture</span><span class="lj-plan" id="continuerTxt"></span></span>
-      <svg class="ic petit-ic"><use href="#i-chevron"/></svg>
-    </button>
-
-    <div id="blocFavoris"></div>
-  </section>
-
-  <!-- BIBLE -->
-  <section id="v-lire" class="vue">
-    <header class="entete lire-entete">
-      <button class="rond fantome cache" id="lireRetour" aria-label="Retour"><svg><use href="#i-retour"/></svg></button>
-      <h2 id="lireTitre">La Bible</h2>
-      <span class="espace"></span>
-    </header>
-    <div class="progression-lecture"><div id="progLecture"></div></div>
-    <div id="lireContenu"></div>
-  </section>
-
-  <!-- PLANS -->
-  <section id="v-plans" class="vue">
-    <header class="entete"><h2>Plans de lecture</h2></header>
-    <p class="intro-plans">Choisis un parcours. Parolia te guide jour après jour.</p>
-    <div id="listePlans"></div>
-  </section>
-
-  <!-- RÉGLAGES -->
-  <section id="v-param" class="vue">
-    <header class="entete"><h2>Réglages</h2></header>
-    <div class="profil carte">
-      <div class="avatar grand" id="pAvatar"></div>
-      <div style="flex:1;min-width:0">
-        <input id="pPrenom" class="champ-nu" type="text" maxlength="30" placeholder="Ton prénom">
-        <p class="petit" id="pStats"></p>
-      </div>
-    </div>
-
-    <p class="groupe-titre">Rappels</p>
-    <div class="groupe">
-      <label class="ligne interrupteur"><svg class="ic"><use href="#i-cloche"/></svg><span>Notifications quotidiennes</span>
-        <input type="checkbox" id="pNotif"><i></i></label>
-      <div class="ligne colonne"><div id="pHeures"></div>
-        <button class="lien" id="pAjoutHeure">+ Ajouter une heure</button></div>
-      <button class="ligne" id="pTestNotif"><span>Tester une notification</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
-    </div>
-    <p class="note" id="pNotifEtat"></p>
-
-    <p class="groupe-titre">Lecture</p>
-    <div class="groupe">
-      <div class="ligne colonne">
-        <span>Taille du texte</span>
-        <div class="taille"><small>A</small><input type="range" id="pTaille" min="15" max="28" step="1"><b>A</b></div>
-        <p class="apercu-texte">Au commencement était la Parole…</p>
-      </div>
-    </div>
-
-    <p class="groupe-titre">Partager</p>
-    <div class="groupe">
-      <button class="ligne" id="pPartagerApp"><span>📲 Inviter famille et amis</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
-      <button class="ligne cache" id="pInstaller"><span>⬇️ Installer sur l'écran d'accueil</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
-    </div>
-
-    <p class="groupe-titre">À propos</p>
-    <div class="groupe">
-      <div class="ligne colonne"><p class="petit" style="margin:0">Texte biblique : <b>Louis Segond 1910</b> (domaine public). Parolia marche aussi sans Internet après la première ouverture. Tes données restent sur ton appareil.</p></div>
-      <button class="ligne danger" id="pEffacer"><span>Tout effacer</span></button>
-    </div>
-    <p class="version">Parolia · version 2</p>
-  </section>
-
-  <nav class="onglets" id="onglets">
-    <div class="indic" id="indic"></div>
-    <button data-vue="accueil" class="actif"><svg><use href="#i-maison"/></svg>Accueil</button>
-    <button data-vue="lire"><svg><use href="#i-livre"/></svg>Bible</button>
-    <button data-vue="plans"><svg><use href="#i-plan"/></svg>Plans</button>
-    <button data-vue="param"><svg><use href="#i-reglage"/></svg>Réglages</button>
   </nav>
-</main>
+
+  <main id="app">
+    <!-- Barre du haut -->
+    <header class="barre-haut">
+      <div class="compteurs">
+        <span class="compteur feu" title="Jours d'affilée"><b id="cSerie">0</b> 🔥</span>
+        <span class="compteur eclair" title="Chapitres lus"><b id="cChap">0</b> ⚡</span>
+        <span class="compteur coeur" title="Favoris"><b id="cFav">0</b> ❤️</span>
+      </div>
+      <div class="haut-droite">
+        <button class="rond" id="hautRecherche" aria-label="Chercher un livre"><svg><use href="#i-loupe"/></svg></button>
+        <button class="rond" id="hautCloche" aria-label="Rappels"><svg><use href="#i-cloche"/></svg><i class="point cache" id="pointCloche"></i></button>
+        <button class="avatar" id="avatar" aria-label="Mon profil"></button>
+      </div>
+    </header>
+
+    <!-- ACCUEIL -->
+    <section id="v-accueil" class="vue active">
+      <article class="hero" id="hero">
+        <div class="hero-fond" id="heroFond"></div>
+        <div class="hero-voile"></div>
+        <div class="hero-contenu">
+          <p class="hero-salut" id="salut">Bonjour</p>
+          <h1 class="hero-titre">Ta <span class="degrade">Parole</span><br>pour aujourd'hui</h1>
+          <blockquote id="vjTexte"></blockquote>
+          <p class="ref" id="vjRef"></p>
+          <div class="hero-actions">
+            <button class="btn principal" id="btnPartager"><svg class="ic"><use href="#i-partager"/></svg>Partager</button>
+            <button class="rond" id="btnFavori" aria-label="Favori"><svg><use href="#i-coeur"/></svg></button>
+            <button class="rond" id="btnImage" aria-label="Image"><svg><use href="#i-image"/></svg></button>
+            <button class="rond" id="btnCopier" aria-label="Copier"><svg><use href="#i-copier"/></svg></button>
+            <button class="rond" id="btnEcouterVerset" aria-label="Écouter"><svg><use href="#i-hp"/></svg></button>
+          </div>
+          <div class="points-hero" id="pointsHero"></div>
+        </div>
+        <img class="hero-logo" src="icons/app.svg" alt="">
+      </article>
+
+      <!-- Bulle « As-tu lu ? » -->
+      <div class="bulle-zone" id="bulleZone">
+        <div class="bulle-perso"><img src="icons/app.svg" alt=""><i></i><i></i></div>
+        <div class="bulle" id="bulle">
+          <p id="bulleTexte">As-tu lu ta Bible aujourd'hui&nbsp;?</p>
+        </div>
+        <div class="bulle-choix" id="bulleChoix">
+          <button class="pilule blanche" id="bulleOui">Oui, j'ai lu</button>
+          <button class="pilule" id="bulleNon">Pas encore</button>
+        </div>
+      </div>
+
+      <div class="puces" id="puces">
+        <button data-act="mediter"><span class="p-ic violet">🕯️</span>Méditer</button>
+        <button data-act="lire"><span class="p-ic vert">📖</span>Lire la Bible</button>
+        <button data-act="jour"><span class="p-ic bleu">🗓️</span>Lecture du jour</button>
+        <button data-act="hasard"><span class="p-ic violet">🎲</span>Verset au hasard</button>
+        <button data-act="favoris"><span class="p-ic rose">❤️</span>Mes favoris</button>
+        <button data-act="rappels"><span class="p-ic orange">🔔</span>Mes rappels</button>
+        <button data-act="inviter"><span class="p-ic jaune">📲</span>Inviter</button>
+      </div>
+
+      <div class="grille-accueil">
+        <article class="carte lecture-jour">
+          <div class="lj-haut">
+            <div class="tuile" id="ljTuile">🕊️</div>
+            <div style="flex:1;min-width:0">
+              <p class="etiquette">Lecture du jour</p>
+              <p class="lj-plan" id="ljPlan"></p>
+            </div>
+            <div class="anneau-pc"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="a-fond"/><circle cx="22" cy="22" r="18" class="a-val" id="ljAnneau"/></svg><b id="ljPourcent">0%</b></div>
+          </div>
+          <p class="lj-chapitres" id="ljChapitres"></p>
+          <div class="actions">
+            <button class="btn principal" id="btnLireJour">Lire maintenant</button>
+            <button class="btn" id="btnJaiLu">J'ai lu</button>
+          </div>
+        </article>
+        <article class="carte semaine">
+          <div class="sem-haut"><p class="etiquette">Ma semaine</p><p class="sem-serie"><b id="serieNb">0</b> <span id="serieTxt">jour d'affilée</span> 🔥</p></div>
+          <div class="jours" id="joursSemaine"></div>
+          <p class="petit" id="semaineMsg"></p>
+        </article>
+      </div>
+
+      <div id="blocReprendre"></div>
+      <div id="blocPlans"></div>
+      <div id="blocFavoris"></div>
+    </section>
+
+    <!-- BIBLE -->
+    <section id="v-lire" class="vue">
+      <header class="entete lire-entete">
+        <button class="rond cache" id="lireRetour" aria-label="Retour"><svg><use href="#i-retour"/></svg></button>
+        <h2 id="lireTitre">La Bible</h2>
+        <button class="rond cache" id="lireEcouter" aria-label="Écouter le chapitre"><svg><use href="#i-hp"/></svg></button>
+        <span class="espace" id="lireEspace"></span>
+      </header>
+      <div class="progression-lecture"><div id="progLecture"></div></div>
+      <div id="lireContenu"></div>
+    </section>
+
+    <!-- PLANS -->
+    <section id="v-plans" class="vue">
+      <header class="entete"><h2>Plans de <span class="degrade">lecture</span></h2></header>
+      <p class="intro-plans">Choisis un parcours. Parolia te guide jour après jour.</p>
+      <div id="listePlans" class="grille-plans"></div>
+    </section>
+
+
+    <!-- MÉDITER -->
+    <section id="v-mediter" class="vue">
+      <div class="med-scene" id="medScene">
+        <div class="aurore"><i></i><i></i><i></i></div>
+        <button class="rond med-zen" id="medZen" aria-label="Plein écran">⛶</button>
+        <div class="souffle" id="souffle"><div class="souffle-rond"><span id="souffleTxt">Inspire…</span></div></div>
+        <p class="med-verset" id="medVerset"></p>
+        <p class="med-ref" id="medRef"></p>
+        <div class="med-minuteur cache" id="medMinuteur"><b id="medReste">10:00</b><button class="lien" id="medStop">Arrêter</button></div>
+      </div>
+
+      <div class="med-grille">
+        <article class="carte">
+          <p class="etiquette">🎵 Musique de fond</p>
+          <div class="ambiances" id="ambiances">
+            <button data-amb="louange"><span>🎹</span>Nappe de louange</button>
+            <button data-amb="pluie"><span>🌧️</span>Pluie douce</button>
+            <button data-amb="vagues"><span>🌊</span>Vagues</button>
+            <button data-amb="aucune" class="on"><span>🔇</span>Silence</button>
+          </div>
+          <div class="taille"><small>🔈</small><input type="range" id="medVolume" min="0" max="100" value="60"><b>🔊</b></div>
+          <p class="petit">Ces sons sont créés par l'application : ils marchent même sans Internet.</p>
+        </article>
+
+        <article class="carte">
+          <p class="etiquette">▶️ Ta louange YouTube</p>
+          <div class="yt-ligne">
+            <input id="ytLien" class="recherche" type="url" placeholder="Colle ici un lien YouTube…">
+            <button class="btn principal" id="ytJouer">Jouer</button>
+          </div>
+          <div class="yt-cadre cache" id="ytCadre"></div>
+          <div class="yt-mes" id="ytMes"></div>
+          <p class="petit" style="margin-top:12px">Trouver une louange sur YouTube :</p>
+          <div class="puces mini-puces">
+            <a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=louange+instrumentale+pri%C3%A8re">🎹 Louange instrumentale</a>
+            <a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=adoration+chr%C3%A9tienne+fran%C3%A7ais">🙌 Adoration en français</a>
+            <a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=piano+pri%C3%A8re+m%C3%A9ditation+chr%C3%A9tienne">🕊️ Piano de prière</a>
+            <a target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=gospel+louange+africaine">🥁 Gospel africain</a>
+          </div>
+          <p class="note">Sur YouTube : touche « Partager » puis « Copier le lien », reviens ici et colle-le.</p>
+        </article>
+
+        <article class="carte">
+          <p class="etiquette">⏱️ Temps de prière</p>
+          <div class="ambiances minutes" id="minutes">
+            <button data-min="3">3 min</button><button data-min="5">5 min</button><button data-min="10" class="on">10 min</button><button data-min="20">20 min</button>
+          </div>
+          <button class="btn principal large" id="medCommencer">🕯️ Commencer à méditer</button>
+          <p class="petit" id="medStats"></p>
+        </article>
+
+        <article class="carte">
+          <p class="etiquette">✍️ Carnet de prière</p>
+          <textarea id="priereTexte" class="zone-priere" rows="4" placeholder="Seigneur, aujourd'hui je te confie…"></textarea>
+          <button class="btn large" id="priereGarder">Garder ma prière</button>
+          <div id="prieres"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- FAVORIS -->
+    <section id="v-favoris" class="vue">
+      <header class="entete"><h2>Mes <span class="degrade">favoris</span></h2></header>
+      <div id="listeFavoris" class="grille-favoris"></div>
+    </section>
+
+    <!-- RÉGLAGES -->
+    <section id="v-param" class="vue etroite">
+      <header class="entete"><h2>Réglages</h2></header>
+      <div class="profil carte">
+        <div class="avatar grand" id="pAvatar"></div>
+        <div style="flex:1;min-width:0">
+          <input id="pPrenom" class="champ-nu" type="text" maxlength="30" placeholder="Ton prénom">
+          <p class="petit" id="pStats"></p>
+        </div>
+      </div>
+
+      <p class="groupe-titre" id="titreRappels">Rappels</p>
+      <div class="groupe">
+        <label class="ligne interrupteur"><svg class="ic"><use href="#i-cloche"/></svg><span>Notifications quotidiennes</span>
+          <input type="checkbox" id="pNotif"><i></i></label>
+        <div class="ligne colonne"><div id="pHeures"></div>
+          <button class="lien" id="pAjoutHeure">+ Ajouter une heure</button></div>
+        <button class="ligne" id="pTestNotif"><span>Tester une notification</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
+      </div>
+      <p class="note" id="pNotifEtat"></p>
+
+      <p class="groupe-titre">Lecture</p>
+      <div class="groupe">
+        <div class="ligne colonne">
+          <span>Taille du texte</span>
+          <div class="taille"><small>A</small><input type="range" id="pTaille" min="15" max="30" step="1"><b>A</b></div>
+          <p class="apercu-texte">Au commencement était la Parole…</p>
+        </div>
+      </div>
+
+      <p class="groupe-titre">Partager</p>
+      <div class="groupe">
+        <button class="ligne" id="pPartagerApp"><span>📲 Inviter famille et amis</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
+        <button class="ligne cache" id="pInstaller"><span>⬇️ Installer sur l'écran d'accueil</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
+      </div>
+
+      <p class="groupe-titre">À propos</p>
+      <div class="groupe">
+        <div class="ligne colonne"><p class="petit" style="margin:0">Texte biblique : <b>Louis Segond 1910</b> (domaine public). Parolia marche aussi sans Internet après la première ouverture. Tes données restent sur ton appareil. Polices Lora et Plus Jakarta Sans (licence libre OFL).</p></div>
+        <button class="ligne danger" id="pEffacer"><span>Tout effacer</span></button>
+      </div>
+      <p class="version">Parolia · version 3</p>
+    </section>
+  </main>
+</div>
+
+<!-- Lecteur audio (la Bible lue à voix haute) -->
+<div id="lecteurVoix" class="lecteur-voix cache">
+  <div class="lv-info"><b id="lvTitre">Jean 3</b><span id="lvVerset">Verset 1</span></div>
+  <div class="lv-barre"><i id="lvProg"></i></div>
+  <div class="lv-boutons">
+    <button id="lvVitesse" class="lv-vitesse">1×</button>
+    <button id="lvPrec" aria-label="Verset précédent">⏮</button>
+    <button id="lvPlay" class="lv-play" aria-label="Pause">⏸</button>
+    <button id="lvSuiv" aria-label="Verset suivant">⏭</button>
+    <button id="lvFermer" aria-label="Arrêter">✕</button>
+  </div>
+</div>
 
 <!-- Feuille d'actions pour un verset -->
 <div id="feuille" class="feuille-fond cache">
@@ -258,6 +370,7 @@
       <button id="fCopier"><svg><use href="#i-copier"/></svg>Copier</button>
       <button id="fImage"><svg><use href="#i-image"/></svg>Image</button>
       <button id="fPartager"><svg><use href="#i-partager"/></svg>Partager</button>
+      <button id="fEcouter"><svg><use href="#i-hp"/></svg>Écouter</button>
     </div>
   </div>
 </div>
