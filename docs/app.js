@@ -1013,17 +1013,17 @@ function voixIntro(intro, prolonger) {
     bourdon(T, T + 11.5);
     [0, .9, 1.8, 2.7].forEach((x, k) => { tambour(T + x, .8 + k * .07); plus(.15 + x, () => coup(false)); });
     souffle(T + 1.7, 1.1);
-    parler(T + .6, .25, 1.75);
+    parler(T + .6, .2, 1.68);
     plus(.75, () => dire('La trompette va sonner…'));
     tambour(T + 2.85, 1.1);
     trompette(T + 2.85, .75, [233.08, 349.23, 116.54]);
     trompette(T + 3.75, 1.7, [233.08, 349.23, 466.16, 116.54], true);
     plus(3, () => { coup(true); intro.classList.add('lumiere'); });
-    parler(T + 5.0, 2.7, 4.9);
+    parler(T + 5.0, 2.62, 4.82);
     plus(5.15, () => { dire('Jésus revient !', true); coup(true); });
     tambour(T + 5.1, 1.1);
     [6.1, 6.9, 7.7, 8.5].forEach(x => tambour(T + x, .55));
-    plus(6.75, () => dire('Préparez-vous à la rencontre de votre Seigneur.'));
+    plus(6.9, () => dire('Préparez-vous à la rencontre de votre Seigneur.'));
     tambour(T + 9.9, 1.15); plus(10.05, () => coup(true));
   };
   setTimeout(() => {
