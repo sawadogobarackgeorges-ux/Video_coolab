@@ -1049,7 +1049,7 @@ function generique(intro, fin) {
       if (monte) { o.frequency.setValueAtTime(f, t + d * .45); o.frequency.exponentialRampToValueAtTime(f * 4 / 3, t + d * .6); }
       o.connect(fl); o.start(t); o.stop(t + d); }));
   };
-  const jouerBuf = (buf, quand, depart, vol) => { const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol; s.buffer = buf; s.connect(g); vers(g, .15); s.start(quand, depart); };
+  const jouerBuf = (buf, quand, depart, vol) => { const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol; s.buffer = buf; s.connect(g); vers(g, .15); s.start(quand, depart); return g; };
   let sonLance = false;
   const lancerSon = (e) => { // e = secondes déjà écoulées du film
     if (sonLance || !ctx) return; sonLance = true;
@@ -1057,14 +1057,18 @@ function generique(intro, fin) {
     try { navigator.vibrate && navigator.vibrate([300, 120, 300, 120, 300, 120, 300, 600, 900, 300, 1200, 600, 1500]); } catch (er) {}
     const a = (sec, f) => { if (sec >= e) f(N + sec - e); };
     crepite(N, DUREE - e);
-    if (sons.musique) { if (e < sons.musique.duration) jouerBuf(sons.musique, N, e, 1); }
+    if (sons.musique) { if (e < sons.musique.duration) {
+      const gm = jouerBuf(sons.musique, N, e, 1);
+      // la musique baisse un peu quand la voix parle
+      [[1.0, .55], [5.4, .75], [6.0, .5], [8.6, .9], [9.1, .5], [13.2, 1]].forEach(([sec, v]) => { if (sec >= e) gm.gain.setTargetAtTime(v, N + sec - e, .12); });
+    } }
     else {
       [.2, 1.2, 2.2, 3.2].forEach((sec, k) => a(sec, q => boum(q, .7 + k * .1)));
       a(4.6, q => fanfare(q));
     }
     [7.2, 10.1].forEach(sec => a(sec, q => boum(q, 1)));
     a(13.3, q => boum(q, 1));
-    if (sons.voix) { const d = VOIX_A - e; if (d >= 0) jouerBuf(sons.voix, N + d, 0, 1.5); else if (-d < sons.voix.duration) jouerBuf(sons.voix, N, -d, 1.5); }
+    if (sons.voix) { const d = VOIX_A - e; if (d >= 0) jouerBuf(sons.voix, N + d, 0, 2); else if (-d < sons.voix.duration) jouerBuf(sons.voix, N, -d, 2); }
   };
   // ---------- le film ----------
   const film = [
