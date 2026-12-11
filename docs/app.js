@@ -3,7 +3,7 @@
 
 const CLE = 'parolia';
 const DEFAUT = {
-  prenom: '', heures: ['06:00'], notif: false, taille: 20,
+  prenom: '', email: '', heures: ['06:00'], notif: false, taille: 20,
   plan: 'jean21', planJour: 0, lus: [], chapLus: {}, decalage: 0, dejaVu: false,
   favoris: [], dernier: null, recents: [], vitesse: 1, prieres: [], ytLiens: [], medMin: 10, medVolume: 60, medTotal: 0
 };
@@ -422,7 +422,7 @@ function afficherPlans() {
 
 /* ================= Réglages + notifications ================= */
 function afficherParam() {
-  $('#pPrenom').value = etat.prenom; $('#pAvatar').textContent = initiale();
+  $('#pPrenom').value = etat.prenom; $('#pEmail').value = etat.email || ''; $('#pAvatar').textContent = initiale();
   const nc = Object.keys(etat.chapLus).length, pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
   $('#pStats').textContent = `${pl(etat.lus.length, 'jour')} de lecture · ${pl(nc, 'chapitre')} · ${pl(etat.favoris.length, 'favori')}`;
   $('#pNotif').checked = etat.notif && 'Notification' in window && Notification.permission === 'granted';
@@ -839,15 +839,23 @@ async function demarrer() {
   const finIntro = () => {
     if (intro.classList.contains('fin')) return;
     intro.classList.add('fin'); setTimeout(() => intro.remove(), 900);
-    if (!etat.dejaVu) $('#bienvenue').classList.remove('cache'); else entrerApp();
+    if (!etat.dejaVu || !etat.email) { $('#bvPrenom').value = etat.prenom || ''; $('#bienvenue').classList.remove('cache'); } else entrerApp();
   };
   $('#passerIntro').onclick = finIntro;
-  cielIntro(intro);
-  setTimeout(finIntro, 6000);
+  generique(intro, finIntro);
 
   const etapes = document.querySelectorAll('.bv-etapes i');
-  $('#bvSuivant').onclick = () => { etat.prenom = $('#bvPrenom').value.trim(); $('#bvE1').classList.add('cache'); $('#bvE2').classList.remove('cache'); etapes[1].classList.add('on'); };
-  $('#bvPrenom').addEventListener('keydown', e => { if (e.key === 'Enter') $('#bvSuivant').click(); });
+  $('#bvSuivant').onclick = () => {
+    const prenom = $('#bvPrenom').value.trim(), email = $('#bvEmail').value.trim().toLowerCase(), err = $('#bvErreur');
+    const dire = t => { err.textContent = t; err.classList.remove('cache'); vibrer(30); };
+    if (!prenom) return dire('Écris ton prénom 🙂');
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email)) return dire('Écris une adresse email valide (ex. : marie@gmail.com)');
+    err.classList.add('cache'); etat.prenom = prenom; etat.email = email; sauver();
+    if (etat.dejaVu) { $('#bienvenue').classList.add('cache'); entrerApp(); return; }
+    $('#bvE1').classList.add('cache'); $('#bvE2').classList.remove('cache'); etapes[1].classList.add('on');
+  };
+  $('#bvEmail').addEventListener('keydown', e => { if (e.key === 'Enter') $('#bvSuivant').click(); });
+  $('#bvPrenom').addEventListener('keydown', e => { if (e.key === 'Enter') $('#bvEmail').focus(); });
   document.querySelectorAll('#bvChoix button').forEach(b => b.onclick = () => { document.querySelectorAll('#bvChoix button').forEach(x => x.classList.toggle('on', x === b)); $('#bvHeure').value = b.dataset.h; vibrer(8); });
   const fin = () => { etat.dejaVu = true; etat.heures = [$('#bvHeure').value || '06:00']; sauver(); $('#bienvenue').classList.add('cache'); entrerApp(); };
   $('#bvValider').onclick = async () => { fin(); await activerNotif(true); };
@@ -883,6 +891,7 @@ async function demarrer() {
   $('#fImage').onclick = () => { imageVerset(versetFeuille, versetFeuille.ref.length * 13); fermerFeuille(); };
   $('#fPartager').onclick = () => { partagerTexte(texteVerset(versetFeuille)); fermerFeuille(); };
 
+  $('#pEmail').onchange = e => { const m = e.target.value.trim().toLowerCase(); if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(m)) { etat.email = m; sauver(); toast('Email enregistré ✓'); } else { e.target.value = etat.email || ''; toast('Adresse email non valide'); } };
   $('#pPrenom').onchange = e => { etat.prenom = e.target.value.trim(); sauver(); $('#pAvatar').textContent = initiale(); majCompteurs(); };
   $('#pNotif').onchange = e => activerNotif(e.target.checked);
   $('#pAjoutHeure').onclick = () => { etat.heures = [...new Set([...etat.heures, '21:00'])].sort(); sauver(); afficherParam(); };
@@ -902,31 +911,41 @@ async function demarrer() {
 }
 demarrer();
 
-// Générique : lettres du titre + étoiles + étincelles dorées
-function cielIntro(intro) {
-  const t = $('#introTitre');
-  t.innerHTML = [...'PAROLIA'].map((l, i) => `<span style="--i:${i}">${l}</span>`).join('');
-  const cv = $('#introCiel'), x = cv.getContext('2d');
-  const dpr = Math.min(devicePixelRatio || 1, 2);
-  let W, H; const taille = () => { W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; };
-  taille(); addEventListener('resize', taille);
-  const etoiles = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.4 + .3, p: Math.random() * 6 }));
-  const grains = []; const t0 = performance.now(); let explose = false;
-  const centre = () => { const r = $('.intro-scene').getBoundingClientRect(); return { cx: (r.left + r.width / 2) * dpr, cy: (r.top + r.height * .45) * dpr }; };
-  const ajouter = (n, vite) => { const { cx, cy } = centre(); for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = (vite ? Math.random() * 7 + 2 : Math.random() * .8) * dpr;
-    grains.push({ x: cx + (vite ? 0 : (Math.random() - .5) * 220 * dpr), y: cy + (vite ? 0 : 60 * dpr), vx: Math.cos(a) * v, vy: Math.sin(a) * v - (vite ? 0 : 1.2 * dpr), v: 1, r: (Math.random() * 2.2 + .8) * dpr, c: Math.random() < .6 ? '255,214,130' : '190,225,255' }); } };
-  const boucle = now => {
-    if (!intro.isConnected) { removeEventListener('resize', taille); return; }
-    const s = (now - t0) / 1000; x.clearRect(0, 0, W, H);
-    for (const e of etoiles) { x.globalAlpha = Math.min(1, s / 1.2) * (.35 + .65 * Math.abs(Math.sin(s * 1.6 + e.p))); x.fillStyle = '#fff'; x.beginPath(); x.arc(e.x * W, e.y * H, e.r * dpr, 0, 7); x.fill(); }
-    if (s > 2 && !explose) { explose = true; ajouter(110, true); }
-    if (s > 2.4 && Math.random() < .5) ajouter(1, false);
-    x.globalCompositeOperation = 'lighter';
-    for (let i = grains.length - 1; i >= 0; i--) { const g = grains[i]; g.x += g.vx; g.y += g.vy; g.vx *= .96; g.vy = g.vy * .96 - .02 * dpr; g.v -= .008;
+
+// Générique vidéo : colonne qui s'écroule, la colombe se pose sur la Bible, puis le titre
+function generique(intro, finIntro) {
+  const v = $('#ivVideo'), fond = $('#ivFond'), son = $('#introSon');
+  $('#introTitre').innerHTML = [...'PAROLIA'].map((l, i) => `<span style="--i:${i}">${l}</span>`).join('');
+  let titreMontre = false, fini = false;
+  const montrerTitre = () => { if (titreMontre) return; titreMontre = true; intro.classList.add('titre'); etincelles(intro); };
+  const terminer = (attente) => { if (fini) return; fini = true; montrerTitre(); setTimeout(finIntro, attente); };
+  const secours = setTimeout(() => { if (!v.currentTime) terminer(3200); }, 3500);
+  v.addEventListener('playing', () => { intro.classList.add('joue'); fond.currentTime = v.currentTime; fond.play().catch(() => {}); }, { once: true });
+  v.addEventListener('timeupdate', () => { if (v.currentTime > 5.4) montrerTitre(); });
+  v.addEventListener('ended', () => terminer(2600));
+  v.addEventListener('error', () => { clearTimeout(secours); terminer(3000); });
+  setTimeout(() => terminer(0), 16000);
+  v.muted = false;
+  v.play().catch(() => { v.muted = true; son.classList.remove('cache'); v.play().catch(() => terminer(3000)); });
+  son.onclick = () => { v.muted = !v.muted; son.textContent = v.muted ? '🔇 Son' : '🔊 Son'; };
+  $('#passerIntro').addEventListener('click', () => { v.pause(); fond.pause(); });
+}
+
+// Étincelles dorées quand le titre apparaît
+function etincelles(intro) {
+  const cv = $('#introCiel'), x = cv.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2);
+  const W = cv.width = innerWidth * dpr, H = cv.height = innerHeight * dpr;
+  const r = $('#introTitre').getBoundingClientRect(), cx = (r.left + r.width / 2) * dpr, cy = (r.top + r.height / 2) * dpr;
+  const grains = Array.from({ length: 120 }, () => { const a = Math.random() * Math.PI * 2, s = (Math.random() * 6 + 1.5) * dpr;
+    return { x: cx + (Math.random() - .5) * r.width * dpr, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .6, v: 1, r: (Math.random() * 2 + .8) * dpr }; });
+  const boucle = () => {
+    if (!intro.isConnected) return;
+    x.clearRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
+    if (Math.random() < .6) grains.push({ x: Math.random() * W, y: H * (.15 + Math.random() * .5), vx: 0, vy: -.4 * dpr, v: .8, r: (Math.random() * 1.6 + .6) * dpr });
+    for (let i = grains.length - 1; i >= 0; i--) { const g = grains[i]; g.x += g.vx; g.y += g.vy; g.vx *= .95; g.vy = g.vy * .95 - .015 * dpr; g.v -= .007;
       if (g.v <= 0) { grains.splice(i, 1); continue; }
-      x.globalAlpha = g.v; const d = x.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r * 4); d.addColorStop(0, `rgba(${g.c},1)`); d.addColorStop(1, `rgba(${g.c},0)`);
+      x.globalAlpha = g.v; const d = x.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r * 4); d.addColorStop(0, 'rgba(255,220,150,1)'); d.addColorStop(1, 'rgba(255,220,150,0)');
       x.fillStyle = d; x.beginPath(); x.arc(g.x, g.y, g.r * 4, 0, 7); x.fill(); }
-    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
     requestAnimationFrame(boucle);
   };
   requestAnimationFrame(boucle);
