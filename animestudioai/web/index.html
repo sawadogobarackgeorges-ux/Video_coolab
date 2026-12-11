@@ -235,12 +235,30 @@ async function connexion() {
   localStorage.setItem("as_user", email);
   entrer(email);
 }
+// idée envoyée par une autre appli (ex. Parolia) : ?idee=…&style=…&auto=1
+const DEMANDE = (() => {
+  const q = new URLSearchParams(location.search);
+  return {idee: (q.get("idee") || "").slice(0, 600), style: q.get("style") || "", auto: q.get("auto") === "1"};
+})();
+function appliquerDemande() {
+  if (!DEMANDE.idee && !DEMANDE.style) return;
+  if (STYLES.some((s) => s.cle === DEMANDE.style)) { etat.style = DEMANDE.style; dessinerStyles(); }
+  if (DEMANDE.idee) {
+    $("#idee").value = DEMANDE.idee;
+    setTimeout(() => $("#barre").scrollIntoView({behavior: "smooth", block: "center"}), 400);
+  }
+  const auto = DEMANDE.auto && DEMANDE.idee;
+  DEMANDE.idee = ""; DEMANDE.style = ""; DEMANDE.auto = false;
+  history.replaceState(null, "", location.pathname);
+  if (auto) setTimeout(() => { if (!etat.occupe) generer(); }, 900);
+}
 function entrer(email) {
   etat.user = email;
   $("#qui").textContent = "👤 " + email.split("@")[0].replace(/^./, (x) => x.toUpperCase());
   montrer("appli");
   appliquerPrefs();
   majCompteur();
+  appliquerDemande();
 }
 $("#cxBtn").onclick = connexion;
 $("#cxMdp").onkeydown = (e) => { if (e.key === "Enter") connexion(); };
