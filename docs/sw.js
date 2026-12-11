@@ -1,6 +1,6 @@
 /* Parolia — service worker : hors ligne + rappels */
-const VERSION = 'parolia-v1';
-const COQUILLE = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/lumi.svg', 'icons/badge.png', 'data/books.json', 'data/versets.json'];
+const VERSION = 'parolia-v2';
+const COQUILLE = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/logo.svg', 'icons/badge.png', 'data/books.json', 'data/versets.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(COQUILLE)).then(() => self.skipWaiting()));
@@ -35,7 +35,7 @@ async function rappels() {
   aEnvoyer.forEach(h => conf.envoyes[`${auj} ${h}`] = 1);
   for (const k of Object.keys(conf.envoyes)) if (!k.startsWith(auj)) delete conf.envoyes[k];
   await c.put('config', new Response(JSON.stringify(conf), { headers: { 'Content-Type': 'application/json' } }));
-  const v = conf.versets[((numJour() * 7) % conf.versets.length + conf.versets.length) % conf.versets.length];
+  const v = conf.versets[((numJour() * 7 + (conf.decalage || 0)) % conf.versets.length + conf.versets.length) % conf.versets.length];
   const dejaLu = (conf.lus || []).includes(auj);
   const titre = dejaLu ? '✨ Ton verset du jour' : (conf.prenom ? `${conf.prenom}, c'est l'heure de ta lecture 📖` : "C'est l'heure de ta lecture 📖");
   await self.registration.showNotification(titre, {

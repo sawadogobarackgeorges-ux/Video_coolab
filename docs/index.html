@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Parolia</title>
 <meta name="description" content="Parolia : un verset chaque jour et des rappels pour lire la Bible (Louis Segond 1910).">
-<meta name="theme-color" content="#1a1238">
+<meta name="theme-color" content="#0b1028">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -14,60 +14,98 @@
 <body>
 <canvas id="fond" aria-hidden="true"></canvas>
 
-<!-- Mascotte Lumi (réutilisée partout) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <linearGradient id="gOr" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f0a92e"/>
-    </linearGradient>
-    <radialGradient id="gFlamme" cx="50%" cy="70%" r="60%">
-      <stop offset="0" stop-color="#fffbe6"/><stop offset=".45" stop-color="#ffd25a"/><stop offset="1" stop-color="#ff7a3d"/>
-    </radialGradient>
-    <radialGradient id="gHalo" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#ffd25a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd25a" stop-opacity="0"/>
-    </radialGradient>
+    <linearGradient id="pOr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1c4"/><stop offset=".55" stop-color="#f3c562"/><stop offset="1" stop-color="#c98a2b"/></linearGradient>
+    <linearGradient id="pPage" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#f1e2c2"/></linearGradient>
+    <linearGradient id="pCouv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a2433"/><stop offset="1" stop-color="#4a1220"/></linearGradient>
+    <radialGradient id="pHalo" cx="50%" cy="46%" r="50%"><stop offset="0" stop-color="#ffe7a3" stop-opacity=".9"/><stop offset=".35" stop-color="#ffd27a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="pRayon" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff3c8" stop-opacity=".85"/><stop offset="1" stop-color="#fff3c8" stop-opacity="0"/></linearGradient>
+    <radialGradient id="pFlamme" cx="50%" cy="75%" r="65%"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#ffe9a8"/><stop offset="1" stop-color="#ffb347"/></radialGradient>
   </defs>
-  <symbol id="lumi" viewBox="0 0 200 200">
-    <circle cx="100" cy="62" r="58" fill="url(#gHalo)" class="halo"/>
-    <g class="flamme">
-      <path d="M100 18 C116 40 124 54 118 72 C114 84 86 84 82 72 C76 54 88 40 100 18 Z" fill="url(#gFlamme)"/>
-      <path d="M100 44 C107 54 110 62 106 70 C103 76 97 76 94 70 C90 62 94 54 100 44 Z" fill="#fffbe6" opacity=".9"/>
-    </g>
-    <rect x="93" y="78" width="14" height="10" rx="3" fill="#7a4a12"/>
-    <path d="M38 118 C38 96 70 86 100 86 C130 86 162 96 162 118 C162 150 134 166 100 166 C66 166 38 150 38 118 Z" fill="url(#gOr)" stroke="#b86e10" stroke-width="4"/>
-    <path d="M160 112 C186 108 192 136 166 144" fill="none" stroke="#b86e10" stroke-width="8" stroke-linecap="round"/>
-    <path d="M40 118 C24 114 14 110 10 102 C22 100 34 104 44 110" fill="url(#gOr)" stroke="#b86e10" stroke-width="4" stroke-linejoin="round"/>
-    <ellipse cx="100" cy="172" rx="44" ry="10" fill="#b86e10"/>
-    <g class="yeux">
-      <ellipse cx="80" cy="118" rx="9" ry="11" fill="#2b1a3d"/><ellipse cx="120" cy="118" rx="9" ry="11" fill="#2b1a3d"/>
-      <circle cx="83" cy="114" r="3.5" fill="#fff"/><circle cx="123" cy="114" r="3.5" fill="#fff"/>
-    </g>
-    <ellipse cx="66" cy="134" rx="8" ry="5" fill="#ff8a7a" opacity=".6"/><ellipse cx="134" cy="134" rx="8" ry="5" fill="#ff8a7a" opacity=".6"/>
-    <path d="M90 136 Q100 146 110 136" fill="none" stroke="#2b1a3d" stroke-width="4" stroke-linecap="round"/>
+  <symbol id="rayons" viewBox="0 0 240 240">
+    <path d="M120 128 L96 18 L108 16 Z" fill="url(#pRayon)"/><path d="M120 128 L132 16 L144 18 Z" fill="url(#pRayon)"/>
+    <path d="M120 128 L60 34 L70 28 Z" fill="url(#pRayon)" opacity=".7"/><path d="M120 128 L170 28 L180 34 Z" fill="url(#pRayon)" opacity=".7"/>
+    <path d="M120 128 L34 66 L40 56 Z" fill="url(#pRayon)" opacity=".5"/><path d="M120 128 L200 56 L206 66 Z" fill="url(#pRayon)" opacity=".5"/>
   </symbol>
+  <symbol id="flamme" viewBox="0 0 240 240">
+    <path d="M120 58 C131 74 136 86 131 98 C128 106 112 106 109 98 C104 86 109 74 120 58 Z" fill="url(#pFlamme)"/>
+  </symbol>
+  <symbol id="pageG" viewBox="0 0 240 240">
+    <path d="M26 132 C60 120 98 124 120 140 L120 204 C98 188 60 184 26 196 Z" fill="url(#pCouv)"/>
+    <path d="M32 124 C64 112 100 116 118 132 L118 192 C100 178 64 176 32 186 Z" fill="url(#pPage)"/>
+    <g stroke="#d8c39a" stroke-width="2" fill="none" stroke-linecap="round"><path d="M44 134 C68 126 92 128 108 138"/><path d="M44 146 C68 138 92 140 108 150"/><path d="M44 158 C68 150 92 152 108 162"/><path d="M44 170 C68 162 92 164 108 174"/></g>
+    <path d="M26 196 C60 184 98 188 120 204" fill="none" stroke="url(#pOr)" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="pageD" viewBox="0 0 240 240">
+    <path d="M214 132 C180 120 142 124 120 140 L120 204 C142 188 180 184 214 196 Z" fill="url(#pCouv)"/>
+    <path d="M208 124 C176 112 140 116 122 132 L122 192 C140 178 176 176 208 186 Z" fill="url(#pPage)"/>
+    <g stroke="#d8c39a" stroke-width="2" fill="none" stroke-linecap="round"><path d="M196 134 C172 126 148 128 132 138"/><path d="M196 146 C172 138 148 140 132 150"/><path d="M196 158 C172 150 148 152 132 162"/><path d="M196 170 C172 162 148 164 132 174"/></g>
+    <path d="M150 186 L150 222 L158 214 L166 222 L166 184" fill="#c9302c"/>
+    <path d="M120 204 C142 188 180 184 214 196" fill="none" stroke="url(#pOr)" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="logo" viewBox="0 0 240 240">
+    <circle cx="120" cy="112" r="104" fill="url(#pHalo)"/>
+    <use href="#rayons" class="l-rayons"/><use href="#flamme" class="l-flamme"/>
+    <use href="#pageG"/><use href="#pageD"/>
+    <path d="M120 134 L120 200" stroke="#c9a76a" stroke-width="2"/>
+  </symbol>
+  <symbol id="i-maison" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-livre" viewBox="0 0 24 24"><path d="M12 6c-2-1.6-5-2-8-1.4V19c3-.6 6-.2 8 1.4 2-1.6 5-2 8-1.4V4.6C17 4 14 4.4 12 6zm0 0v14.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14l2.5 2.5L16 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-reglage" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="7" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="17" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-coeur" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-9.2-9.3C1.6 7.3 4 4 7.3 4c2 0 3.6 1.1 4.7 2.8C13.1 5.1 14.7 4 16.7 4 20 4 22.4 7.3 21.2 10.7 19.5 15.4 12 20 12 20z" fill="var(--coeur,none)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copier" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-partager" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9.5" r="1.8" fill="currentColor"/><path d="m4 18 5-5 3.5 3.5L15 14l5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cloche" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-retour" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
 <!-- Générique d'ouverture -->
 <div id="intro" class="intro" role="presentation">
-  <svg class="intro-lumi"><use href="#lumi"/></svg>
-  <h1 class="intro-titre"><span>P</span><span>a</span><span>r</span><span>o</span><span>l</span><span>i</span><span>a</span></h1>
-  <p class="intro-sous">« Ta parole est une lampe à mes pieds »<br><small>Psaume 119:105</small></p>
-  <button class="intro-passer" id="passerIntro">Passer ›</button>
+  <div class="intro-scene">
+    <div class="intro-halo"></div>
+    <svg class="intro-rayons" viewBox="0 0 240 240"><use href="#rayons"/></svg>
+    <svg class="intro-flamme" viewBox="0 0 240 240"><use href="#flamme"/></svg>
+    <svg class="intro-livre" viewBox="0 0 240 240">
+      <g class="i-g"><use href="#pageG"/></g><g class="i-d"><use href="#pageD"/></g>
+      <path d="M120 134 L120 200" stroke="#c9a76a" stroke-width="2"/>
+    </svg>
+  </div>
+  <h1 class="intro-titre">PAROLIA</h1>
+  <p class="intro-sous">« Ta parole est une lampe à mes pieds,<br>et une lumière sur mon sentier. »<small>Psaume 119:105</small></p>
+  <button class="intro-passer" id="passerIntro">Passer</button>
 </div>
 
-<!-- Accueil la première fois -->
+<!-- Bienvenue (première ouverture) -->
 <div id="bienvenue" class="ecran-plein cache">
-  <div class="carte bienvenue">
-    <svg class="lumi-moyen"><use href="#lumi"/></svg>
-    <h2>Bienvenue !</h2>
-    <p>Je suis <b>Lumi</b>. Je vais t'aider à lire la Bible chaque jour et t'envoyer un verset pour bien commencer ta journée.</p>
-    <label class="champ">Ton prénom
-      <input id="bvPrenom" type="text" maxlength="30" placeholder="Ex. : Barack" autocomplete="given-name">
-    </label>
-    <label class="champ">À quelle heure veux-tu ton rappel ?
-      <input id="bvHeure" type="time" value="07:00">
-    </label>
-    <button class="btn principal" id="bvValider">C'est parti ✨</button>
+  <div class="bv">
+    <svg class="bv-logo"><use href="#logo"/></svg>
+    <div class="bv-etapes"><i class="on"></i><i></i></div>
+    <div class="bv-etape" id="bvE1">
+      <h2>Bienvenue sur Parolia</h2>
+      <p>Chaque jour, un verset pour ton cœur et un petit rappel pour lire ta Bible.</p>
+      <label class="champ">Comment t'appelles-tu ?
+        <input id="bvPrenom" type="text" maxlength="30" placeholder="Ton prénom" autocomplete="given-name">
+      </label>
+      <button class="btn principal large" id="bvSuivant">Continuer</button>
+    </div>
+    <div class="bv-etape cache" id="bvE2">
+      <h2>Ton moment avec Dieu</h2>
+      <p>À quelle heure veux-tu recevoir ton verset et ton rappel de lecture ?</p>
+      <div class="choix-heures" id="bvChoix">
+        <button data-h="06:00" class="on"><span>🌅</span><b>Matin</b>6 h</button>
+        <button data-h="12:30"><span>☀️</span><b>Midi</b>12 h 30</button>
+        <button data-h="21:00"><span>🌙</span><b>Soir</b>21 h</button>
+      </div>
+      <label class="champ">Ou choisis une heure précise
+        <input id="bvHeure" type="time" value="06:00">
+      </label>
+      <button class="btn principal large" id="bvValider">Activer mes rappels</button>
+      <button class="lien" id="bvPlusTard">Plus tard</button>
+    </div>
   </div>
 </div>
 
@@ -76,103 +114,153 @@
   <section id="v-accueil" class="vue active">
     <header class="entete">
       <div>
-        <p class="salut" id="salut">Bonjour</p>
         <p class="date" id="dateJour"></p>
+        <p class="salut" id="salut">Bonjour</p>
       </div>
-      <div class="serie" id="serieBadge" title="Jours d'affilée">🔥 <b id="serieNb">0</b></div>
+      <button class="avatar" id="avatar" aria-label="Mon profil"></button>
     </header>
 
-    <article class="carte verset-jour" id="carteVerset">
-      <p class="etiquette">Verset du jour</p>
-      <blockquote id="vjTexte">…</blockquote>
-      <p class="ref" id="vjRef"></p>
-      <div class="actions">
-        <button class="btn" id="btnPartager">📤 Partager</button>
-        <button class="btn" id="btnImage">🖼️ Image</button>
-        <button class="btn" id="btnAutreVerset" title="Un autre verset">🔄</button>
+    <article class="hero" id="hero">
+      <div class="hero-fond" id="heroFond"></div>
+      <div class="hero-voile"></div>
+      <div class="hero-contenu">
+        <p class="etiquette clair">✦ Verset du jour</p>
+        <blockquote id="vjTexte"></blockquote>
+        <p class="ref" id="vjRef"></p>
+      </div>
+      <div class="hero-actions">
+        <button class="rond" id="btnFavori" aria-label="Favori"><svg><use href="#i-coeur"/></svg></button>
+        <button class="rond" id="btnCopier" aria-label="Copier"><svg><use href="#i-copier"/></svg></button>
+        <button class="rond" id="btnImage" aria-label="Image"><svg><use href="#i-image"/></svg></button>
+        <button class="rond principal" id="btnPartager" aria-label="Partager"><svg><use href="#i-partager"/></svg></button>
       </div>
     </article>
+
+    <div class="duo">
+      <article class="carte serie-carte">
+        <div class="anneau">
+          <svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" class="a-fond"/><circle cx="40" cy="40" r="34" class="a-val" id="anneauVal"/></svg>
+          <span class="feu" id="feu">🔥</span>
+        </div>
+        <div><p class="gros" id="serieNb">0</p><p class="petit" id="serieTxt">jour d'affilée</p></div>
+      </article>
+      <article class="carte semaine">
+        <p class="etiquette">Cette semaine</p>
+        <div class="jours" id="joursSemaine"></div>
+      </article>
+    </div>
 
     <article class="carte lecture-jour">
       <div class="lj-haut">
-        <svg class="lumi-petit"><use href="#lumi"/></svg>
-        <div>
-          <p class="etiquette">Ta lecture d'aujourd'hui</p>
+        <div class="tuile" id="ljTuile">🕊️</div>
+        <div style="flex:1;min-width:0">
+          <p class="etiquette">Lecture du jour</p>
           <p class="lj-plan" id="ljPlan"></p>
         </div>
+        <div class="pourcent" id="ljPourcent">0 %</div>
       </div>
       <p class="lj-chapitres" id="ljChapitres"></p>
       <div class="barre"><div id="ljBarre"></div></div>
-      <p class="petit" id="ljProgres"></p>
       <div class="actions">
-        <button class="btn principal" id="btnLireJour">📖 Lire maintenant</button>
-        <button class="btn" id="btnJaiLu">✅ J'ai lu</button>
+        <button class="btn principal" id="btnLireJour">Lire maintenant</button>
+        <button class="btn" id="btnJaiLu">J'ai lu</button>
       </div>
     </article>
 
-    <article class="carte semaine">
-      <p class="etiquette">Ma semaine</p>
-      <div class="jours" id="joursSemaine"></div>
-    </article>
+    <button class="carte continuer cache" id="carteContinuer">
+      <span class="tuile bleu"><svg class="ic"><use href="#i-livre"/></svg></span>
+      <span style="flex:1;text-align:left"><span class="etiquette">Reprendre la lecture</span><span class="lj-plan" id="continuerTxt"></span></span>
+      <svg class="ic petit-ic"><use href="#i-chevron"/></svg>
+    </button>
+
+    <div id="blocFavoris"></div>
   </section>
 
-  <!-- LIRE -->
+  <!-- BIBLE -->
   <section id="v-lire" class="vue">
-    <header class="entete"><h2 id="lireTitre">La Bible</h2>
-      <button class="btn petit-btn cache" id="lireRetour">‹ Retour</button></header>
+    <header class="entete lire-entete">
+      <button class="rond fantome cache" id="lireRetour" aria-label="Retour"><svg><use href="#i-retour"/></svg></button>
+      <h2 id="lireTitre">La Bible</h2>
+      <span class="espace"></span>
+    </header>
+    <div class="progression-lecture"><div id="progLecture"></div></div>
     <div id="lireContenu"></div>
   </section>
 
   <!-- PLANS -->
   <section id="v-plans" class="vue">
     <header class="entete"><h2>Plans de lecture</h2></header>
+    <p class="intro-plans">Choisis un parcours. Parolia te guide jour après jour.</p>
     <div id="listePlans"></div>
   </section>
 
-  <!-- PARAMÈTRES -->
+  <!-- RÉGLAGES -->
   <section id="v-param" class="vue">
-    <header class="entete"><h2>Paramètres</h2></header>
-    <div class="carte">
-      <p class="etiquette">Mon profil</p>
-      <label class="champ">Prénom <input id="pPrenom" type="text" maxlength="30"></label>
+    <header class="entete"><h2>Réglages</h2></header>
+    <div class="profil carte">
+      <div class="avatar grand" id="pAvatar"></div>
+      <div style="flex:1;min-width:0">
+        <input id="pPrenom" class="champ-nu" type="text" maxlength="30" placeholder="Ton prénom">
+        <p class="petit" id="pStats"></p>
+      </div>
     </div>
-    <div class="carte">
-      <p class="etiquette">Rappels</p>
-      <label class="interrupteur"><span>Recevoir les notifications</span>
+
+    <p class="groupe-titre">Rappels</p>
+    <div class="groupe">
+      <label class="ligne interrupteur"><svg class="ic"><use href="#i-cloche"/></svg><span>Notifications quotidiennes</span>
         <input type="checkbox" id="pNotif"><i></i></label>
-      <p class="petit" id="pNotifEtat"></p>
-      <div id="pHeures"></div>
-      <button class="btn" id="pAjoutHeure">➕ Ajouter une heure</button>
-      <button class="btn" id="pTestNotif">🔔 Tester une notification</button>
+      <div class="ligne colonne"><div id="pHeures"></div>
+        <button class="lien" id="pAjoutHeure">+ Ajouter une heure</button></div>
+      <button class="ligne" id="pTestNotif"><span>Tester une notification</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
     </div>
-    <div class="carte">
-      <p class="etiquette">Lecture</p>
-      <label class="champ">Taille du texte
-        <input type="range" id="pTaille" min="15" max="28" step="1">
-      </label>
-      <p class="apercu-texte" id="pApercu">Au commencement était la Parole…</p>
+    <p class="note" id="pNotifEtat"></p>
+
+    <p class="groupe-titre">Lecture</p>
+    <div class="groupe">
+      <div class="ligne colonne">
+        <span>Taille du texte</span>
+        <div class="taille"><small>A</small><input type="range" id="pTaille" min="15" max="28" step="1"><b>A</b></div>
+        <p class="apercu-texte">Au commencement était la Parole…</p>
+      </div>
     </div>
-    <div class="carte">
-      <p class="etiquette">Partager l'application</p>
-      <p class="petit">Envoie Parolia à ta famille et à tes amis.</p>
-      <button class="btn principal" id="pPartagerApp">📲 Partager Parolia</button>
-      <button class="btn cache" id="pInstaller">⬇️ Installer sur l'écran d'accueil</button>
+
+    <p class="groupe-titre">Partager</p>
+    <div class="groupe">
+      <button class="ligne" id="pPartagerApp"><span>📲 Inviter famille et amis</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
+      <button class="ligne cache" id="pInstaller"><span>⬇️ Installer sur l'écran d'accueil</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
     </div>
-    <div class="carte">
-      <p class="etiquette">À propos</p>
-      <p class="petit">Texte biblique : <b>Louis Segond 1910</b>, domaine public.<br>
-      Parolia fonctionne aussi sans Internet après la première ouverture. Tes données restent sur ton appareil.</p>
-      <button class="btn danger" id="pEffacer">Tout effacer</button>
+
+    <p class="groupe-titre">À propos</p>
+    <div class="groupe">
+      <div class="ligne colonne"><p class="petit" style="margin:0">Texte biblique : <b>Louis Segond 1910</b> (domaine public). Parolia marche aussi sans Internet après la première ouverture. Tes données restent sur ton appareil.</p></div>
+      <button class="ligne danger" id="pEffacer"><span>Tout effacer</span></button>
     </div>
+    <p class="version">Parolia · version 2</p>
   </section>
 
-  <nav class="onglets">
-    <button data-vue="accueil" class="actif"><span>🏠</span>Accueil</button>
-    <button data-vue="lire"><span>📖</span>Lire</button>
-    <button data-vue="plans"><span>🗓️</span>Plans</button>
-    <button data-vue="param"><span>⚙️</span>Réglages</button>
+  <nav class="onglets" id="onglets">
+    <div class="indic" id="indic"></div>
+    <button data-vue="accueil" class="actif"><svg><use href="#i-maison"/></svg>Accueil</button>
+    <button data-vue="lire"><svg><use href="#i-livre"/></svg>Bible</button>
+    <button data-vue="plans"><svg><use href="#i-plan"/></svg>Plans</button>
+    <button data-vue="param"><svg><use href="#i-reglage"/></svg>Réglages</button>
   </nav>
 </main>
+
+<!-- Feuille d'actions pour un verset -->
+<div id="feuille" class="feuille-fond cache">
+  <div class="feuille">
+    <i class="poignee"></i>
+    <p class="feuille-ref" id="fRef"></p>
+    <p class="feuille-texte" id="fTexte"></p>
+    <div class="feuille-actions">
+      <button id="fFavori"><svg><use href="#i-coeur"/></svg>Favori</button>
+      <button id="fCopier"><svg><use href="#i-copier"/></svg>Copier</button>
+      <button id="fImage"><svg><use href="#i-image"/></svg>Image</button>
+      <button id="fPartager"><svg><use href="#i-partager"/></svg>Partager</button>
+    </div>
+  </div>
+</div>
 
 <div id="toast" class="toast"></div>
 <script src="app.js"></script>
