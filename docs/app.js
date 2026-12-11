@@ -109,6 +109,15 @@ function texteChapitres(liste) {
 /* ---------- Verset du jour, série ---------- */
 const indexDuJour = () => (((numJour() * 7 + etat.decalage) % VERSETS.length) + VERSETS.length) % VERSETS.length;
 const versetDuJour = () => VERSETS[indexDuJour()];
+const STUDIO = 'https://animestudio1.sawadogobarackgeorges.workers.dev/';
+function videoVerset(v) {
+  if (!v) return;
+  let idee = `Explique à un enfant de 8 ans, avec une petite histoire, le verset ${v.ref} : « ${v.text} »`;
+  if (idee.length > 600) idee = idee.slice(0, 597) + '…';
+  toast('🎬 Ouverture du studio vidéo…');
+  vibrer(10);
+  setTimeout(() => { const w = window.open(STUDIO + '?idee=' + encodeURIComponent(idee) + '&style=cartoon&auto=1', '_blank'); if (!w) location.href = STUDIO + '?idee=' + encodeURIComponent(idee) + '&style=cartoon&auto=1'; }, 300);
+}
 function serie() {
   const lus = new Set(etat.lus); let n = 0; const d = new Date();
   if (!lus.has(jourCle(d))) d.setDate(d.getDate() - 1);
@@ -771,7 +780,7 @@ function brancherVoix() {
 }
 
 /* ================= Navigation ================= */
-const ORDRE = ['accueil', 'lire', 'plans', 'mediter', 'ia', 'param'];
+const ORDRE = ['accueil', 'lire', 'plans', 'quiz', 'mediter', 'ia', 'param'];
 
 function placerIndic(nom) {
   const i = ORDRE.indexOf(nom), ind = $('#indic'); ind.style.opacity = i < 0 ? 0 : 1; if (i < 0) return;
@@ -845,7 +854,8 @@ async function demarrer() {
     if (!etat.tourVu) presentation(() => { etat.tourVu = true; sauver(); suite(); }); else suite();
   };
   $('#passerIntro').onclick = finIntro;
-  generique(intro, finIntro);
+  cielIntro(intro);
+  setTimeout(finIntro, 6000);
 
   const etapes = document.querySelectorAll('.bv-etapes i');
   $('#bvSuivant').onclick = () => {
@@ -874,13 +884,15 @@ async function demarrer() {
   $('#btnFavori').onclick = e => { majCoeur(e.currentTarget, basculerFavori(versetDuJour())); afficherFavorisAccueil(); };
   $('#btnLireJour').onclick = lireAujourdhui;
   $('#banniereQuiz').onclick = () => allerVue('quiz');
+  $('#btnVideoVerset').onclick = () => videoVerset(versetDuJour());
+  $('#fVideo').onclick = () => { const v = versetFeuille; fermerFeuille(); videoVerset(v); };
   brancherQuiz(); brancherIA();
   $('#btnJaiLu').onclick = marquerLu;
   $('#bulleOui').onclick = () => { marquerLu(); };
   $('#bulleNon').onclick = () => { toast('Allez, on lit ensemble ! 📖'); setTimeout(lireAujourdhui, 500); };
   const autreVerset = () => { etat.decalage = etat.decalage + 1 + Math.floor(Math.random() * 20); sauver(); afficherVerset(); $('#hero').scrollIntoView({ behavior: 'smooth', block: 'center' }); vibrer(10); };
   document.querySelectorAll('#puces button').forEach(b => b.onclick = () => ({
-    ia: () => allerVue('ia'), quiz: () => allerVue('quiz'), mediter: () => allerVue('mediter'), lire: () => allerVue('lire'), jour: lireAujourdhui, hasard: autreVerset, favoris: () => allerVue('favoris'),
+    video: () => videoVerset(versetDuJour()), ia: () => allerVue('ia'), quiz: () => allerVue('quiz'), mediter: () => allerVue('mediter'), lire: () => allerVue('lire'), jour: lireAujourdhui, hasard: autreVerset, favoris: () => allerVue('favoris'),
     rappels: () => $('#hautCloche').click(),
     inviter: () => partagerTexte(`📖 Je lis la Bible chaque jour avec Parolia : un verset par jour et un rappel pour ne pas oublier. C'est gratuit !\n${LIEN_APP}`)
   })[b.dataset.act]());
@@ -918,40 +930,31 @@ async function demarrer() {
 demarrer();
 
 
-// Générique vidéo : colonne qui s'écroule, la colombe se pose sur la Bible, puis le titre
-function generique(intro, finIntro) {
-  const v = $('#ivVideo'), fond = $('#ivFond'), son = $('#introSon');
-  $('#introTitre').innerHTML = [...'PAROLIA'].map((l, i) => `<span style="--i:${i}">${l}</span>`).join('');
-  let titreMontre = false, fini = false;
-  const montrerTitre = () => { if (titreMontre || !intro.isConnected) return; titreMontre = true; intro.classList.add('titre'); etincelles(intro); };
-  const terminer = (attente) => { if (fini || !intro.isConnected || intro.classList.contains('fin')) return; fini = true; montrerTitre(); setTimeout(finIntro, attente); };
-  const secours = setTimeout(() => { if (!v.currentTime) terminer(3200); }, 3500);
-  v.addEventListener('playing', () => { intro.classList.add('joue'); fond.currentTime = v.currentTime; fond.play().catch(() => {}); }, { once: true });
-  v.addEventListener('timeupdate', () => { if (v.currentTime > 5.4) montrerTitre(); });
-  v.addEventListener('ended', () => terminer(2600));
-  v.addEventListener('error', () => { clearTimeout(secours); terminer(3000); });
-  setTimeout(() => terminer(0), 16000);
-  v.muted = false;
-  v.play().catch(() => { v.muted = true; son.classList.remove('cache'); v.play().catch(() => terminer(3000)); });
-  son.onclick = () => { v.muted = !v.muted; son.textContent = v.muted ? '🔇 Son' : '🔊 Son'; };
-  $('#passerIntro').addEventListener('click', () => { v.pause(); fond.pause(); });
-}
-
-// Étincelles dorées quand le titre apparaît
-function etincelles(intro) {
-  const cv = $('#introCiel'), x = cv.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2);
-  const W = cv.width = innerWidth * dpr, H = cv.height = innerHeight * dpr;
-  const r = $('#introTitre').getBoundingClientRect(), cx = (r.left + r.width / 2) * dpr, cy = (r.top + r.height / 2) * dpr;
-  const grains = Array.from({ length: 120 }, () => { const a = Math.random() * Math.PI * 2, s = (Math.random() * 6 + 1.5) * dpr;
-    return { x: cx + (Math.random() - .5) * r.width * dpr, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .6, v: 1, r: (Math.random() * 2 + .8) * dpr }; });
-  const boucle = () => {
-    if (!intro.isConnected) return;
-    x.clearRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
-    if (Math.random() < .6) grains.push({ x: Math.random() * W, y: H * (.15 + Math.random() * .5), vx: 0, vy: -.4 * dpr, v: .8, r: (Math.random() * 1.6 + .6) * dpr });
-    for (let i = grains.length - 1; i >= 0; i--) { const g = grains[i]; g.x += g.vx; g.y += g.vy; g.vx *= .95; g.vy = g.vy * .95 - .015 * dpr; g.v -= .007;
+// Générique : lettres du titre + étoiles + étincelles dorées
+function cielIntro(intro) {
+  const t = $('#introTitre');
+  t.innerHTML = [...'PAROLIA'].map((l, i) => `<span style="--i:${i}">${l}</span>`).join('');
+  const cv = $('#introCiel'), x = cv.getContext('2d');
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  let W, H; const taille = () => { W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; };
+  taille(); addEventListener('resize', taille);
+  const etoiles = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.4 + .3, p: Math.random() * 6 }));
+  const grains = []; const t0 = performance.now(); let explose = false;
+  const centre = () => { const r = $('.intro-scene').getBoundingClientRect(); return { cx: (r.left + r.width / 2) * dpr, cy: (r.top + r.height * .45) * dpr }; };
+  const ajouter = (n, vite) => { const { cx, cy } = centre(); for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = (vite ? Math.random() * 7 + 2 : Math.random() * .8) * dpr;
+    grains.push({ x: cx + (vite ? 0 : (Math.random() - .5) * 220 * dpr), y: cy + (vite ? 0 : 60 * dpr), vx: Math.cos(a) * v, vy: Math.sin(a) * v - (vite ? 0 : 1.2 * dpr), v: 1, r: (Math.random() * 2.2 + .8) * dpr, c: Math.random() < .6 ? '255,214,130' : '190,225,255' }); } };
+  const boucle = now => {
+    if (!intro.isConnected) { removeEventListener('resize', taille); return; }
+    const s = (now - t0) / 1000; x.clearRect(0, 0, W, H);
+    for (const e of etoiles) { x.globalAlpha = Math.min(1, s / 1.2) * (.35 + .65 * Math.abs(Math.sin(s * 1.6 + e.p))); x.fillStyle = '#fff'; x.beginPath(); x.arc(e.x * W, e.y * H, e.r * dpr, 0, 7); x.fill(); }
+    if (s > 2 && !explose) { explose = true; ajouter(110, true); }
+    if (s > 2.4 && Math.random() < .5) ajouter(1, false);
+    x.globalCompositeOperation = 'lighter';
+    for (let i = grains.length - 1; i >= 0; i--) { const g = grains[i]; g.x += g.vx; g.y += g.vy; g.vx *= .96; g.vy = g.vy * .96 - .02 * dpr; g.v -= .008;
       if (g.v <= 0) { grains.splice(i, 1); continue; }
-      x.globalAlpha = g.v; const d = x.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r * 4); d.addColorStop(0, 'rgba(255,220,150,1)'); d.addColorStop(1, 'rgba(255,220,150,0)');
+      x.globalAlpha = g.v; const d = x.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r * 4); d.addColorStop(0, `rgba(${g.c},1)`); d.addColorStop(1, `rgba(${g.c},0)`);
       x.fillStyle = d; x.beginPath(); x.arc(g.x, g.y, g.r * 4, 0, 7); x.fill(); }
+    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
     requestAnimationFrame(boucle);
   };
   requestAnimationFrame(boucle);
@@ -984,9 +987,10 @@ function afficherQuiz() {
   ['#quizJeu', '#quizFin'].forEach(s => $(s).classList.add('cache')); $('#quizAccueil').classList.remove('cache');
   const q = etat.quiz, taux = q.total ? Math.round(q.bonnes / q.total * 100) : 0;
   $('#quizStats').replaceChildren(
-    el('div', { class: 'qs-tuile' }, el('b', {}, String(q.record)), el('span', {}, 'Record')),
-    el('div', { class: 'qs-tuile' }, el('b', {}, String(Object.values(q.etoiles).reduce((a, b) => a + b, 0))), el('span', {}, 'Étoiles ⭐')),
+    el('div', { class: 'qs-tuile' }, el('b', {}, String(niveauActuel())), el('span', {}, 'Niveau')),
+    el('div', { class: 'qs-tuile' }, el('b', {}, String(Object.values(q.etoiles).reduce((a, b) => a + b, 0) + Object.values(q.niv || {}).reduce((a, b) => a + b, 0))), el('span', {}, 'Étoiles ⭐')),
     el('div', { class: 'qs-tuile' }, el('b', {}, taux + ' %'), el('span', {}, 'Bonnes réponses')));
+  afficherChemin();
   $('#quizThemes').replaceChildren(...THEMES.map((t, i) => {
     const et = [1, 2, 3].map(n => q.etoiles[`${t.id}-${n}`] || 0).reduce((a, b) => Math.max(a, b), 0);
     return el('button', { class: 'quiz-theme', style: `background-image:linear-gradient(180deg,rgba(17,12,36,.05),rgba(17,12,36,.85)),${urlPaysage(t.g)};animation-delay:${i * .06}s`, onclick: () => lancerQuiz(t.id) },
@@ -998,6 +1002,7 @@ async function lancerQuiz(theme) {
   let pool = QUIZ.filter(q => (theme === 'mix' || q.th === theme));
   const exact = pool.filter(q => q.n === Z.niveau), autres = pool.filter(q => q.n !== Z.niveau && Math.abs(q.n - Z.niveau) <= 1);
   Z.qs = [...melanger(exact), ...melanger(autres)].slice(0, 10); melanger(Z.qs);
+  Z.mode = 'theme';
   Object.assign(Z, { i: 0, score: 0, combo: 0, bonnes: 0, fini: false, joker5050: true, jokerPlus: true });
   $('#quizAccueil').classList.add('cache'); $('#quizFin').classList.add('cache'); $('#quizJeu').classList.remove('cache');
   $('#qjBarres').replaceChildren(...Z.qs.map(() => el('i')));
@@ -1008,11 +1013,11 @@ async function lancerQuiz(theme) {
 function questionQuiz() {
   const q = Z.qs[Z.i]; Z.repondu = false; Z.reste = q.n === 3 ? 25 : 20; Z.duree = Z.reste;
   $('#qjExplic').classList.add('cache');
-  $('#qjNum').textContent = `Question ${Z.i + 1} / ${Z.qs.length} · ${THEMES.find(t => t.id === q.th).nom}`;
+  $('#qjNum').textContent = `Question ${Z.i + 1} / ${Z.qs.length} · ${Z.mode === 'niveau' ? `Niveau ${Z.lvl} · ${livre(livreDuNiveau(Z.lvl)).name}` : (THEMES.find(t => t.id === q.th) || THEMES[0]).nom}`;
   const scene = $('#qjScene');
   scene.style.backgroundImage = urlPaysage(q.q.length * 7 + Z.i);
-  scene.replaceChildren(q.video ? el('video', { src: q.video, autoplay: '', muted: '', loop: '', playsinline: '' }) :
-    el('div', { class: 'qj-emojis' }, ...[...new Intl.Segmenter().segment(q.s)].map((s, k) => el('span', { style: `--k:${k}` }, s.segment))));
+  scene.replaceChildren(q.video && !q.s ? el('video', { src: q.video, autoplay: '', muted: '', loop: '', playsinline: '' }) :
+    el('div', { class: 'qj-emojis' }, ...[...new Intl.Segmenter().segment(q.s || '📖✨')].map((s, k) => el('span', { style: `--k:${k}` }, s.segment))));
   const h = $('#qjQuestion'); h.textContent = q.q; h.classList.remove('entre'); void h.offsetWidth; h.classList.add('entre');
   const bonne = q.r[0], opts = melanger([...q.r]);
   $('#qjReponses').replaceChildren(...opts.map((r, k) => el('button', { class: 'qj-rep', style: `animation-delay:${.1 + k * .07}s`, 'data-bonne': r === bonne ? '1' : '', onclick: e => repondre(e.currentTarget) },
@@ -1054,6 +1059,8 @@ function repondre(btn) {
 }
 function finQuiz() {
   Z.fini = true; clearInterval(Z.minuteur);
+  if (Z.mode === 'niveau') return finNiveau();
+  $('#qfSuivant').classList.add('cache');
   const n = Z.qs.length, taux = Z.bonnes / n, et = taux >= .9 ? 3 : taux >= .6 ? 2 : taux >= .3 ? 1 : 0;
   const q = etat.quiz, cle = `${Z.theme}-${Z.niveau}`, record = Z.score > q.record;
   q.parties++; q.bonnes += Z.bonnes; q.total += n; q.etoiles[cle] = Math.max(q.etoiles[cle] || 0, et); if (record) q.record = Z.score; sauver();
@@ -1069,15 +1076,123 @@ function arreterQuiz() { clearInterval(Z.minuteur); Z.fini = true; }
 function brancherQuiz() {
   if (etat.quiz.record) $('#bqInfo').textContent = `Record : ${etat.quiz.record} points`;
   document.querySelectorAll('#quizNiveaux button').forEach(b => b.onclick = () => { Z.niveau = +b.dataset.n; document.querySelectorAll('#quizNiveaux button').forEach(x => x.classList.toggle('on', x === b)); vibrer(8); });
-  $('#quizRetour').onclick = () => allerVue('accueil');
   $('#qjQuitter').onclick = afficherQuiz;
   $('#qjSuivant').onclick = () => { Z.i++; if (Z.i < Z.qs.length) questionQuiz(); else finQuiz(); };
   $('#qj5050').onclick = e => { if (Z.repondu || !Z.joker5050) return; Z.joker5050 = false; e.currentTarget.disabled = true;
     melanger([...document.querySelectorAll('.qj-rep')].filter(b => !b.dataset.bonne)).slice(0, 2).forEach(b => { b.disabled = true; b.classList.add('efface'); }); };
   $('#qjPlus').onclick = e => { if (Z.repondu || !Z.jokerPlus) return; Z.jokerPlus = false; e.currentTarget.disabled = true; Z.reste += 10; Z.duree = Math.max(Z.duree, Z.reste); majChrono(); };
-  $('#qfRejouer').onclick = () => lancerQuiz(Z.theme);
+  $('#qfRejouer').onclick = () => Z.mode === 'niveau' ? lancerNiveau(Z.lvl) : lancerQuiz(Z.theme);
+  $('#qfSuivant').onclick = () => lancerNiveau(Z.lvl + 1);
+  $('#nivJouer').onclick = () => lancerNiveau(niveauActuel());
+  $('#nivPlus').onclick = () => { Z.vus += 20; afficherChemin(); };
   $('#qfThemes').onclick = afficherQuiz;
-  $('#qfPartager').onclick = () => partagerTexte(`🏆 J'ai fait ${Z.score} points au Quiz biblique de Parolia (${Z.bonnes}/${Z.qs.length} bonnes réponses) ! Tu peux me battre ?\n${LIEN_APP}`);
+  $('#qfPartager').onclick = () => partagerTexte(Z.mode === 'niveau' ? `🏆 J'ai réussi le niveau ${Z.lvl} du Quiz biblique de Parolia (${livre(livreDuNiveau(Z.lvl)).name}) ! Tu peux me rattraper ?\n${LIEN_APP}` : `🏆 J'ai fait ${Z.score} points au Quiz biblique de Parolia (${Z.bonnes}/${Z.qs.length} bonnes réponses) ! Tu peux me battre ?\n${LIEN_APP}`);
+}
+
+/* ================= Quiz : niveaux illimités ================= */
+// Niveau n → un livre de la Bible (Genèse → Apocalypse), puis on recommence en plus difficile.
+Z.vus = 20; Z.lvl = 1; Z.mode = 'theme';
+const livreDuNiveau = n => ((n - 1) % 66) + 1;
+const tourDuNiveau = n => Math.floor((n - 1) / 66) + 1;
+const difficulte = n => Math.min(3, tourDuNiveau(n));
+const niveauActuel = () => { const niv = etat.quiz.niv || {}; let n = 1; while (niv[n]) n++; return n; };
+const SCENES_LIVRES = { 1: '🌍🌳🌈', 2: '🔥🌊📜', 19: '🎵🐑👑', 20: '🧠💡📖', 32: '🐋🌊😮', 40: '⭐👑🍞', 41: '🌊⛵✝️', 42: '👶🏽⭐🐑', 43: '💡🕊️❤️', 44: '🔥🕊️🗣️', 66: '👑🌈✨' };
+const COULEURS_NIV = [['#ffb347', '#ff7a59'], ['#46d28c', '#2b9f6b'], ['#7ea6ff', '#5b2ee8'], ['#ff5c8a', '#d64fd0'], ['#0fb9b1', '#2b6cf6'], ['#ffc24a', '#e08a1e']];
+function afficherChemin() {
+  const niv = etat.quiz.niv || {}, act = niveauActuel(), max = Math.max(act + 8, Z.vus);
+  $('#nivTitre').textContent = `Niveau ${act}`;
+  $('#nivSous').textContent = `${livre(livreDuNiveau(act)).name || ''} · ${['', 'Facile 🌱', 'Moyen 🔥', 'Expert 👑'][difficulte(act)]}${tourDuNiveau(act) > 1 ? ` · Tour ${tourDuNiveau(act)}` : ''}`;
+  const ch = $('#nivChemin'); ch.replaceChildren();
+  for (let n = 1; n <= max; n++) {
+    if ((n - 1) % 66 === 0) ch.append(el('div', { class: 'niv-palier' }, tourDuNiveau(n) === 1 ? '📖 Tour 1 · De la Genèse à l\'Apocalypse' : `🔥 Tour ${tourDuNiveau(n)} · encore plus difficile`));
+    const x = Math.round(Math.sin(n * 0.9) * 70), c = COULEURS_NIV[n % COULEURS_NIV.length];
+    if (n > 1 && (n - 1) % 66 !== 0) ch.append(el('div', { class: 'niv-trait', style: `--x:${Math.round((x + Math.sin((n - 1) * 0.9) * 70) / 2)}` }));
+    const verrou = n > act, et = niv[n] || 0;
+    ch.append(el('div', { class: `niv-noeud${verrou ? ' verrou' : ''}${n === act ? ' actuel' : ''}`, style: `--x:${x};--c1:${c[0]};--c2:${c[1]};animation-delay:${Math.min(n, 12) * .03}s` },
+      el('button', { class: 'niv-rond', 'aria-label': `Niveau ${n}`, onclick: () => verrou ? (toast('Termine d\'abord les niveaux précédents 🔒'), vibrer(20)) : lancerNiveau(n) }, verrou ? '🔒' : String(n)),
+      el('div', { class: 'niv-etoiles' }, et ? '★'.repeat(et) + '☆'.repeat(3 - et) : ''),
+      el('div', { class: 'niv-livre' }, livre(livreDuNiveau(n)).name || '')));
+  }
+  setTimeout(() => { const a = ch.querySelector('.actuel'); if (a && $('#v-quiz').classList.contains('active') && !$('#quizAccueil').classList.contains('cache')) a.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 400);
+}
+const nomLivre = s => (s || '').replace(/\s*\d+[:.]\d+.*$/, '').trim().toLowerCase();
+async function questionsVerset(b, nb) {
+  // Questions toujours justes, tirées du texte de la Bible : « complète le verset » et « de quel livre ? »
+  const chap = await chargerLivre(b), L = livre(b), res = [];
+  const mots = t => t.replace(/[«»“”"(),;:!?.]/g, ' ').split(/\s+/).filter(m => m.length >= 5 && !/^[A-ZÀ-Ý]/.test(m) && !/['’]/.test(m));
+  for (let essai = 0; essai < 60 && res.length < nb; essai++) {
+    const c = Math.floor(Math.random() * chap.length), v = Math.floor(Math.random() * chap[c].length), txt = chap[c][v];
+    if (!txt || txt.length < 40 || txt.length > 230) continue;
+    const ref = `${L.name} ${c + 1}:${v + 1}`;
+    if (res.length % 3 === 2) {
+      const autres = melanger(LIVRES.filter(x => x.n !== b)).slice(0, 3).map(x => x.name);
+      res.push({ q: `De quel livre vient ce verset ? « ${txt} »`, r: [L.name, ...autres], ref, x: `Ce verset se trouve dans le livre ${L.name}.`, s: '📖🔍❓' });
+      continue;
+    }
+    const m = mots(txt); if (m.length < 2) continue;
+    const bon = m[Math.floor(Math.random() * m.length)];
+    const pool = [...new Set(mots(chap[Math.floor(Math.random() * chap.length)].join(' ') + ' ' + chap[c].join(' ')))].filter(w => w.toLowerCase() !== bon.toLowerCase());
+    if (pool.length < 3) continue;
+    const faux = melanger(pool).slice(0, 3);
+    res.push({ q: `Complète le verset : « ${txt.replace(bon, '_____')} »`, r: [bon, ...faux], ref, x: `« ${txt} »`, s: '✍️📖💡' });
+  }
+  return res;
+}
+async function questionsIA(n) {
+  etat.quiz.ia = etat.quiz.ia || {};
+  if (etat.quiz.ia[n]) return etat.quiz.ia[n];
+  if (!SERVEUR || !navigator.onLine) return [];
+  const L = livre(livreDuNiveau(n)), d = difficulte(n);
+  const consigne = `Crée 4 questions de quiz à choix multiples sur le livre biblique « ${L.name} » (Louis Segond), niveau ${['', 'facile, pour des enfants de 8 à 12 ans', 'moyen', 'difficile'][d]}. ` +
+    `Questions variées (personnages, histoires, lieux, enseignements), vérifiables dans la Bible, sans piège. ` +
+    `Réponds UNIQUEMENT avec un tableau JSON, sans texte autour, au format : ` +
+    `[{"q":"question","r":["bonne réponse","faux 1","faux 2","faux 3"],"ref":"Livre chapitre:verset","x":"explication courte","s":"3 emojis"}]`;
+  const r = await Promise.race([serveur('ia', { email: etat.email, prenom: '', messages: [{ role: 'moi', text: consigne }] }), new Promise(ok => setTimeout(() => ok({ ok: false }), 15000))]);
+  if (!r.ok) return [];
+  try {
+    const t = r.texte, a = JSON.parse(t.slice(t.indexOf('['), t.lastIndexOf(']') + 1));
+    const ok = a.filter(q => q && typeof q.q === 'string' && Array.isArray(q.r) && q.r.length === 4 && q.r.every(x => typeof x === 'string' && x.trim()) && new Set(q.r).size === 4)
+      .slice(0, 4).map(q => ({ q: q.q, r: q.r, ref: String(q.ref || L.name), x: String(q.x || ''), s: String(q.s || '📖✨🕊️').slice(0, 12) }));
+    if (ok.length) { etat.quiz.ia[n] = ok; const cles = Object.keys(etat.quiz.ia); if (cles.length > 40) delete etat.quiz.ia[cles[0]]; sauver(); }
+    return ok;
+  } catch (e) { return []; }
+}
+async function lancerNiveau(n) {
+  if (n > niveauActuel()) return;
+  Z.mode = 'niveau'; Z.lvl = n;
+  $('#quizAccueil').classList.add('cache'); $('#quizFin').classList.add('cache'); $('#quizJeu').classList.remove('cache');
+  $('#qjReponses').replaceChildren(); $('#qjExplic').classList.add('cache');
+  $('#qjQuestion').textContent = ''; $('#qjNum').textContent = '';
+  $('#qjScene').replaceChildren(el('div', { class: 'qj-chargement' }, el('div', { class: 'niv-colombe' }, '🕊️'), el('b', {}, `Niveau ${n}`), el('span', {}, `${livre(livreDuNiveau(n)).name} · je prépare tes questions…`)));
+  window.scrollTo(0, 0);
+  await chargerQuiz();
+  const b = livreDuNiveau(n), d = difficulte(n);
+  const banque = melanger(QUIZ.filter(q => LIVRES.find(l => l.name.toLowerCase() === nomLivre(q.ref))?.n === b && Math.abs(q.n - d) <= 1)).slice(0, 2);
+  const [ia, verset] = await Promise.all([questionsIA(n), questionsVerset(b, 6)]);
+  let qs = [...banque, ...melanger([...ia])].slice(0, 4);
+  qs = [...qs, ...verset].slice(0, 6);
+  Z.qs = melanger(qs).map(q => ({ n: d, ...q }));
+  Object.assign(Z, { i: 0, score: 0, combo: 0, bonnes: 0, fini: false, joker5050: true, jokerPlus: true });
+  $('#qjBarres').replaceChildren(...Z.qs.map(() => el('i')));
+  $('#qjScore').textContent = '0'; $('#qjCombo').textContent = '';
+  $('#qj5050').disabled = false; $('#qjPlus').disabled = false;
+  questionQuiz();
+}
+function finNiveau() {
+  const n = Z.qs.length, taux = Z.bonnes / n, et = taux >= .99 ? 3 : taux >= .8 ? 2 : taux >= .5 ? 1 : 0;
+  const q = etat.quiz; q.niv = q.niv || {};
+  const avant = niveauActuel();
+  q.parties++; q.bonnes += Z.bonnes; q.total += n; if (Z.score > q.record) q.record = Z.score;
+  if (et) q.niv[Z.lvl] = Math.max(q.niv[Z.lvl] || 0, et);
+  sauver();
+  $('#quizJeu').classList.add('cache'); $('#quizFin').classList.remove('cache'); window.scrollTo(0, 0);
+  const etoiles = [...$('#qfEtoiles').children]; etoiles.forEach((e, k) => { e.className = ''; if (k < et) setTimeout(() => { e.className = 'on'; sonQuiz('tic'); vibrer(12); }, 500 + k * 380); });
+  $('#qfTitre').textContent = et ? (niveauActuel() > avant ? `🎉 Niveau ${Z.lvl} réussi !` : `Niveau ${Z.lvl} : ${['', 'réussi', 'très bien', 'parfait !'][et]}`) : `Presque ! Il faut ${Math.ceil(n / 2)} bonnes réponses`;
+  $('#qfScore').textContent = '0'; setTimeout(() => compter($('#qfScore'), Z.score), 300);
+  $('#qfDetail').textContent = `${Z.bonnes} bonne${Z.bonnes > 1 ? 's' : ''} réponse${Z.bonnes > 1 ? 's' : ''} sur ${n}${et && niveauActuel() > avant ? ` · Niveau ${Z.lvl + 1} débloqué 🔓` : ''}`;
+  $('#qfSuivant').classList.toggle('cache', !et);
+  $('#qfRejouer').textContent = et ? 'Rejouer' : 'Réessayer';
+  sonQuiz('fin'); if (et >= 2) setTimeout(fete, 600);
 }
 
 /* ================= Présentation des fonctions ================= */
