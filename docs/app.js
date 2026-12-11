@@ -855,7 +855,8 @@ async function demarrer() {
   };
   $('#passerIntro').onclick = finIntro;
   cielIntro(intro);
-  setTimeout(finIntro, 6000);
+  let finT = setTimeout(finIntro, 6000);
+  voixIntro(intro, () => { clearTimeout(finT); finT = setTimeout(finIntro, 6800); });
 
   const etapes = document.querySelectorAll('.bv-etapes i');
   $('#bvSuivant').onclick = () => {
@@ -931,6 +932,36 @@ demarrer();
 
 
 // Générique : lettres du titre + étoiles + étincelles dorées
+// Voix grave du générique : « Jésus revient… »
+function voixIntro(intro, prolonger) {
+  const a = new Audio('audio/jesus_revient.mp3');
+  a.preload = 'auto'; a.volume = 1;
+  const sous = $('#introVoix');
+  const jouer = () => {
+    a.currentTime = 0;
+    return a.play().then(() => {
+      prolonger();
+      if (sous) {
+        sous.classList.remove('cache');
+        requestAnimationFrame(() => requestAnimationFrame(() => sous.classList.add('l1')));
+        setTimeout(() => sous.classList.add('l2'), 2600);
+      }
+    });
+  };
+  setTimeout(() => {
+    if (!document.body.contains(intro)) return;
+    jouer().catch(() => {
+      // le navigateur bloque le son : bouton pour l'entendre
+      const b = $('#introSon');
+      if (!b || !a.readyState) return;
+      b.classList.remove('cache');
+      b.onclick = e => { e.stopPropagation(); b.classList.add('cache'); jouer().catch(() => {}); };
+    });
+  }, 700);
+  const couper = new MutationObserver(() => { if (intro.classList.contains('fin')) { let v = 1; const f = setInterval(() => { v -= .1; if (v <= 0) { a.pause(); clearInterval(f); } else a.volume = v; }, 60); couper.disconnect(); } });
+  couper.observe(intro, { attributes: true, attributeFilter: ['class'] });
+}
+
 function cielIntro(intro) {
   const t = $('#introTitre');
   t.innerHTML = [...'PAROLIA'].map((l, i) => `<span style="--i:${i}">${l}</span>`).join('');
