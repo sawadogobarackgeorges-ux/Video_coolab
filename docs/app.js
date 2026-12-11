@@ -935,6 +935,8 @@ demarrer();
 // (sinon sons fabriqués ici). Le film dure DUREE secondes.
 function generique(intro, fin) {
   const DUREE = 16.5, VOIX_A = 1.0;
+  const vid = $('#introVideo'); if (vid) vid.load();
+  const vidF = $('#introVideoFond'); if (vidF && innerWidth > innerHeight) vidF.load(); else if (vidF) vidF.preload = 'none';
   const t = $('#introTitre');
   t.innerHTML = [...'PAROLIA'].map((l, i) => `<span style="--i:${i}">${l}</span>`).join('');
   const sous = $('#introVoix'), ligne = sous.querySelector('span');
@@ -992,7 +994,7 @@ function generique(intro, fin) {
   const ctx = AC ? new AC() : null;
   const sons = {};
   const charger = (nom, url) => ctx && fetch(url).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && ctx.decodeAudioData(b)).then(v => { if (v) sons[nom] = v; }).catch(() => {});
-  const prets = ctx ? Promise.all([charger('musique', 'audio/musique_peur.mp3'), charger('voix', 'audio/voix_verset.mp3')]) : Promise.resolve();
+  const prets = ctx ? charger('mix', 'audio/generique.mp3') : Promise.resolve();
   let maitre = null, echo = null, bruit = null;
   const brancher = () => {
     const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
@@ -1056,19 +1058,14 @@ function generique(intro, fin) {
     brancher(); const N = ctx.currentTime + .05;
     try { navigator.vibrate && navigator.vibrate([300, 120, 300, 120, 300, 120, 300, 600, 900, 300, 1200, 600, 1500]); } catch (er) {}
     const a = (sec, f) => { if (sec >= e) f(N + sec - e); };
-    crepite(N, DUREE - e);
-    if (sons.musique) { if (e < sons.musique.duration) {
-      const gm = jouerBuf(sons.musique, N, e, 1);
-      // la musique baisse un peu quand la voix parle
-      [[1.0, .55], [5.4, .75], [6.0, .5], [8.6, .9], [9.1, .5], [13.2, 1]].forEach(([sec, v]) => { if (sec >= e) gm.gain.setTargetAtTime(v, N + sec - e, .12); });
-    } }
-    else {
-      [.2, 1.2, 2.2, 3.2].forEach((sec, k) => a(sec, q => boum(q, .7 + k * .1)));
-      a(4.6, q => fanfare(q));
+    if (sons.mix) { // bande-son déjà mixée (musique + voix), sans effets ajoutés
+      if (e < sons.mix.duration) { const s = ctx.createBufferSource(); s.buffer = sons.mix; s.connect(ctx.destination); s.start(N, e); }
+      return;
     }
-    [7.2, 10.1].forEach(sec => a(sec, q => boum(q, 1)));
-    a(13.3, q => boum(q, 1));
-    if (sons.voix) { const d = VOIX_A - e; if (d >= 0) jouerBuf(sons.voix, N + d, 0, 2); else if (-d < sons.voix.duration) jouerBuf(sons.voix, N, -d, 2); }
+    crepite(N, DUREE - e);
+    [.2, 1.2, 2.2, 3.2].forEach((sec, k) => a(sec, q => boum(q, .5 + k * .08)));
+    a(4.6, q => fanfare(q));
+    [7.2, 10.1, 13.3].forEach(sec => a(sec, q => boum(q, .7)));
   };
   // ---------- le film ----------
   const film = [
@@ -1076,8 +1073,8 @@ function generique(intro, fin) {
     [VOIX_A + .1, () => dire('Car le Seigneur lui-même…')],
     [VOIX_A + 2.0, () => dire("à la voix d'un archange…")],
     [VOIX_A + 3.7, () => dire('et au son de la trompette de Dieu…')],
+    [.2, () => { const v = $('#introVideo'), vf = $('#introVideoFond'); if (v) { v.playbackRate = 1; v.play().catch(() => {}); intro.classList.add('video'); } if (vf && innerWidth > innerHeight) { vf.playbackRate = 1; vf.play().catch(() => {}); } }],
     [4.6, () => { lumCible = 1; intro.classList.add('ciel-ouvert'); eclair(true); }],
-    [5.2, () => intro.classList.add('descend')],
     [7.2, () => { dire('DESCENDRA DU CIEL !', true); secoue(true); eclair(true); }],
     [8.6, () => intro.classList.add('plane')],
     [9.3, () => taire()],

@@ -73,32 +73,21 @@
   <canvas id="introCiel" class="intro-ciel"></canvas>
   <div class="ap-lumiere"></div>
   <div class="ap-rayons"></div>
-  <div class="ap-jesus">
-    <svg viewBox="0 0 300 400" aria-hidden="true">
-      <defs>
-        <radialGradient id="apHalo"><stop offset="0" stop-color="#fff8dc"/><stop offset=".45" stop-color="#ffe08a" stop-opacity=".85"/><stop offset="1" stop-color="#ffb43c" stop-opacity="0"/></radialGradient>
-        <linearGradient id="apRobe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#fff3d6"/><stop offset="1" stop-color="#ffe2a8" stop-opacity="0"/></linearGradient>
-        <linearGradient id="apManteau" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9b0"/><stop offset="1" stop-color="#f5c76a" stop-opacity=".2"/></linearGradient>
-        <filter id="apLueur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6" result="f"/><feMerge><feMergeNode in="f"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-      </defs>
-      <circle cx="150" cy="62" r="58" fill="url(#apHalo)" class="ap-auree"/>
-      <g filter="url(#apLueur)">
-        <path d="M118 112 C96 124 66 140 22 160 C18 168 22 176 30 176 C70 166 104 156 126 146Z" fill="url(#apRobe)"/>
-        <path d="M182 112 C204 124 234 140 278 160 C282 168 278 176 270 176 C230 166 196 156 174 146Z" fill="url(#apRobe)"/>
-        <circle cx="20" cy="168" r="8" fill="#fff6e0"/><circle cx="280" cy="168" r="8" fill="#fff6e0"/>
-        <path d="M150 92 C130 92 118 100 112 114 L88 390 L212 390 L188 114 C182 100 170 92 150 92Z" fill="url(#apRobe)"/>
-        <path d="M118 112 C140 150 168 200 196 390 L212 390 L188 114 C182 104 176 98 168 96 C150 120 132 116 118 112Z" fill="url(#apManteau)" opacity=".75"/>
-        <path d="M150 34 C136 34 128 46 128 62 C128 76 132 88 150 94 C168 88 172 76 172 62 C172 46 164 34 150 34Z" fill="#fff9ec"/>
-        <path d="M128 60 C126 80 128 98 120 112 C132 104 140 98 150 96 C160 98 168 104 180 112 C172 98 174 80 172 60 C168 74 162 84 150 88 C138 84 132 74 128 60Z" fill="#ffecc2" opacity=".9"/>
-      </g>
-    </svg>
-  </div>
+  <video class="ap-video-fond" id="introVideoFond" muted playsinline preload="auto" aria-hidden="true">
+    <source src="video/jesus_descend.webm" type="video/webm">
+    <source src="video/jesus_descend.mp4" type="video/mp4">
+  </video>
+  <video class="ap-video" id="introVideo" muted playsinline preload="auto" poster="video/jesus_debut.jpg">
+    <source src="video/jesus_descend.webm" type="video/webm">
+    <source src="video/jesus_descend.mp4" type="video/mp4">
+  </video>
   <div class="ap-brume"><i></i><i></i><i></i></div>
   <div class="intro-flash"></div>
   <p class="intro-voix" id="introVoix"><span></span></p>
   <div class="ap-fin">
     <h1 class="intro-titre" id="introTitre" aria-label="Parolia">PAROLIA</h1>
-    <p class="ap-ref">1 Thessaloniciens 4:16 · Amos 4:12</p>
+    <p class="ap-verset">« Car le Seigneur lui-même, à la voix d'un archange, et au son de la trompette de Dieu, descendra du ciel. »</p>
+    <p class="ap-ref">1 Thessaloniciens 4:16</p>
   </div>
   <button class="intro-son cache" id="introSon">🔊 Touche pour le son</button>
   <button class="intro-passer" id="passerIntro">Passer</button>
