@@ -367,7 +367,8 @@ async function afficherGalerie() {
 // ---------- partage / téléchargement
 function extension(blob) { return blob.type.includes("mp4") ? "mp4" : "webm"; }
 async function partager(blob, nom, publier) {
-  const f = new File([blob], `${nom}.${extension(blob)}`, {type: blob.type});
+  const type = (blob.type || "video/mp4").split(";")[0];
+  const f = new File([blob], `${nom}.${extension(blob)}`, {type});
   if (publier && navigator.canShare && navigator.canShare({files: [f]})) {
     try { await navigator.share({files: [f], title: "Ma vidéo Anime Studio AI"}); return "✅ Choisis TikTok, YouTube, WhatsApp… dans la liste."; }
     catch (e) { if (e.name === "AbortError") return ""; }
