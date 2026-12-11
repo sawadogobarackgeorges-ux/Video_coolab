@@ -3,7 +3,7 @@
 
 const CLE = 'parolia';
 const DEFAUT = {
-  prenom: '', email: '', heures: ['06:00'], notif: false, taille: 20,
+  prenom: '', email: '', quiz: { record: 0, etoiles: {}, parties: 0, bonnes: 0, total: 0 }, heures: ['06:00'], notif: false, taille: 20,
   plan: 'jean21', planJour: 0, lus: [], chapLus: {}, decalage: 0, dejaVu: false,
   favoris: [], dernier: null, recents: [], vitesse: 1, prieres: [], ytLiens: [], medMin: 10, medVolume: 60, medTotal: 0
 };
@@ -772,8 +772,9 @@ function brancherVoix() {
 
 /* ================= Navigation ================= */
 const ORDRE = ['accueil', 'lire', 'plans', 'mediter', 'favoris', 'param'];
+
 function placerIndic(nom) {
-  const i = ORDRE.indexOf(nom), ind = $('#indic');
+  const i = ORDRE.indexOf(nom), ind = $('#indic'); ind.style.opacity = i < 0 ? 0 : 1; if (i < 0) return;
   if (matchMedia('(min-width:860px)').matches) {
     const b = document.querySelectorAll('.menu-liens button')[i];
     ind.style.transform = `translateY(${b.offsetTop}px)`;
@@ -781,10 +782,11 @@ function placerIndic(nom) {
 }
 function allerVue(nom, rafraichir = true) {
   if (nom !== 'lire' && typeof V !== 'undefined' && V.actif) arreterVoix();
+  if (nom !== 'quiz') arreterQuiz();
   document.querySelectorAll('.vue').forEach(v => v.classList.toggle('active', v.id === `v-${nom}`));
   document.querySelectorAll('.menu-liens button').forEach(b => b.classList.toggle('actif', b.dataset.vue === nom));
   placerIndic(nom);
-  if (rafraichir) ({ accueil: afficherAccueil, lire: () => afficherLivres(), plans: afficherPlans, mediter: afficherMediter, favoris: afficherFavoris, param: afficherParam })[nom]();
+  if (rafraichir) ({ accueil: afficherAccueil, lire: () => afficherLivres(), plans: afficherPlans, mediter: afficherMediter, favoris: afficherFavoris, param: afficherParam, quiz: afficherQuiz })[nom]();
   window.scrollTo(0, 0);
 }
 addEventListener('resize', () => { const a = document.querySelector('.menu-liens button.actif'); if (a) placerIndic(a.dataset.vue); });
@@ -839,7 +841,8 @@ async function demarrer() {
   const finIntro = () => {
     if (intro.classList.contains('fin')) return;
     intro.classList.add('fin'); setTimeout(() => intro.remove(), 900);
-    if (!etat.dejaVu || !etat.email) { $('#bvPrenom').value = etat.prenom || ''; $('#bienvenue').classList.remove('cache'); } else entrerApp();
+    const suite = () => { if (!etat.dejaVu || !etat.email) { $('#bvPrenom').value = etat.prenom || ''; $('#bienvenue').classList.remove('cache'); } else entrerApp(); };
+    if (!etat.tourVu) presentation(() => { etat.tourVu = true; sauver(); suite(); }); else suite();
   };
   $('#passerIntro').onclick = finIntro;
   generique(intro, finIntro);
@@ -870,12 +873,14 @@ async function demarrer() {
   $('#btnImage').onclick = () => imageVerset(versetDuJour(), numJour() + etat.decalage);
   $('#btnFavori').onclick = e => { majCoeur(e.currentTarget, basculerFavori(versetDuJour())); afficherFavorisAccueil(); };
   $('#btnLireJour').onclick = lireAujourdhui;
+  $('#banniereQuiz').onclick = () => allerVue('quiz');
+  brancherQuiz();
   $('#btnJaiLu').onclick = marquerLu;
   $('#bulleOui').onclick = () => { marquerLu(); };
   $('#bulleNon').onclick = () => { toast('Allez, on lit ensemble ! 📖'); setTimeout(lireAujourdhui, 500); };
   const autreVerset = () => { etat.decalage = etat.decalage + 1 + Math.floor(Math.random() * 20); sauver(); afficherVerset(); $('#hero').scrollIntoView({ behavior: 'smooth', block: 'center' }); vibrer(10); };
   document.querySelectorAll('#puces button').forEach(b => b.onclick = () => ({
-    mediter: () => allerVue('mediter'), lire: () => allerVue('lire'), jour: lireAujourdhui, hasard: autreVerset, favoris: () => allerVue('favoris'),
+    quiz: () => allerVue('quiz'), mediter: () => allerVue('mediter'), lire: () => allerVue('lire'), jour: lireAujourdhui, hasard: autreVerset, favoris: () => allerVue('favoris'),
     rappels: () => $('#hautCloche').click(),
     inviter: () => partagerTexte(`📖 Je lis la Bible chaque jour avec Parolia : un verset par jour et un rappel pour ne pas oublier. C'est gratuit !\n${LIEN_APP}`)
   })[b.dataset.act]());
@@ -902,6 +907,7 @@ async function demarrer() {
   };
   $('#pTaille').oninput = e => { etat.taille = +e.target.value; document.documentElement.style.setProperty('--taille', etat.taille + 'px'); };
   $('#pTaille').onchange = sauver;
+  $('#pRevoirTour').onclick = () => presentation(() => {});
   $('#pPartagerApp').onclick = () => partagerTexte(`📖 Je lis la Bible chaque jour avec Parolia : un verset par jour et un rappel pour ne pas oublier. C'est gratuit !\n${LIEN_APP}`);
   $('#pInstaller').onclick = async () => { if (invite) { invite.prompt(); await invite.userChoice; invite = null; $('#pInstaller').classList.add('cache'); } };
   $('#pEffacer').onclick = () => { if (confirm('Effacer ton prénom, ta progression, tes favoris et tes réglages ?')) { localStorage.removeItem(CLE); caches.delete('lumi-config'); location.reload(); } };
@@ -917,8 +923,8 @@ function generique(intro, finIntro) {
   const v = $('#ivVideo'), fond = $('#ivFond'), son = $('#introSon');
   $('#introTitre').innerHTML = [...'PAROLIA'].map((l, i) => `<span style="--i:${i}">${l}</span>`).join('');
   let titreMontre = false, fini = false;
-  const montrerTitre = () => { if (titreMontre) return; titreMontre = true; intro.classList.add('titre'); etincelles(intro); };
-  const terminer = (attente) => { if (fini) return; fini = true; montrerTitre(); setTimeout(finIntro, attente); };
+  const montrerTitre = () => { if (titreMontre || !intro.isConnected) return; titreMontre = true; intro.classList.add('titre'); etincelles(intro); };
+  const terminer = (attente) => { if (fini || !intro.isConnected || intro.classList.contains('fin')) return; fini = true; montrerTitre(); setTimeout(finIntro, attente); };
   const secours = setTimeout(() => { if (!v.currentTime) terminer(3200); }, 3500);
   v.addEventListener('playing', () => { intro.classList.add('joue'); fond.currentTime = v.currentTime; fond.play().catch(() => {}); }, { once: true });
   v.addEventListener('timeupdate', () => { if (v.currentTime > 5.4) montrerTitre(); });
@@ -949,4 +955,167 @@ function etincelles(intro) {
     requestAnimationFrame(boucle);
   };
   requestAnimationFrame(boucle);
+}
+
+/* ================= Quiz biblique ================= */
+const THEMES = [
+  { id: 'mix', nom: 'Grand mélange', scene: '🎲✨📖', g: 3 },
+  { id: 'at', nom: 'Ancien Testament', scene: '🚢🌈🦁', g: 11 },
+  { id: 'nt', nom: 'Nouveau Testament', scene: '⭐🍞🌊', g: 23 },
+  { id: 'perso', nom: 'Personnages', scene: '👑🧔🏽👩🏽', g: 37 },
+  { id: 'vers', nom: 'Versets à compléter', scene: '📖✍️💡', g: 41 },
+];
+const Z = { qs: [], i: 0, score: 0, combo: 0, bonnes: 0, theme: 'mix', niveau: 1, minuteur: null, reste: 20, fini: true, joker5050: true, jokerPlus: true, repondu: false };
+let QUIZ = null;
+const melanger = a => { for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
+function sonQuiz(type) {
+  try { audioPret(); } catch (e) { return; }
+  const t0 = A.ctx.currentTime, notes = type === 'bon' ? [659.25, 830.6, 987.8, 1318.5] : type === 'fin' ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : type === 'tic' ? [880] : [196, 155.6];
+  notes.forEach((f, k) => {
+    const o = A.ctx.createOscillator(), g = A.ctx.createGain(); o.type = type === 'faux' ? 'sawtooth' : 'triangle'; o.frequency.value = f;
+    const t = t0 + k * (type === 'faux' ? .16 : .08), d = type === 'tic' ? .08 : type === 'faux' ? .3 : .35;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(type === 'faux' ? .08 : type === 'tic' ? .05 : .16, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(A.maitre); if (type !== 'faux') g.connect(A.reverb); o.start(t); o.stop(t + d + .05);
+  });
+}
+async function chargerQuiz() { if (!QUIZ) QUIZ = await fetch('data/quiz.json').then(r => r.json()); return QUIZ; }
+function afficherQuiz() {
+  arreterQuiz();
+  ['#quizJeu', '#quizFin'].forEach(s => $(s).classList.add('cache')); $('#quizAccueil').classList.remove('cache');
+  const q = etat.quiz, taux = q.total ? Math.round(q.bonnes / q.total * 100) : 0;
+  $('#quizStats').replaceChildren(
+    el('div', { class: 'qs-tuile' }, el('b', {}, String(q.record)), el('span', {}, 'Record')),
+    el('div', { class: 'qs-tuile' }, el('b', {}, String(Object.values(q.etoiles).reduce((a, b) => a + b, 0))), el('span', {}, 'Étoiles ⭐')),
+    el('div', { class: 'qs-tuile' }, el('b', {}, taux + ' %'), el('span', {}, 'Bonnes réponses')));
+  $('#quizThemes').replaceChildren(...THEMES.map((t, i) => {
+    const et = [1, 2, 3].map(n => q.etoiles[`${t.id}-${n}`] || 0).reduce((a, b) => Math.max(a, b), 0);
+    return el('button', { class: 'quiz-theme', style: `background-image:linear-gradient(180deg,rgba(17,12,36,.05),rgba(17,12,36,.85)),${urlPaysage(t.g)};animation-delay:${i * .06}s`, onclick: () => lancerQuiz(t.id) },
+      el('span', { class: 'qt-scene' }, t.scene), el('b', {}, t.nom), el('small', {}, '★'.repeat(et) + '☆'.repeat(3 - et)));
+  }));
+}
+async function lancerQuiz(theme) {
+  await chargerQuiz(); Z.theme = theme;
+  let pool = QUIZ.filter(q => (theme === 'mix' || q.th === theme));
+  const exact = pool.filter(q => q.n === Z.niveau), autres = pool.filter(q => q.n !== Z.niveau && Math.abs(q.n - Z.niveau) <= 1);
+  Z.qs = [...melanger(exact), ...melanger(autres)].slice(0, 10); melanger(Z.qs);
+  Object.assign(Z, { i: 0, score: 0, combo: 0, bonnes: 0, fini: false, joker5050: true, jokerPlus: true });
+  $('#quizAccueil').classList.add('cache'); $('#quizFin').classList.add('cache'); $('#quizJeu').classList.remove('cache');
+  $('#qjBarres').replaceChildren(...Z.qs.map(() => el('i')));
+  $('#qjScore').textContent = '0'; $('#qjCombo').textContent = '';
+  $('#qj5050').disabled = false; $('#qjPlus').disabled = false;
+  window.scrollTo(0, 0); questionQuiz();
+}
+function questionQuiz() {
+  const q = Z.qs[Z.i]; Z.repondu = false; Z.reste = q.n === 3 ? 25 : 20; Z.duree = Z.reste;
+  $('#qjExplic').classList.add('cache');
+  $('#qjNum').textContent = `Question ${Z.i + 1} / ${Z.qs.length} · ${THEMES.find(t => t.id === q.th).nom}`;
+  const scene = $('#qjScene');
+  scene.style.backgroundImage = urlPaysage(q.q.length * 7 + Z.i);
+  scene.replaceChildren(q.video ? el('video', { src: q.video, autoplay: '', muted: '', loop: '', playsinline: '' }) :
+    el('div', { class: 'qj-emojis' }, ...[...new Intl.Segmenter().segment(q.s)].map((s, k) => el('span', { style: `--k:${k}` }, s.segment))));
+  const h = $('#qjQuestion'); h.textContent = q.q; h.classList.remove('entre'); void h.offsetWidth; h.classList.add('entre');
+  const bonne = q.r[0], opts = melanger([...q.r]);
+  $('#qjReponses').replaceChildren(...opts.map((r, k) => el('button', { class: 'qj-rep', style: `animation-delay:${.1 + k * .07}s`, 'data-bonne': r === bonne ? '1' : '', onclick: e => repondre(e.currentTarget) },
+    el('span', { class: 'qj-lettre' }, 'ABCD'[k]), el('span', {}, r))));
+  majChrono(); clearInterval(Z.minuteur);
+  Z.minuteur = setInterval(() => { Z.reste--; majChrono(); if (Z.reste <= 5 && Z.reste > 0) sonQuiz('tic'); if (Z.reste <= 0) repondre(null); }, 1000);
+}
+function majChrono() {
+  const c = 2 * Math.PI * 19, f = Math.max(0, Z.reste / Z.duree);
+  const arc = $('#qjArc'); arc.style.strokeDasharray = c; arc.style.strokeDashoffset = c * (1 - f);
+  arc.style.stroke = f > .5 ? '#46d28c' : f > .25 ? '#ffc24a' : '#ff5c6c';
+  $('#qjTemps').textContent = Math.max(0, Z.reste); $('#qjTemps').classList.toggle('urgent', Z.reste <= 5);
+}
+function repondre(btn) {
+  if (Z.repondu) return; Z.repondu = true; clearInterval(Z.minuteur);
+  const q = Z.qs[Z.i], boutons = [...document.querySelectorAll('.qj-rep')], bonneBtn = boutons.find(b => b.dataset.bonne);
+  const juste = btn && btn.dataset.bonne;
+  boutons.forEach(b => b.disabled = true);
+  const barre = $('#qjBarres').children[Z.i];
+  if (juste) {
+    Z.combo++; Z.bonnes++;
+    const pts = 100 + Z.reste * 5 + (Z.combo > 1 ? (Z.combo - 1) * 20 : 0); Z.score += pts;
+    btn.classList.add('juste'); barre.classList.add('ok'); sonQuiz('bon'); vibrer(15);
+    const r = btn.getBoundingClientRect();
+    const f = el('div', { class: 'qj-points', style: `left:${r.left + r.width / 2}px;top:${r.top}px` }, `+${pts}`); document.body.append(f); setTimeout(() => f.remove(), 1200);
+    if (Z.combo >= 3) fete();
+    compter($('#qjScore'), Z.score);
+  } else {
+    Z.combo = 0; if (btn) btn.classList.add('faux'); barre.classList.add('ko'); sonQuiz('faux'); vibrer([40, 60, 40]);
+    $('.qj-carte').classList.add('secoue'); setTimeout(() => $('.qj-carte').classList.remove('secoue'), 500);
+  }
+  bonneBtn.classList.add('juste');
+  $('#qjCombo').textContent = Z.combo >= 2 ? `🔥 x${Z.combo}` : '';
+  $('#qjCombo').classList.remove('pop'); void $('#qjCombo').offsetWidth; $('#qjCombo').classList.add('pop');
+  $('#qjExplicTxt').replaceChildren(el('b', {}, juste ? '✅ Bravo !' : btn ? '❌ Pas tout à fait…' : '⏰ Temps écoulé !'), ` ${q.x} `, el('i', {}, q.ref));
+  $('#qjExplic').classList.remove('cache');
+  setTimeout(() => $('#qjExplic').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 250);
+  $('#qjSuivant').textContent = Z.i + 1 < Z.qs.length ? 'Suivant ▶' : 'Voir mon score 🏆';
+}
+function finQuiz() {
+  Z.fini = true; clearInterval(Z.minuteur);
+  const n = Z.qs.length, taux = Z.bonnes / n, et = taux >= .9 ? 3 : taux >= .6 ? 2 : taux >= .3 ? 1 : 0;
+  const q = etat.quiz, cle = `${Z.theme}-${Z.niveau}`, record = Z.score > q.record;
+  q.parties++; q.bonnes += Z.bonnes; q.total += n; q.etoiles[cle] = Math.max(q.etoiles[cle] || 0, et); if (record) q.record = Z.score; sauver();
+  $('#quizJeu').classList.add('cache'); $('#quizFin').classList.remove('cache'); window.scrollTo(0, 0);
+  const etoiles = [...$('#qfEtoiles').children]; etoiles.forEach((e, k) => { e.className = ''; if (k < et) setTimeout(() => { e.className = 'on'; sonQuiz('tic'); vibrer(12); }, 500 + k * 380); });
+  $('#qfTitre').textContent = record ? '🎉 Nouveau record !' : ['Courage, continue !', 'Pas mal !', 'Très bien !', 'Excellent !'][et];
+  $('#qfScore').textContent = '0'; setTimeout(() => compter($('#qfScore'), Z.score), 300);
+  $('#qfDetail').textContent = `${Z.bonnes} bonne${Z.bonnes > 1 ? 's' : ''} réponse${Z.bonnes > 1 ? 's' : ''} sur ${n}`;
+  sonQuiz('fin'); if (et >= 2 || record) setTimeout(fete, 600);
+  $('#bqInfo').textContent = `Record : ${q.record} points`;
+}
+function arreterQuiz() { clearInterval(Z.minuteur); Z.fini = true; }
+function brancherQuiz() {
+  if (etat.quiz.record) $('#bqInfo').textContent = `Record : ${etat.quiz.record} points`;
+  document.querySelectorAll('#quizNiveaux button').forEach(b => b.onclick = () => { Z.niveau = +b.dataset.n; document.querySelectorAll('#quizNiveaux button').forEach(x => x.classList.toggle('on', x === b)); vibrer(8); });
+  $('#quizRetour').onclick = () => allerVue('accueil');
+  $('#qjQuitter').onclick = afficherQuiz;
+  $('#qjSuivant').onclick = () => { Z.i++; if (Z.i < Z.qs.length) questionQuiz(); else finQuiz(); };
+  $('#qj5050').onclick = e => { if (Z.repondu || !Z.joker5050) return; Z.joker5050 = false; e.currentTarget.disabled = true;
+    melanger([...document.querySelectorAll('.qj-rep')].filter(b => !b.dataset.bonne)).slice(0, 2).forEach(b => { b.disabled = true; b.classList.add('efface'); }); };
+  $('#qjPlus').onclick = e => { if (Z.repondu || !Z.jokerPlus) return; Z.jokerPlus = false; e.currentTarget.disabled = true; Z.reste += 10; Z.duree = Math.max(Z.duree, Z.reste); majChrono(); };
+  $('#qfRejouer').onclick = () => lancerQuiz(Z.theme);
+  $('#qfThemes').onclick = afficherQuiz;
+  $('#qfPartager').onclick = () => partagerTexte(`🏆 J'ai fait ${Z.score} points au Quiz biblique de Parolia (${Z.bonnes}/${Z.qs.length} bonnes réponses) ! Tu peux me battre ?\n${LIEN_APP}`);
+}
+
+/* ================= Présentation des fonctions ================= */
+function presentation(fin) {
+  const t = $('#tour'), piste = $('#tourPiste'), slides = [...piste.children], pts = $('#tourPoints');
+  let i = -1, auto = null, x0 = null;
+  pts.replaceChildren(...slides.map(() => el('i')));
+  t.classList.remove('cache');
+  const etoiles = tourEtoiles(t);
+  const aller = k => {
+    i = Math.max(0, Math.min(slides.length - 1, k));
+    piste.style.transform = `translateX(${-i * 100}%)`;
+    slides.forEach((s, n) => s.classList.toggle('vu', n === i));
+    [...pts.children].forEach((p, n) => p.classList.toggle('on', n === i));
+    $('#tourSuivant').textContent = i === slides.length - 1 ? 'Commencer ✨' : 'Suivant';
+    if (i === 2) animerSerie();
+    vibrer(8); clearTimeout(auto); auto = setTimeout(() => { if (i < slides.length - 1) aller(i + 1); }, 4200);
+  };
+  const fermer = () => { clearTimeout(auto); etoiles.stop(); t.classList.add('cache'); fin(); };
+  $('#tourSuivant').onclick = () => i === slides.length - 1 ? fermer() : aller(i + 1);
+  $('#tourPasser').onclick = fermer;
+  t.ontouchstart = e => x0 = e.touches[0].clientX;
+  t.ontouchend = e => { if (x0 == null) return; const d = e.changedTouches[0].clientX - x0; if (Math.abs(d) > 60) aller(i + (d < 0 ? 1 : -1)); x0 = null; };
+  aller(0);
+}
+function animerSerie() {
+  const b = $('#tsSerie'), jours = [...document.querySelectorAll('.ts-jours i')];
+  jours.forEach(j => j.classList.remove('on')); b.textContent = '0';
+  jours.forEach((j, k) => setTimeout(() => { j.classList.add('on'); b.textContent = String(k + 1); }, 600 + k * 260));
+}
+function tourEtoiles(t) {
+  const cv = $('#tourCiel'), x = cv.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2); let actif = true;
+  const taille = () => { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; }; taille();
+  const pts = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.6 + .3, v: Math.random() * .0006 + .0002, p: Math.random() * 6 }));
+  (function boucle(s) {
+    if (!actif) return; x.clearRect(0, 0, cv.width, cv.height);
+    for (const p of pts) { p.y -= p.v; if (p.y < 0) p.y = 1; x.globalAlpha = .3 + .7 * Math.abs(Math.sin(s / 700 + p.p)); x.fillStyle = '#ffe9b8'; x.beginPath(); x.arc(p.x * cv.width, p.y * cv.height, p.r * dpr, 0, 7); x.fill(); }
+    requestAnimationFrame(boucle);
+  })(0);
+  return { stop: () => actif = false };
 }

@@ -80,6 +80,44 @@
   <button class="intro-passer" id="passerIntro">Passer</button>
 </div>
 
+<!-- Présentation : tout ce que fait Parolia -->
+<div id="tour" class="tour cache" role="dialog" aria-label="Découvre Parolia">
+  <canvas id="tourCiel" class="intro-ciel"></canvas>
+  <div class="tour-piste" id="tourPiste">
+    <section class="tour-slide" style="--c1:#ffb347;--c2:#ff7a59">
+      <div class="ts-visuel">
+        <div class="ts-tel"><div class="ts-notif"><img src="icons/icon-192.png" alt=""><div><b>📖 Psaume 23:1</b><span>« L'Éternel est mon berger : je ne manquerai de rien. »</span></div></div><div class="ts-notif n2"><img src="icons/icon-192.png" alt=""><div><b>⏰ 06:00</b><span>C'est l'heure de ta lecture 🙏</span></div></div></div>
+      </div>
+      <h2>Un verset <span class="degrade">chaque jour</span></h2><p>Le verset arrive en entier dans tes notifications, avec un rappel pour lire ta Bible.</p>
+    </section>
+    <section class="tour-slide" style="--c1:#46d28c;--c2:#2b6cf6">
+      <div class="ts-visuel"><div class="ts-livre">📖</div><div class="ts-onde"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <h2>Toute la Bible, <span class="degrade">lue à voix haute</span></h2><p>66 livres en français (Louis Segond). Lis ou écoute où que tu sois, verset par verset.</p>
+    </section>
+    <section class="tour-slide" style="--c1:#ff5c8a;--c2:#9b7bff">
+      <div class="ts-visuel"><div class="ts-flamme">🔥<b id="tsSerie">0</b></div><div class="ts-jours"><i>L</i><i>M</i><i>M</i><i>J</i><i>V</i><i>S</i><i>D</i></div></div>
+      <h2>Des plans et <span class="degrade">ta série</span></h2><p>Jean en 21 jours, les Psaumes, la Bible en 1 an… Garde ta flamme allumée chaque jour.</p>
+    </section>
+    <section class="tour-slide" style="--c1:#7c5cff;--c2:#0fb9b1">
+      <div class="ts-visuel"><div class="ts-souffle"><span>Inspire…</span></div><div class="ts-notes">🎵 🎶 🎵</div></div>
+      <h2>Méditer et <span class="degrade">prier</span></h2><p>Musique de louange, pluie, vagues ou YouTube, respiration guidée et carnet de prière.</p>
+    </section>
+    <section class="tour-slide" style="--c1:#ffc24a;--c2:#d64fd0">
+      <div class="ts-visuel"><div class="ts-quiz"><b>Qui a vaincu Goliath ?</b><i>Samson</i><i class="ok">David ✓</i><i>Saül</i></div><div class="ts-etoiles">⭐⭐⭐</div></div>
+      <h2>Le quiz <span class="degrade">biblique</span></h2><p>Plus de 70 questions illustrées, 3 niveaux, chrono, combos et étoiles à gagner.</p>
+    </section>
+    <section class="tour-slide" style="--c1:#ff7a59;--c2:#e05bd5">
+      <div class="ts-visuel"><div class="ts-carte"><small>Jean 3:16</small>« Car Dieu a tant aimé le monde… »</div><div class="ts-partage">💬 📲 ❤️</div></div>
+      <h2>Partage <span class="degrade">la Parole</span></h2><p>Crée de belles images de versets et envoie-les sur WhatsApp, TikTok, Facebook…</p>
+    </section>
+  </div>
+  <div class="tour-bas">
+    <div class="tour-points" id="tourPoints"></div>
+    <button class="btn principal" id="tourSuivant">Suivant</button>
+  </div>
+  <button class="intro-passer" id="tourPasser">Passer</button>
+</div>
+
 <!-- Bienvenue (première ouverture) -->
 <div id="bienvenue" class="ecran-plein cache">
   <div class="bv">
@@ -179,6 +217,7 @@
       </div>
 
       <div class="puces" id="puces">
+        <button data-act="quiz"><span class="p-ic jaune">🏆</span>Quiz</button>
         <button data-act="mediter"><span class="p-ic violet">🕯️</span>Méditer</button>
         <button data-act="lire"><span class="p-ic vert">📖</span>Lire la Bible</button>
         <button data-act="jour"><span class="p-ic bleu">🗓️</span>Lecture du jour</button>
@@ -188,6 +227,11 @@
         <button data-act="inviter"><span class="p-ic jaune">📲</span>Inviter</button>
       </div>
 
+      <button class="banniere-quiz" id="banniereQuiz">
+        <span class="bq-scene">🦁🐋⭐</span>
+        <span class="bq-txt"><b>Quiz biblique</b><small id="bqInfo">Teste tes connaissances et gagne des étoiles</small></span>
+        <span class="bq-jouer">Jouer ▶</span>
+      </button>
       <div class="grille-accueil">
         <article class="carte lecture-jour">
           <div class="lj-haut">
@@ -296,6 +340,57 @@
       </div>
     </section>
 
+    <!-- QUIZ -->
+    <section id="v-quiz" class="vue">
+      <div id="quizAccueil">
+        <header class="entete"><h2>Quiz <span class="degrade">biblique</span></h2><button class="rond" id="quizRetour" aria-label="Retour"><svg class="ic"><use href="#i-retour"/></svg></button></header>
+        <div class="quiz-stats" id="quizStats"></div>
+        <p class="groupe-titre">Niveau</p>
+        <div class="segment quiz-niveaux" id="quizNiveaux">
+          <button data-n="1" class="on">🌱 Facile</button><button data-n="2">🔥 Moyen</button><button data-n="3">👑 Expert</button>
+        </div>
+        <p class="groupe-titre">Choisis un thème</p>
+        <div class="quiz-themes" id="quizThemes"></div>
+      </div>
+      <div id="quizJeu" class="cache">
+        <div class="qj-haut">
+          <button class="rond" id="qjQuitter" aria-label="Quitter">✕</button>
+          <div class="qj-barres" id="qjBarres"></div>
+          <div class="qj-combo" id="qjCombo"></div>
+          <div class="qj-score"><span id="qjScore">0</span> pts</div>
+        </div>
+        <div class="qj-carte">
+          <div class="qj-scene" id="qjScene"></div>
+          <svg class="qj-chrono" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle id="qjArc" cx="22" cy="22" r="19"/></svg>
+          <b class="qj-temps" id="qjTemps">20</b>
+          <p class="qj-num" id="qjNum"></p>
+          <h3 class="qj-question" id="qjQuestion"></h3>
+        </div>
+        <div class="qj-reponses" id="qjReponses"></div>
+        <div class="qj-jokers">
+          <button class="pilule" id="qj5050">✂️ 50/50</button>
+          <button class="pilule" id="qjPlus">⏱️ +10 s</button>
+        </div>
+        <div class="qj-explic cache" id="qjExplic">
+          <p id="qjExplicTxt"></p>
+          <button class="btn principal" id="qjSuivant">Suivant ▶</button>
+        </div>
+      </div>
+      <div id="quizFin" class="cache">
+        <div class="qf-carte carte">
+          <div class="qf-etoiles" id="qfEtoiles"><i>★</i><i>★</i><i>★</i></div>
+          <h2 id="qfTitre"></h2>
+          <div class="qf-score"><b id="qfScore">0</b><span>points</span></div>
+          <p id="qfDetail"></p>
+          <div class="actions">
+            <button class="btn principal" id="qfRejouer">Rejouer</button>
+            <button class="btn" id="qfPartager"><svg class="ic"><use href="#i-partager"/></svg>Partager</button>
+          </div>
+          <button class="btn large" id="qfThemes">Autres thèmes</button>
+        </div>
+      </div>
+    </section>
+
     <!-- FAVORIS -->
     <section id="v-favoris" class="vue">
       <header class="entete"><h2>Mes <span class="degrade">favoris</span></h2></header>
@@ -335,6 +430,7 @@
 
       <p class="groupe-titre">Partager</p>
       <div class="groupe">
+        <button class="ligne" id="pRevoirTour"><span>✨ Revoir la présentation</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
         <button class="ligne" id="pPartagerApp"><span>📲 Inviter famille et amis</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
         <button class="ligne cache" id="pInstaller"><span>⬇️ Installer sur l'écran d'accueil</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
       </div>
@@ -344,7 +440,7 @@
         <div class="ligne colonne"><p class="petit" style="margin:0">Texte biblique : <b>Louis Segond 1910</b> (domaine public). Parolia marche aussi sans Internet après la première ouverture. Tes données restent sur ton appareil. Polices Lora et Plus Jakarta Sans (licence libre OFL).</p></div>
         <button class="ligne danger" id="pEffacer"><span>Tout effacer</span></button>
       </div>
-      <p class="version">Parolia · version 3.2</p>
+      <p class="version">Parolia · version 3.3</p>
     </section>
   </main>
 </div>
