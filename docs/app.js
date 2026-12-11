@@ -1122,7 +1122,7 @@ function tourEtoiles(t) {
 
 /* ================= Serveur Parolia (Google Apps Script) ================= */
 // Adresse du serveur gratuit (Google Apps Script). Vide = cerveau IA pas encore branché.
-const SERVEUR = '';
+const SERVEUR = 'https://script.google.com/macros/s/AKfycbwHD0bEtzfmt8w-SGIe0Q3Y_iFp_qOOr2j3U0WaotMn30EQr6jCXDGUXgCeIYqE-O-Q/exec';
 async function serveur(action, donnees = {}) {
   if (!SERVEUR) return { ok: false, erreur: 'pas-de-serveur' };
   try {
