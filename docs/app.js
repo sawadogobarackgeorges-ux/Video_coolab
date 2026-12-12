@@ -1376,7 +1376,7 @@ function tourEtoiles(t) {
 // Adresse du serveur gratuit (Google Apps Script). Vide = cerveau IA pas encore branché.
 // « Continuer avec Google » : identifiant client OAuth
 // (console.cloud.google.com). Vide = bouton caché.
-const GOOGLE_ID = '';
+const GOOGLE_ID = '266244483161-5dtu41i14835p059n94ap377idj3p4ca.apps.googleusercontent.com';
 function lireJeton(j) {
   const b = j.split('.')[1].replace(/-/g, '+')
     .replace(/_/g, '/');
