@@ -252,14 +252,14 @@ async function ecrireScenario(idee, n, secondes) {
 - scène 1 : on présente le personnage principal et l'endroit ;
 - scènes du milieu : un problème arrive, puis le personnage agit (chaque scène est la suite directe de la précédente) ;
 - dernière scène : la fin, avec une petite morale ou une conclusion claire.
-Utilise des mots de liaison (D'abord, Puis, Soudain, Alors, Finalement…) et garde les MÊMES personnages et les mêmes noms du début à la fin.
+Commence la scène 1 directement par le personnage ou par une question qui accroche (JAMAIS par « D'abord »). Ensuite, utilise des mots de liaison variés (Puis, Soudain, Alors, Finalement…) et garde les MÊMES personnages et les mêmes noms du début à la fin.
 Donne :
 - "personnages" : la description physique EN ANGLAIS du ou des personnages principaux (âge, cheveux, vêtements, couleurs), toujours la même ;
 - "scenes" : une liste de scènes avec pour chacune :
    "texte" : ce que dit la voix off, EN FRANÇAIS simple, environ ${mots} mots (entre ${mots - 4} et ${mots + 5}) ;
    "image" : ce qu'on voit EN ANGLAIS (action, lieu, émotion), sans texte écrit.
 Réponds seulement en JSON, par exemple :
-{"personnages": "Leo, a 7 year old boy with curly brown hair, orange t-shirt and blue jeans", "scenes": [{"texte": "D'abord, voici Léo, un petit garçon curieux qui rêve chaque nuit de voler comme les oiseaux au-dessus de son village.", "image": "Leo looking dreamily at birds flying over his small village at sunset"}]}`;
+{"personnages": "Leo, a 7 year old boy with curly brown hair, orange t-shirt and blue jeans", "scenes": [{"texte": "Voici Léo, un petit garçon curieux qui rêve chaque nuit de voler comme les oiseaux au-dessus de son village.", "image": "Leo looking dreamily at birds flying over his small village at sunset"}]}`;
   const systeme = "Tu es un scénariste français de vidéos courtes. Tu écris TOUJOURS les textes en français. Tu réponds uniquement en JSON valide.";
   for (let essai = 0; essai < 3; essai++) {
     try {
@@ -268,6 +268,7 @@ Réponds seulement en JSON, par exemple :
       const sc = o.scenes.filter((s) => s && s.texte && s.image);
       if (sc.length >= n && sc.slice(0, n).every((s) => enFrancais(s.texte))) {
         const p = String(o.personnages || "").trim();
+        sc.forEach((s) => { s.texte = String(s.texte).replace(/^\s*(d'|d’)abord\s*,?\s*/i, "").replace(/^./, (c) => c.toUpperCase()); });
         return sc.slice(0, n).map((s) => ({texte: s.texte, image: p ? `${p}. ${s.image}` : s.image}));
       }
       journal("(scénario pas en français ou incomplet, je recommence)");
@@ -310,12 +311,8 @@ function choisirFormat() {
   const l = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
   return l.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
 }
-async function monter(scenes, W, H, titre, mini) {
-  const cv = $("#canvas"); cv.width = W; cv.height = H;
+function fabriquerDessin(cv, scenes, W, H, titre, mini) {
   const x = cv.getContext("2d");
-  const ac = new (window.AudioContext || window.webkitAudioContext)();
-  await ac.resume();
-  const dest = ac.createMediaStreamDestination();
   let t0 = 0;
   scenes.forEach((s) => { s.d = s.audio ? s.audio.duration + 0.25 : mini; s.t0 = t0; t0 += s.d; });
   const total = t0;
@@ -324,17 +321,6 @@ async function monter(scenes, W, H, titre, mini) {
   const vx = vign.getContext("2d"); const vg = vx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
   vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.55)"); vx.fillStyle = vg; vx.fillRect(0, 0, W, H);
   const parts = Array.from({length: 40}, () => ({x: Math.random() * W, y: Math.random() * H, v: 0.3 + Math.random() * 1.3, r: 1 + Math.random() * 3, ph: Math.random() * 6.28}));
-  try { await document.fonts.load("80px Anton"); } catch (e) {}
-  const flux = cv.captureStream(30);
-  const pistes = [...flux.getVideoTracks(), ...dest.stream.getAudioTracks()];
-  const mime = choisirFormat();
-  const rec = new MediaRecorder(new MediaStream(pistes), mime ? {mimeType: mime, videoBitsPerSecond: 3500000} : {});
-  const bouts = [];
-  rec.ondataavailable = (e) => e.data.size && bouts.push(e.data);
-  const fini = new Promise((ok) => (rec.onstop = ok));
-  const depart = ac.currentTime + 0.25;
-  scenes.forEach((s) => { if (s.audio) { const src = ac.createBufferSource(); src.buffer = s.audio; src.connect(dest); src.start(depart + s.t0); } });
-  rec.start(500);
   const texteContour = (t, cx, cy, taille, coul) => {
     let tl = taille; x.font = `${tl}px Anton, Impact, sans-serif`;
     while (x.measureText(t).width > W * 0.9 && tl > 20) { tl -= 4; x.font = `${tl}px Anton, Impact, sans-serif`; }
@@ -383,6 +369,94 @@ async function monter(scenes, W, H, titre, mini) {
       texteContour(b[i], W / 2, H * 0.76, W * 0.085 * pop, i % 2 ? "#FFE14D" : "#fff");
     }
   };
+  return {dessiner, total};
+}
+
+// montage rapide (WebCodecs) : image par image, ne dépend pas de l'écran ni du son en direct
+async function choisirCodecs(W, H) {
+  if (!window.VideoEncoder || !window.VideoFrame || !window.Mp4Muxer) return null;
+  const vids = [["avc", "avc1.4d401f"], ["avc", "avc1.42e01f"], ["avc", "avc1.640028"], ["vp9", "vp09.00.31.08"], ["av1", "av01.0.05M.08"]];
+  let v = null;
+  for (const [k, c] of vids) {
+    const cfg = {codec: c, width: W, height: H, bitrate: 3500000, framerate: 30};
+    if (k === "avc") cfg.avc = {format: "avc"};
+    try { if ((await VideoEncoder.isConfigSupported(cfg)).supported) { v = {k, cfg}; break; } } catch (e) {}
+  }
+  if (!v) return null;
+  let a = null;
+  if (window.AudioEncoder && window.AudioData) {
+    for (const [k, c] of [["aac", "mp4a.40.2"], ["opus", "opus"]]) {
+      const cfg = {codec: c, sampleRate: 48000, numberOfChannels: 1, bitrate: 96000};
+      try { if ((await AudioEncoder.isConfigSupported(cfg)).supported) { a = {k, cfg}; break; } } catch (e) {}
+    }
+  }
+  return {v, a};
+}
+async function monterRapide(scenes, W, H, titre, mini, codecs) {
+  const cv = $("#canvas"); cv.width = W; cv.height = H;
+  try { await document.fonts.load("80px Anton"); } catch (e) {}
+  const {dessiner, total} = fabriquerDessin(cv, scenes, W, H, titre, mini);
+  const FPS = 30, SR = 48000, fin = total + 0.3;
+  const avecSon = codecs.a && scenes.some((s) => s.audio);
+  const muxer = new Mp4Muxer.Muxer({
+    target: new Mp4Muxer.ArrayBufferTarget(),
+    video: {codec: codecs.v.k, width: W, height: H, frameRate: FPS},
+    audio: avecSon ? {codec: codecs.a.k, numberOfChannels: 1, sampleRate: SR} : undefined,
+    fastStart: "in-memory", firstTimestampBehavior: "offset"
+  });
+  let erreur = null;
+  const ve = new VideoEncoder({output: (c, m) => muxer.addVideoChunk(c, m), error: (e) => (erreur = e)});
+  ve.configure(codecs.v.cfg);
+  const n = Math.ceil(fin * FPS);
+  for (let i = 0; i < n; i++) {
+    if (erreur) throw erreur;
+    dessiner(i / FPS);
+    const f = new VideoFrame(cv, {timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS)});
+    ve.encode(f, {keyFrame: i % 60 === 0}); f.close();
+    while (ve.encodeQueueSize > 6) await new Promise((ok) => setTimeout(ok, 5));
+    if (i % 15 === 0) { progres(70 + 27 * (i / n), "Montage et effets de la vidéo"); await new Promise((ok) => setTimeout(ok, 0)); }
+  }
+  await ve.flush(); ve.close();
+  if (avecSon) {
+    progres(97, "Ajout de la voix");
+    const oac = new OfflineAudioContext(1, Math.ceil(fin * SR), SR);
+    scenes.forEach((s) => { if (s.audio) { const src = oac.createBufferSource(); src.buffer = s.audio; src.connect(oac.destination); src.start(s.t0); } });
+    const mix = (await oac.startRendering()).getChannelData(0);
+    const ae = new AudioEncoder({output: (c, m) => muxer.addAudioChunk(c, m), error: (e) => (erreur = e)});
+    ae.configure(codecs.a.cfg);
+    const pas = 4800;
+    for (let o = 0; o < mix.length; o += pas) {
+      const bout = mix.slice(o, Math.min(mix.length, o + pas));
+      const ad = new AudioData({format: "f32-planar", sampleRate: SR, numberOfFrames: bout.length, numberOfChannels: 1, timestamp: Math.round((o * 1e6) / SR), data: bout});
+      ae.encode(ad); ad.close();
+    }
+    await ae.flush(); ae.close();
+    if (erreur) throw erreur;
+  }
+  muxer.finalize();
+  return new Blob([muxer.target.buffer], {type: "video/mp4"});
+}
+
+// montage en direct (secours si WebCodecs absent)
+async function monterDirect(scenes, W, H, titre, mini) {
+  const cv = $("#canvas"); cv.width = W; cv.height = H;
+  try { await document.fonts.load("80px Anton"); } catch (e) {}
+  const {dessiner, total} = fabriquerDessin(cv, scenes, W, H, titre, mini);
+  const ac = new (window.AudioContext || window.webkitAudioContext)();
+  await ac.resume();
+  const dest = ac.createMediaStreamDestination();
+  const flux = cv.captureStream(30);
+  const pistes = [...flux.getVideoTracks(), ...dest.stream.getAudioTracks()];
+  const mime = choisirFormat();
+  const rec = new MediaRecorder(new MediaStream(pistes), mime ? {mimeType: mime, videoBitsPerSecond: 3500000} : {});
+  const bouts = [];
+  rec.ondataavailable = (e) => e.data.size && bouts.push(e.data);
+  const fini = new Promise((ok) => (rec.onstop = ok));
+  const depart = ac.currentTime + 0.25;
+  scenes.forEach((s) => { if (s.audio) { const src = ac.createBufferSource(); src.buffer = s.audio; src.connect(dest); src.start(depart + s.t0); } });
+  rec.start(500);
+  const reveil = () => { if (ac.state !== "running") ac.resume().catch(() => {}); };
+  document.addEventListener("visibilitychange", reveil); const garde = setInterval(reveil, 1000);
   await new Promise((ok) => {
     const tick = () => {
       const t = ac.currentTime - depart;
@@ -393,8 +467,19 @@ async function monter(scenes, W, H, titre, mini) {
     };
     tick();
   });
+  clearInterval(garde); document.removeEventListener("visibilitychange", reveil);
   rec.stop(); await fini; ac.close();
   return new Blob(bouts, {type: (mime || "video/webm").split(";")[0]});
+}
+
+async function monter(scenes, W, H, titre, mini) {
+  const codecs = await choisirCodecs(W, H);
+  if (codecs) {
+    try { return await monterRapide(scenes, W, H, titre, mini, codecs); }
+    catch (e) { journal("(montage rapide impossible : " + e.message + ", montage en direct)"); }
+  }
+  journal("Montage en direct : garde l'appli ouverte et l'écran allumé.");
+  return monterDirect(scenes, W, H, titre, mini);
 }
 
 // ---------- création complète
