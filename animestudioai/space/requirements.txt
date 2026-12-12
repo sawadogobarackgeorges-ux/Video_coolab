@@ -1,0 +1,11 @@
+torch==2.9.1
+diffusers
+transformers
+accelerate
+peft
+safetensors
+sentencepiece
+gTTS
+imageio
+imageio-ffmpeg
+spaces
