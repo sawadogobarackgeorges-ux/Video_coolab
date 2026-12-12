@@ -1,5 +1,5 @@
 /* Parolia — service worker : hors ligne + rappels */
-const VERSION = 'parolia-v26';
+const VERSION = 'parolia-v27';
 const COQUILLE = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/logo.svg', 'icons/app.svg', 'fonts/Lora-italic.woff2', 'fonts/Lora-normal.woff2', 'fonts/PlusJakartaSans-normal.woff2', 'icons/badge.png', 'data/books.json', 'data/versets.json', 'data/quiz.json', 'audio/generique.mp3'];
 
 self.addEventListener('install', e => {

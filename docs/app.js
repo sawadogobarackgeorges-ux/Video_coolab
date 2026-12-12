@@ -867,6 +867,7 @@ async function demarrer() {
     if (etat.dejaVu) { $('#bienvenue').classList.add('cache'); entrerApp(); return; }
     $('#bvE1').classList.add('cache'); $('#bvE2').classList.remove('cache'); etapes[1].classList.add('on');
   };
+  connexionGoogle(etapes);
   $('#bvEmail').addEventListener('keydown', e => { if (e.key === 'Enter') $('#bvSuivant').click(); });
   $('#bvPrenom').addEventListener('keydown', e => { if (e.key === 'Enter') $('#bvEmail').focus(); });
   document.querySelectorAll('#bvChoix button').forEach(b => b.onclick = () => { document.querySelectorAll('#bvChoix button').forEach(x => x.classList.toggle('on', x === b)); $('#bvHeure').value = b.dataset.h; vibrer(8); });
@@ -1373,6 +1374,62 @@ function tourEtoiles(t) {
 
 /* ================= Serveur Parolia (Google Apps Script) ================= */
 // Adresse du serveur gratuit (Google Apps Script). Vide = cerveau IA pas encore branché.
+// « Continuer avec Google » : identifiant client OAuth
+// (console.cloud.google.com). Vide = bouton caché.
+const GOOGLE_ID = '';
+function lireJeton(j) {
+  const b = j.split('.')[1].replace(/-/g, '+')
+    .replace(/_/g, '/');
+  const t = atob(b);
+  const o = Uint8Array.from(t, c => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(o));
+}
+function connexionGoogle(etapes) {
+  if (!GOOGLE_ID || !navigator.onLine) return;
+  const sc = document.createElement('script');
+  sc.src = 'https://accounts.google.com/gsi/client';
+  sc.async = true;
+  sc.onload = () => {
+    const g = window.google && google.accounts;
+    if (!g) return;
+    g.id.initialize({
+      client_id: GOOGLE_ID,
+      callback: r => {
+        let p;
+        try { p = lireJeton(r.credential); }
+        catch (e) { return; }
+        if (!p.email) return;
+        etat.prenom = p.given_name || p.name || '';
+        etat.email = p.email.toLowerCase();
+        etat.photo = p.picture || '';
+        sauver(); vibrer(20);
+        serveur('inscription', {
+          prenom: etat.prenom, email: etat.email,
+          google: true,
+          appareil: navigator.userAgent.slice(0, 80)
+        });
+        toast('Bienvenue ' + etat.prenom + ' ✓');
+        if (etat.dejaVu) {
+          $('#bienvenue').classList.add('cache');
+          entrerApp(); return;
+        }
+        $('#bvE1').classList.add('cache');
+        $('#bvE2').classList.remove('cache');
+        etapes[1].classList.add('on');
+      }
+    });
+    const zone = $('#bvGoogle');
+    const larg = Math.min(360, zone.clientWidth || 320);
+    g.id.renderButton(zone, {
+      theme: 'outline', size: 'large',
+      text: 'continue_with', shape: 'pill',
+      locale: 'fr', width: larg
+    });
+    $('#bvGoogleZone').classList.remove('cache');
+  };
+  document.head.appendChild(sc);
+}
+
 const SERVEUR = 'https://script.google.com/macros/s/AKfycbwHD0bEtzfmt8w-SGIe0Q3Y_iFp_qOOr2j3U0WaotMn30EQr6jCXDGUXgCeIYqE-O-Q/exec';
 async function serveur(action, donnees = {}) {
   if (!SERVEUR) return { ok: false, erreur: 'pas-de-serveur' };
