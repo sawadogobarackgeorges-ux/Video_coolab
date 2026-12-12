@@ -1,18 +1,110 @@
 {
   "name": "Parolia — un verset chaque jour",
   "short_name": "Parolia",
-  "description": "Un verset chaque jour et un rappel pour lire la Bible (Louis Segond 1910).",
+  "description": "Parolia, l'appli biblique gratuite : un verset chaque jour, toute la Bible à lire et à écouter (Louis Segond 1910), plans de lecture, quiz à niveaux, méditation et Parolia IA pour comprendre les versets.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#0b1028",
   "theme_color": "#0b1028",
-  "categories": ["books", "lifestyle", "education"],
+  "categories": [
+    "books",
+    "lifestyle",
+    "education"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./",
+  "dir": "ltr",
+  "screenshots": [
+    {
+      "src": "captures/tel_accueil.png",
+      "sizes": "824x1830",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Le verset du jour"
+    },
+    {
+      "src": "captures/tel_lire.png",
+      "sizes": "824x1830",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Toute la Bible"
+    },
+    {
+      "src": "captures/tel_quiz.png",
+      "sizes": "824x1830",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Le quiz à niveaux"
+    },
+    {
+      "src": "captures/tel_mediter.png",
+      "sizes": "824x1830",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Méditer et prier"
+    },
+    {
+      "src": "captures/tel_ia.png",
+      "sizes": "824x1830",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Parolia IA"
+    },
+    {
+      "src": "captures/tab_accueil.png",
+      "sizes": "1920x1200",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Le verset du jour"
+    },
+    {
+      "src": "captures/tab_quiz.png",
+      "sizes": "1920x1200",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Le quiz à niveaux"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Lecture du jour",
+      "url": "./#lire-jour",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Quiz",
+      "url": "./#quiz",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

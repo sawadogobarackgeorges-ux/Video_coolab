@@ -845,6 +845,7 @@ async function demarrer() {
     $('#coquille').classList.remove('cache'); allerVue('accueil');
     const h = location.hash; if (h) history.replaceState(null, '', location.pathname);
     if (h === '#lire-jour') lireAujourdhui();
+    if (h === '#quiz') allerVue('quiz');
     if (h.startsWith('#partager')) partagerTexte(texteVerset(versetDuJour()));
   };
   const finIntro = () => {
