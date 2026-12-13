@@ -1,0 +1,10 @@
+{
+  "title": "Né en juin ?",
+  "subtitle": "Le dernier debout gagne !",
+  "cardHeader": "JUIN",
+  "count": 30,
+  "seed": 2026,
+  "winner": null,
+  "winnerText": "Né le {label} {cardHeader} ?",
+  "winnerText2": "TU AS GAGNÉ !"
+}

@@ -1,0 +1,10 @@
+{
+  "title": "Ton prénom commence par...",
+  "subtitle": "La lettre qui reste gagne !",
+  "cardHeader": "LETTRE",
+  "labels": ["A","B","C","D","E","F","G","H","I","J","K","L","M","N","O","P","R","S","T","V","Y","Z"],
+  "seed": 99,
+  "winnerText": "Ton prénom commence par {label} ?",
+  "winnerText2": "TU AS GAGNÉ !",
+  "theme": { "sky": "#ffc9a8", "banner": "#5b2a86", "accent": "#ff8fab" }
+}

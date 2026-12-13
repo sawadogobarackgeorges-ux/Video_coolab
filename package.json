@@ -1,0 +1,19 @@
+{
+  "name": "video-coolab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Génère par code des vidéos verticales d'élimination (style voxel) pour TikTok / Shorts / Reels",
+  "scripts": {
+    "render": "node render.mjs configs/juin.json",
+    "render:test": "node render.mjs configs/juin.json --scale 0.5 --out out/test.mp4",
+    "preview": "node preview.mjs"
+  },
+  "dependencies": {
+    "@fontsource/lilita-one": "^5.0.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.40.0"
+  }
+}
