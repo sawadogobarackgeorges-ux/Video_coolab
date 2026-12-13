@@ -149,21 +149,28 @@ function makeCharacter(rng) {
 }
 
 function makeBadge(label, color, textColor) {
+  // étiquette carrée pour les nombres, plus large pour les mots
+  const text = String(label);
   const c = document.createElement('canvas');
-  c.width = c.height = 128;
+  const x0 = c.getContext('2d');
+  const size = text.length > 2 ? 60 : 72;
+  x0.font = `${size}px Game, sans-serif`;
+  const w = Math.max(128, Math.ceil(x0.measureText(text).width) + 44);
+  c.width = w; c.height = 128;
   const x = c.getContext('2d');
   x.fillStyle = color;
   x.strokeStyle = 'rgba(0,0,0,0.85)';
   x.lineWidth = 8;
   x.beginPath();
-  x.roundRect(8, 8, 112, 112, 26);
+  x.roundRect(8, 8, w - 16, 112, 26);
   x.fill(); x.stroke();
   x.fillStyle = textColor;
-  x.font = `${String(label).length > 2 ? 52 : 72}px Game, sans-serif`;
+  x.font = `${size}px Game, sans-serif`;
   x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText(String(label), 64, 70);
+  x.fillText(text, w / 2, 70);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.userData.aspect = w / 128;
   return t;
 }
 
@@ -308,7 +315,9 @@ function drawBanner(B, cfg, view) {
   for (const sx of [-1, 1]) { x.beginPath(); x.roundRect(sx * 110 - 8, -ch / 2 - 30, 16, 50, 8); x.fill(); }
   x.fillStyle = '#1b1b1b';
   const lbl = String(view.label);
-  x.font = `${lbl.length > 2 ? 150 : 230}px Game, sans-serif`;
+  let fs = lbl.length > 2 ? 150 : 230;
+  x.font = `${fs}px Game, sans-serif`;
+  while (x.measureText(lbl).width > cw - 50 && fs > 30) { fs -= 6; x.font = `${fs}px Game, sans-serif`; }
   x.fillText(lbl, 0, 70);
   if (view.cross > 0) {
     x.strokeStyle = '#ec2b2b';
@@ -396,7 +405,7 @@ window.setupScene = async (userCfg) => {
       const texR = makeBadge(label, '#ec2b2b', '#ffffff');
       const texG = makeBadge(label, '#f2b705', '#1b1b1b');
       const badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: texN, depthTest: false }));
-      badge.scale.set(0.5, 0.5, 1);
+      badge.scale.set(0.5 * texN.userData.aspect, 0.5, 1);
       badge.renderOrder = 10 + r; // les numéros restent toujours lisibles
       scene.add(badge);
       chars.push({

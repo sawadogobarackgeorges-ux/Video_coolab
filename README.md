@@ -8,7 +8,14 @@ des petits personnages voxel sur des gradins sont éliminés un par un
 - Rendu image par image dans Chromium sans écran (Playwright), donc la vidéo est fluide et identique à chaque rendu
 - Encodage MP4 1080×1920 30 fps avec ffmpeg, et bande-son générée elle aussi par le code (`lib/audio.mjs`)
 
-## Installation
+## Utiliser Google Colab (sans rien installer)
+
+[![Ouvrir dans Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/sawadogobarackgeorges-ux/Video_coolab/blob/ccr-1e9aeadf-19dmjo/Video_coolab.ipynb)
+
+Ouvre `Video_coolab.ipynb` dans Colab, puis exécute les cellules dans l'ordre :
+installation, réglages (formulaire), aperçu, rendu et téléchargement.
+
+## Installation sur ton ordinateur
 
 Il faut Node.js 18 ou plus récent, ainsi que ffmpeg.
 
@@ -65,7 +72,7 @@ Copie `configs/juin.json` et modifie-la :
 | `introSec`, `outroSec`, `fps`, `width`, `height` | durée et format |
 | `theme` | couleurs (`sky`, `grass`, `sand`, `stone`, `stoneDark`, `accent`, `banner`) |
 
-Exemple fourni : `configs/lettres.json` (« Ton prénom commence par… »).
+Exemples fournis : `configs/lettres.json` (« Ton prénom commence par… ») et `configs/signes.json` (signes astrologiques).
 
 ## Structure
 
