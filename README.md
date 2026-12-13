@@ -26,12 +26,27 @@ node render.mjs configs/juin.json
 # rendu rapide en demi-résolution pour tester
 node render.mjs configs/juin.json --scale 0.5 --out out/test.mp4
 
+# choisir le nombre de rendus en parallèle (par défaut : un par cœur du processeur)
+node render.mjs configs/juin.json --workers 4
+
+# essayer d'utiliser la carte graphique (plus rapide selon la machine)
+node render.mjs configs/juin.json --gpu
+
 # une seule image (pour vérifier le cadrage), ici l'image 300
 node render.mjs configs/juin.json --still 300
 
 # aperçu en temps réel dans le navigateur
 node preview.mjs configs/juin.json   # puis ouvrir l'URL affichée
 ```
+
+## Temps de rendu
+
+La vidéo est découpée en morceaux rendus en parallèle (un par cœur), puis recollés.
+Pour une vidéo de 40 s en 1080×1920 sur un processeur 4 cœurs sans carte graphique : environ 2 minutes
+(contre 6 minutes en rendu simple). Plus il y a de cœurs, plus c'est rapide.
+
+Pour régler une vidéo sans attendre : `node preview.mjs` (temps réel), `--still` (une image)
+ou `--scale 0.5` (4 fois moins de pixels).
 
 ## Créer une nouvelle vidéo
 

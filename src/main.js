@@ -637,6 +637,9 @@ function composite(t) {
   }
 }
 
+// avance la simulation sans dessiner (pour qu'un rendu parallèle démarre au milieu)
+window.advance = (i) => { while (S.frame < i) { S.frame++; step(S.frame); } };
+
 window.renderFrame = (i, quality = 0.92) => {
   while (S.frame < i) { S.frame++; step(S.frame); }
   composite(i / S.fps);
