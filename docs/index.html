@@ -359,7 +359,8 @@
         <article class="carte">
           <p class="etiquette">✍️ Carnet de prière</p>
           <textarea id="priereTexte" class="zone-priere" rows="4" placeholder="Seigneur, aujourd'hui je te confie…"></textarea>
-          <button type="button" class="btn large micro-btn" id="priereMicro">🎤 Dire ma prière à voix haute</button>
+          <button type="button" class="btn large micro-btn" id="priereMicro">🎤 Dire ma prière (texte + voix)</button>
+          <div class="voix-puce cache" id="priereVoix"></div>
           <button class="btn large" id="priereGarder">Garder ma prière</button>
           <div id="prieres"></div>
         </article>
@@ -430,6 +431,7 @@
       <header class="entete"><h2>Parolia <span class="degrade">IA</span></h2><button class="rond" id="iaEffacer" aria-label="Nouvelle discussion" title="Nouvelle discussion">🗑️</button></header>
       <div class="ia-fil" id="iaFil"></div>
       <div class="ia-suggestions" id="iaSugg"></div>
+      <div class="voix-puce ia cache" id="iaVoix"></div>
       <form class="ia-saisie" id="iaForm">
         <textarea id="iaTexte" rows="1" maxlength="1500" placeholder="Pose ta question sur la Bible…"></textarea>
         <button type="button" class="micro" id="iaMicro" aria-label="Parler" title="Parler">🎤</button>
@@ -487,7 +489,7 @@
         <div class="ligne colonne"><p class="petit" style="margin:0">Texte biblique : <b>Louis Segond 1910</b> (domaine public). Parolia marche aussi sans Internet après la première ouverture. Tes données restent sur ton appareil. Polices Lora et Plus Jakarta Sans (licence libre OFL).</p></div>
         <button class="ligne danger" id="pEffacer"><span>Tout effacer</span></button>
       </div>
-      <p class="version">Parolia · version 3.9 · créée par Sawadogo Barack · <a href="confidentialite.html" target="_blank" style="color:inherit">Confidentialité</a></p>
+      <p class="version">Parolia · version 4.0 · créée par Sawadogo Barack · <a href="confidentialite.html" target="_blank" style="color:inherit">Confidentialité</a></p>
     </section>
   </main>
 </div>

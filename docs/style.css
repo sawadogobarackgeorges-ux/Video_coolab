@@ -683,3 +683,10 @@ body.ecoute #app{padding-bottom:200px}
 .micro.ecoute,.micro-btn.ecoute{background:#e5484d;color:#fff;border-color:#e5484d;animation:micro 1.2s ease-in-out infinite}
 @keyframes micro{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.6)}50%{box-shadow:0 0 0 12px rgba(229,72,77,0)}}
 .micro-btn{margin:10px 0 0}
+.voix-puce{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;padding:8px 10px;border-radius:16px;background:var(--surface2);border:1px solid var(--bord);font-size:13px;font-weight:700}
+.voix-puce audio{height:36px;flex:1;min-width:150px}
+.voix-puce button{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.08)}
+.voix-puce.ia{position:sticky;bottom:calc(170px + env(safe-area-inset-bottom))}
+@media (min-width:860px){.voix-puce.ia{bottom:94px}}
+.voix-jouer{display:inline-flex;align-items:center;gap:6px;margin:6px 0;padding:8px 14px;border-radius:20px;background:rgba(255,255,255,.1);font-weight:800;font-size:13px;color:inherit}
+.voix-jouer.on{background:var(--bouton);color:#fff}

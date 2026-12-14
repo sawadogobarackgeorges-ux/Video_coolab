@@ -648,10 +648,11 @@ function majStatsMed() { const t = etat.medTotal || 0; $('#medStats').textConten
 /* Carnet de prière */
 function afficherPrieres() {
   const z = $('#prieres'); z.innerHTML = '';
-  [...(etat.prieres || [])].reverse().slice(0, 20).forEach(p => z.append(el('div', { class: `priere${p.ex ? ' exaucee' : ''}` }, el('p', {}, p.t),
+  [...(etat.prieres || [])].reverse().slice(0, 20).forEach(p => z.append(el('div', { class: `priere${p.ex ? ' exaucee' : ''}` }, p.t ? el('p', {}, p.t) : '',
+    p.a ? el('button', { class: 'voix-jouer', onclick: e => jouerVoix(p.a, e.currentTarget) }, `▶ Écouter ma voix · ${duree(p.s || 0)}`) : '',
     el('div', { class: 'bas' }, new Date(p.d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }),
       el('span', {}, el('button', { class: 'ex', onclick: () => { p.ex = !p.ex; sauver(); afficherPrieres(); if (p.ex) { fete(); toast('Gloire à Dieu ! 🙌'); } } }, p.ex ? '✓ Exaucée' : 'Exaucée ?'), ' ',
-        el('button', { onclick: () => { if (confirm('Supprimer cette prière ?')) { etat.prieres = etat.prieres.filter(x => x !== p); sauver(); afficherPrieres(); } } }, '✕'))))));
+        el('button', { onclick: () => { if (confirm('Supprimer cette prière ?')) { etat.prieres = etat.prieres.filter(x => x !== p); if (p.a) effacerVoix(p.a); sauver(); afficherPrieres(); } } }, '✕'))))));
 }
 function afficherMediter() { afficherVersetMed(); cycleSouffle(); afficherMesYT(); afficherPrieres(); majStatsMed();
   document.querySelectorAll('#minutes button').forEach(b => b.classList.toggle('on', +b.dataset.min === (etat.medMin || 10)));
@@ -676,9 +677,18 @@ function brancherMediter() {
     try { if (on) await document.documentElement.requestFullscreen(); else if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
   };
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) document.body.classList.remove('zen'); });
-  $('#priereGarder').onclick = () => {
-    const t = $('#priereTexte').value.trim(); if (!t) { toast('Écris d\'abord ta prière ✍️'); return; }
-    etat.prieres = [...(etat.prieres || []), { t, d: Date.now(), ex: false }]; sauver(); $('#priereTexte').value = ''; afficherPrieres(); toast('Prière gardée 🙏');
+  $('#priereGarder').onclick = async () => {
+    const t = $('#priereTexte').value.trim();
+    const v = voixAttente.priereTexte;
+    if (!t && !v) { toast('Écris ou dis d\'abord ta prière ✍️'); return; }
+    const d = Date.now(), p = { t, d, ex: false };
+    if (v) {
+      try { await garderVoix('p' + d, v.blob); p.a = 'p' + d; p.s = Math.round(v.sec); }
+      catch (e) { toast('Audio non gardé (mémoire pleine ?)'); }
+      delete voixAttente.priereTexte;
+      $('#priereTexte').dispatchEvent(new Event('voix'));
+    }
+    etat.prieres = [...(etat.prieres || []), p]; sauver(); $('#priereTexte').value = ''; afficherPrieres(); toast('Prière gardée 🙏');
   };
 }
 
@@ -1430,49 +1440,199 @@ function connexionGoogle(etapes) {
   document.head.appendChild(sc);
 }
 
-// Dictée à la voix (bouton 🎤)
+// Voix : dictée + enregistrement (bouton 🎤)
+// Les audios sont gardés dans le téléphone
+// (IndexedDB « parolia-voix »).
+let baseVoix = null;
+function ouvrirVoix() {
+  if (baseVoix) return baseVoix;
+  baseVoix = new Promise((ok, ko) => {
+    const r = indexedDB.open('parolia-voix', 1);
+    r.onupgradeneeded = () =>
+      r.result.createObjectStore('a');
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => ko(r.error);
+  });
+  return baseVoix;
+}
+async function voixOp(mode, cle, val) {
+  const db = await ouvrirVoix();
+  return new Promise((ok, ko) => {
+    const t = db.transaction('a',
+      mode === 'lire' ? 'readonly' : 'readwrite');
+    const st = t.objectStore('a');
+    const r = mode === 'lire' ? st.get(cle)
+      : mode === 'suppr' ? st.delete(cle)
+      : st.put(val, cle);
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => ko(r.error);
+  });
+}
+const garderVoix = (cle, b) => voixOp('mettre', cle, b);
+const lireVoix = cle => voixOp('lire', cle);
+const effacerVoix = cle =>
+  voixOp('suppr', cle).catch(() => {});
+let lecteurVoix = null;
+async function jouerVoix(cle, bouton) {
+  if (lecteurVoix) {
+    const ancien = lecteurVoix;
+    lecteurVoix = null; ancien.a.pause();
+    ancien.fin();
+    if (ancien.cle === cle) return;
+  }
+  let b;
+  try { b = await lireVoix(cle); } catch (e) {}
+  if (!b) { toast('Audio introuvable'); return; }
+  const url = URL.createObjectURL(b);
+  const a = new Audio(url);
+  const texte = bouton.textContent;
+  const fin = () => {
+    bouton.textContent = texte;
+    bouton.classList.remove('on');
+    URL.revokeObjectURL(url);
+    if (lecteurVoix && lecteurVoix.a === a) {
+      lecteurVoix = null;
+    }
+  };
+  lecteurVoix = { a, cle, fin };
+  a.onended = fin;
+  bouton.textContent = '⏸ Pause';
+  bouton.classList.add('on');
+  a.play().catch(fin);
+}
+const duree = s => Math.floor(s / 60) + ':'
+  + String(Math.round(s % 60)).padStart(2, '0');
+async function demarrerEnreg() {
+  if (!navigator.mediaDevices
+    || !window.MediaRecorder) return null;
+  const flux = await navigator.mediaDevices
+    .getUserMedia({ audio: true });
+  const mr = new MediaRecorder(flux);
+  const morceaux = [];
+  const t0 = Date.now();
+  mr.ondataavailable = e => {
+    if (e.data.size) morceaux.push(e.data);
+  };
+  mr.start(500);
+  return {
+    arreter: () => new Promise(ok => {
+      mr.onstop = () => {
+        flux.getTracks().forEach(t => t.stop());
+        ok({
+          blob: new Blob(morceaux,
+            { type: mr.mimeType || 'audio/webm' }),
+          sec: (Date.now() - t0) / 1000
+        });
+      };
+      try { mr.stop(); } catch (e) { mr.onstop(); }
+    })
+  };
+}
+// voixAttente[id du champ] = { blob, sec }
+const voixAttente = {};
 let dicteEnCours = null;
-function dicter(champ, bouton, apres) {
+function dicter(champ, bouton, puce) {
   const R = window.SpeechRecognition
     || window.webkitSpeechRecognition;
-  if (!R) { bouton.classList.add('cache'); return; }
+  const peutEnreg = !!(navigator.mediaDevices
+    && window.MediaRecorder);
+  if (!R && !peutEnreg) {
+    bouton.classList.add('cache'); return;
+  }
   const texteBouton = bouton.textContent;
-  bouton.onclick = () => {
-    if (dicteEnCours) { dicteEnCours.stop(); return; }
-    const r = new R();
-    r.lang = 'fr-FR';
-    r.interimResults = true;
-    r.continuous = false;
+  const long = bouton.id !== 'iaMicro';
+  const majPuce = () => {
+    const v = voixAttente[champ.id];
+    if (!puce) return;
+    puce.replaceChildren();
+    puce.classList.toggle('cache', !v);
+    if (!v) return;
+    const url = URL.createObjectURL(v.blob);
+    const a = el('audio', { src: url, controls: '' });
+    puce.append(
+      el('span', {}, '🎧 Ta voix · ' + duree(v.sec)),
+      a,
+      el('button', {
+        type: 'button', 'aria-label': 'Retirer',
+        onclick: () => {
+          delete voixAttente[champ.id]; majPuce();
+        }
+      }, '✕'));
+  };
+  champ.addEventListener('voix', majPuce);
+  bouton.onclick = async () => {
+    if (dicteEnCours) {
+      dicteEnCours.arreter(); return;
+    }
+    let actif = true, reco = null, enreg = null;
     const avant = champ.value.trim();
-    const debut = avant ? avant + ' ' : '';
-    r.onresult = e => {
-      let t = '';
-      for (const x of e.results) t += x[0].transcript;
-      champ.value = debut + t;
+    let base = avant ? avant + ' ' : '';
+    let enCours = '';
+    const ecrire = () => {
+      champ.value = (base + enCours).trim();
       champ.dispatchEvent(new Event('input'));
     };
-    r.onerror = e => {
-      if (e.error === 'not-allowed') {
-        toast('Autorise le micro pour Parolia');
-      } else if (e.error === 'no-speech') {
-        toast("Je n'ai rien entendu 🙂");
-      }
+    const lancerReco = () => {
+      if (!R || !actif) return;
+      reco = new R();
+      reco.lang = 'fr-FR';
+      reco.interimResults = true;
+      reco.continuous = false;
+      reco.onresult = e => {
+        let fini = '', prov = '';
+        for (const x of e.results) {
+          if (x.isFinal) fini += x[0].transcript + ' ';
+          else prov += x[0].transcript;
+        }
+        enCours = fini + prov;
+        ecrire();
+      };
+      reco.onerror = e => {
+        if (e.error === 'not-allowed' && !enreg) {
+          toast('Autorise le micro pour Parolia');
+          arreter();
+        }
+      };
+      reco.onend = () => {
+        // Android s'arrête après un silence :
+        // on relance tant qu'on écoute.
+        base = (base + enCours).trim() + ' ';
+        if (base === ' ') base = '';
+        enCours = '';
+        if (actif) setTimeout(lancerReco, 150);
+      };
+      try { reco.start(); } catch (e) {}
     };
-    r.onend = () => {
-      dicteEnCours = null;
+    const arreter = async () => {
+      if (!actif) return;
+      actif = false;
+      try { reco && reco.stop(); } catch (e) {}
       bouton.classList.remove('ecoute');
-      if (bouton.id !== 'iaMicro') {
-        bouton.textContent = texteBouton;
+      if (long) bouton.textContent = texteBouton;
+      dicteEnCours = null;
+      if (enreg) {
+        const v = await enreg.arreter();
+        if (v.blob.size > 1500 && v.sec > 0.8) {
+          voixAttente[champ.id] = v;
+          toast('Ta voix est enregistrée 🎧');
+        }
+        majPuce();
       }
-      if (apres) apres();
     };
-    dicteEnCours = r;
+    dicteEnCours = { arreter };
     bouton.classList.add('ecoute');
-    if (bouton.id !== 'iaMicro') {
+    if (long) {
       bouton.textContent = '⏹ J\'écoute… touche pour arrêter';
     }
     vibrer(15);
-    try { r.start(); } catch (e) { r.onend(); }
+    try { enreg = await demarrerEnreg(); }
+    catch (e) {
+      if (!R) {
+        toast('Autorise le micro pour Parolia');
+        arreter(); return;
+      }
+    }
+    lancerReco();
   };
 }
 
@@ -1510,7 +1670,10 @@ function bulleIA(m) {
       el('button', { onclick: () => ecouterSeul({ ref: 'Parolia IA', text: m.text.replace(/\*\*/g, '') }) }, '🔊 Écouter'),
       el('button', { onclick: async () => { try { await navigator.clipboard.writeText(m.text.replace(/\*\*/g, '')); toast('Copié'); } catch (e) {} } }, '📋 Copier'),
       el('button', { onclick: () => partagerTexte(`${m.text.replace(/\*\*/g, '')}\n\n✨ Parolia IA : ${LIEN_APP}`) }, '📤 Partager')));
-  } else b.textContent = m.text;
+  } else {
+    b.textContent = m.text;
+    if (m.a) b.append(el('button', { class: 'voix-jouer', onclick: e => jouerVoix(m.a, e.currentTarget) }, `▶ Ma voix · ${duree(m.s || 0)}`));
+  }
   return b;
 }
 function afficherIA() {
@@ -1530,11 +1693,17 @@ async function envoyerIA(texte) {
   if ($('#v-ia').classList.contains('active') === false) allerVue('ia');
   if (!etat.ia.length) $('#iaFil').replaceChildren();
   $('#iaSugg').replaceChildren(); $('#iaTexte').value = ''; ajusterSaisie();
-  const m = { role: 'moi', text: texte }; etat.ia.push(m); $('#iaFil').append(bulleIA(m));
+  const m = { role: 'moi', text: texte };
+  const v = voixAttente.iaTexte;
+  if (v) {
+    delete voixAttente.iaTexte; $('#iaTexte').dispatchEvent(new Event('voix'));
+    try { const c = 'i' + Date.now(); await garderVoix(c, v.blob); m.a = c; m.s = Math.round(v.sec); } catch (e) {}
+  }
+  etat.ia.push(m); $('#iaFil').append(bulleIA(m));
   const ecrit = el('div', { class: 'ia-msg ia ia-ecrit' }, el('i'), el('i'), el('i')); $('#iaFil').append(ecrit);
   ecrit.scrollIntoView({ behavior: 'smooth', block: 'end' });
   iaOccupe = true; $('#iaEnvoyer').disabled = true;
-  const r = await serveur('ia', { email: etat.email, prenom: etat.prenom, messages: etat.ia.slice(-12) });
+  const r = await serveur('ia', { email: etat.email, prenom: etat.prenom, messages: etat.ia.slice(-12).map(x => ({ role: x.role, text: x.text })) });
   iaOccupe = false; $('#iaEnvoyer').disabled = false; ecrit.remove();
   const erreurs = { limite: 'Tu as posé beaucoup de questions aujourd\'hui 🙏 Reviens demain pour continuer.', occupe: 'Je suis très demandé en ce moment. Réessaie dans une minute 🙏', reseau: 'Pas de connexion internet. Vérifie ta connexion et réessaie.', cle: 'Le cerveau IA n\'est pas encore activé sur le serveur.' };
   const rep = r.ok ? { role: 'ia', text: r.texte } : { role: 'ia', text: erreurs[r.erreur] || 'Oups, je n\'ai pas pu répondre. Réessaie dans un instant 🙏' };
@@ -1546,10 +1715,10 @@ function ajusterSaisie() { const t = $('#iaTexte'); t.style.height = 'auto'; t.s
 function brancherIA() {
   $('#iaForm').onsubmit = e => { e.preventDefault(); envoyerIA($('#iaTexte').value); };
   $('#iaTexte').addEventListener('input', ajusterSaisie);
-  dicter($('#iaTexte'), $('#iaMicro'));
-  dicter($('#priereTexte'), $('#priereMicro'));
+  dicter($('#iaTexte'), $('#iaMicro'), $('#iaVoix'));
+  dicter($('#priereTexte'), $('#priereMicro'), $('#priereVoix'));
   $('#iaTexte').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(min-width:860px)').matches) { e.preventDefault(); envoyerIA($('#iaTexte').value); } });
-  $('#iaEffacer').onclick = () => { etat.ia = []; sauver(); afficherIA(); };
+  $('#iaEffacer').onclick = () => { etat.ia.forEach(x => x.a && effacerVoix(x.a)); etat.ia = []; sauver(); afficherIA(); };
   $('#fExpliquer').onclick = () => { const v = versetFeuille; fermerFeuille(); if (v) { allerVue('ia'); envoyerIA(`Explique-moi ce verset : « ${v.text} » (${v.ref})`); } };
   visiteDuJour();
 }
