@@ -228,19 +228,144 @@ async function voix(env, d) {
   }
 }
 
+// ---------- studio audio
+var EL_VOIX = "elevenlabs/eleven-multilingual-v2";
+var MUSIQUE = "minimax/music-2.6";
+var VOIX_EL = {
+  rachel: "21m00Tcm4TlvDq8ikWAM",
+  adam: "pNInz6obpgDQGcFmaJgB",
+  charlotte: "XB0fDUnXU5powFXDhCwa",
+  daniel: "onwK4e9ZLuTAKqWW03F9",
+  lily: "pFZP5JQG7iQjIQuC4Bku"
+};
+var LIMITE_PREMIUM = 10;
+var LIMITE_MUSIQUE = 3;
+
+async function enAudio(r) {
+  var res = r && r.result;
+  var a = r && (r.audio || (res && res.audio));
+  if (!a && r && typeof r === "object" &&
+      r.constructor !== Object) {
+    a = r;
+  }
+  if (!a) {
+    throw new Error("audio vide");
+  }
+  if (typeof a === "string") {
+    if (/^https?:/.test(a)) {
+      var f = await fetch(a);
+      if (!f.ok) {
+        throw new Error("audio " + f.status);
+      }
+      return f.body;
+    }
+    return Uint8Array.from(atob(a),
+      function (c) { return c.charCodeAt(0); });
+  }
+  return a;
+}
+
+function mp3(b) {
+  return new Response(b, {
+    headers: { "content-type": "audio/mpeg" }
+  });
+}
+
+function payant(e) {
+  var m = String(e && e.message || e);
+  var p = /paid|plan|billing|subscri|permission/i;
+  if (p.test(m) || / 40[123]/.test(m)) {
+    return json({ erreur: "payant" }, 402);
+  }
+  return vide(e);
+}
+
+async function studioVoix(env, req, d) {
+  var t = String(d.texte || "").slice(0, 3000);
+  if (!t.trim()) {
+    return json({ erreur: "texte vide" }, 400);
+  }
+  var v = String(d.voix || "gratuite");
+  if (v === "gratuite") {
+    return voix(env, { texte: t });
+  }
+  if (v === "melo") {
+    try {
+      var r0 = await env.AI.run(VOIX, {
+        prompt: t, lang: "fr"
+      });
+      return mp3(await enAudio(r0));
+    } catch (e0) {
+      return vide(e0);
+    }
+  }
+  var id = VOIX_EL[v];
+  if (!id) {
+    return json({ erreur: "voix" }, 400);
+  }
+  var lim = await compter(req, "voix",
+    LIMITE_PREMIUM);
+  if (lim) {
+    return lim;
+  }
+  try {
+    var r = await env.AI.run(EL_VOIX, {
+      text: t,
+      voice_id: id,
+      language_code: "fr",
+      output_format: "mp3_44100_128"
+    });
+    return mp3(await enAudio(r));
+  } catch (e) {
+    return payant(e);
+  }
+}
+
+async function studioMusique(env, req, d) {
+  var style = String(d.style || "").slice(0, 1500);
+  if (!style.trim()) {
+    return json({ erreur: "style vide" }, 400);
+  }
+  var lim = await compter(req, "musique",
+    LIMITE_MUSIQUE);
+  if (lim) {
+    return lim;
+  }
+  var p = {
+    prompt: style,
+    is_instrumental: !!d.instrumental,
+    format: "mp3"
+  };
+  var paroles = String(d.paroles || "").trim();
+  if (!d.instrumental) {
+    if (paroles) {
+      p.lyrics = paroles.slice(0, 3400);
+    } else {
+      p.lyrics_optimizer = true;
+    }
+  }
+  try {
+    var r = await env.AI.run(MUSIQUE, p);
+    return mp3(await enAudio(r));
+  } catch (e) {
+    return payant(e);
+  }
+}
+
 // limite par adresse et par jour (essais compris)
 var LIMITE_JOUR = 12;
 
-async function compter(req) {
+async function compter(req, nom, max) {
   var ip = req.headers.get("cf-connecting-ip") ||
     "inconnu";
   var jour = new Date().toISOString().slice(0, 10);
   var cle = new Request("https://limite.as/" +
-    jour + "/" + encodeURIComponent(ip));
+    (nom || "video") + "/" + jour + "/" +
+    encodeURIComponent(ip));
   var cache = caches.default;
   var vu = await cache.match(cle);
   var n = vu ? parseInt(await vu.text(), 10) : 0;
-  if (n >= LIMITE_JOUR) {
+  if (n >= (max || LIMITE_JOUR)) {
     return json({ erreur: "limite" }, 429);
   }
   await cache.put(cle, new Response(String(n + 1), {
@@ -277,11 +402,18 @@ export default {
     }
     var d = await req.json();
     if (ch === "/api/scenario") {
-      var lim = await compter(req);
+      var lim = await compter(req, "video",
+        LIMITE_JOUR);
       if (lim) {
         return lim;
       }
       return scenario(env, d);
+    }
+    if (ch === "/api/audio/voix") {
+      return studioVoix(env, req, d);
+    }
+    if (ch === "/api/audio/musique") {
+      return studioMusique(env, req, d);
     }
     if (ch === "/api/image") {
       return image(env, d);

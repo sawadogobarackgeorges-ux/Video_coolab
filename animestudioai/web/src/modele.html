@@ -122,9 +122,48 @@ details summary{cursor:pointer;font-weight:700}
 .don{background:linear-gradient(135deg,rgba(236,72,153,.18),rgba(139,92,246,.18))}
 .apropos{text-align:center;color:var(--gris);font-size:12px}
 #canvas{display:none}
+
+/* ---- icônes et boutons réalistes ---- */
+.ic{width:1.15em;height:1.15em;flex:none;vertical-align:-.18em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;position:relative;
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -2px 0 rgba(0,0,0,.25),0 6px 16px rgba(0,0,0,.35);
+  transition:transform .12s,box-shadow .12s,filter .12s;-webkit-tap-highlight-color:transparent}
+.btn:active{transform:translateY(2px) scale(.985);box-shadow:inset 0 2px 6px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.3)}
+.btn.deg{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),linear-gradient(90deg,var(--a1),var(--a2),var(--a3));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -3px 0 rgba(0,0,0,.22),0 10px 28px rgba(236,72,153,.38)}
+#generer{display:flex;align-items:center;justify-content:center;gap:10px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -3px 0 rgba(0,0,0,.25),0 10px 30px rgba(255,95,143,.4)}
+#generer .ic{width:1.3em;height:1.3em}
+nav button{display:inline-flex;align-items:center;gap:7px}
+nav button .ic{width:1.2em;height:1.2em}
+.res{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.25),0 8px 20px rgba(0,0,0,.4)}
+.res i .ic{width:24px;height:24px}
+.res:active{transform:translateY(2px) scale(.96);box-shadow:inset 0 2px 8px rgba(0,0,0,.4)}
+#micro,.micro2{display:grid;place-items:center;color:#fff;
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.06));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 12px rgba(0,0,0,.4)}
+#micro .ic,.micro2 .ic{width:24px;height:24px}
+.pubTete b{display:flex;align-items:center;gap:8px}
+/* ---- studio audio ---- */
+.tete-audio{text-align:center;margin:18px 0 8px}.atouts span,.tag{display:inline-flex;align-items:center;gap:6px}.tete-audio .tag{display:inline-flex;gap:6px;align-items:center}
+.tete-audio h1{font-size:clamp(28px,6vw,44px);margin:12px 0 6px}.tete-audio em{font-style:normal;background:linear-gradient(90deg,var(--a2),var(--a3));-webkit-background-clip:text;color:transparent}
+.tete-audio p{color:var(--gris);max-width:560px;margin:0 auto}
+.studio{padding:18px;margin-top:16px}.studio h3{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.badge{font-size:12px;padding:3px 9px;border-radius:999px;background:linear-gradient(90deg,#f59e0b,#ef4444);color:#fff}
+.zone2{position:relative}.zone2 textarea{padding-right:62px}
+.micro2{position:absolute;right:8px;bottom:12px;width:44px;height:44px;border-radius:50%;border:none;cursor:pointer}
+.micro2.ecoute,#micro.ecoute{background:linear-gradient(135deg,#ff5f8f,#7c5cff);animation:pouls 1.2s ease-in-out infinite}
+.resaudio{margin-top:12px;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--bord)}
+.resaudio audio,.son audio{width:100%}
+.son{padding:10px 0;border-bottom:1px solid var(--bord)}.son b{display:block;margin-bottom:6px}.son .rangee .btn{padding:9px 10px;font-size:14px}
+.aide{display:block;color:var(--gris);margin-top:4px}
+@media(max-width:600px){nav button span{display:none}nav button{padding:10px 16px}nav button .ic{width:1.45em;height:1.45em}}
 </style>
 </head>
 <body>
+__ICONES__
 <div id="fond"><div class="aurore a1"></div><div class="aurore a2"></div><div class="aurore a3"></div><span class="fil"></span></div>
 <div id="intro"><img src="data:image/png;base64,__ICONE__" alt=""><div class="t">Anime <b>Studio</b> AI</div><div class="s">Tes idées deviennent des vidéos</div><div class="p"><i></i><i></i><i></i></div></div>
 <main>
@@ -139,45 +178,71 @@ details summary{cursor:pointer;font-weight:700}
 </section>
 <section id="appli" class="cache">
   <div id="entete"><div class="logo"><img src="data:image/png;base64,__ICONE__" alt="">Anime&nbsp;<b>Studio</b>&nbsp;AI</div>
-    <div class="chips"><span class="chip" id="nbVid">🎞️ 0 vidéo</span><span class="chip" id="qui">👤</span></div></div>
-  <nav><button data-onglet="creer" class="actif">✨ Créer</button><button data-onglet="videos">🎞️ Mes vidéos</button><button data-onglet="param">⚙️ Paramètres</button></nav>
+    <div class="chips"><span class="chip" id="nbVid">0 vidéo</span><span class="chip" id="qui"></span></div></div>
+  <nav><button data-onglet="creer" class="actif"><svg class="ic"><use href="#i-wand-sparkles"/></svg><span>Créer</span></button><button data-onglet="audio"><svg class="ic"><use href="#i-audio-lines"/></svg><span>Audio</span></button><button data-onglet="videos"><svg class="ic"><use href="#i-film"/></svg><span>Mes vidéos</span></button><button data-onglet="param"><svg class="ic"><use href="#i-settings"/></svg><span>Réglages</span></button></nav>
   <div id="o-creer">
-    <div id="heros"><div class="tag">✨ Studio vidéo IA · 100 % gratuit</div>
+    <div id="heros"><div class="tag"><svg class="ic"><use href="#i-sparkles"/></svg> Studio vidéo IA · 100 % gratuit</div>
       <h1>Transforme tes idées<br>en <em>vidéos IA</em></h1>
       <p>Écris une idée. L'IA écrit le scénario, dessine chaque scène, ajoute la voix française, les effets et les sous-titres.</p>
-      <div class="atouts"><span>🧠 Scénario IA</span><span>🖼️ Images HD</span><span>🎙️ Voix française</span><span>✨ Effets ciné</span><span>💬 Sous-titres TikTok</span></div></div>
+      <div class="atouts"><span><svg class="ic"><use href="#i-wand-sparkles"/></svg> Scénario IA</span><span><svg class="ic"><use href="#i-film"/></svg> Images HD</span><span><svg class="ic"><use href="#i-mic"/></svg> Voix française</span><span><svg class="ic"><use href="#i-sparkles"/></svg> Effets ciné</span><span><svg class="ic"><use href="#i-music"/></svg> Musique de fond</span></div></div>
     <div class="etape">① Choisis ton style</div>
     <div id="styles"></div>
     <div class="etape">② Décris ta vidéo</div>
-    <div id="barre"><div class="zone"><textarea id="idee" placeholder="Décris la vidéo que tu veux… ou appuie sur 🎤 pour parler"></textarea><button id="micro" type="button" title="Parler">🎤</button></div><button id="generer" class="btn">✨ Générer</button></div>
+    <div id="barre"><div class="zone"><textarea id="idee" placeholder="Décris la vidéo que tu veux… ou appuie sur le micro pour parler"></textarea><button id="micro" type="button" title="Parler"><svg class="ic"><use href="#i-mic"/></svg></button></div><button id="generer" class="btn"><svg class="ic"><use href="#i-sparkles"/></svg><span>Générer</span></button></div>
     <div class="idees" id="idees"></div>
     <div id="reste"></div>
-    <details class="carte"><summary>⚙️ Réglages (facultatif)</summary>
+    <details class="carte"><summary><svg class="ic"><use href="#i-settings"/></svg> Réglages (facultatif)</summary>
       <label class="ch">Format</label><div class="puces" id="pFormat"></div>
       <label class="ch">Durée (secondes)</label><div class="puces" id="pDuree"></div>
       <label class="ch">Titre affiché au début (facultatif)</label><input id="titre" class="champ">
       <label class="interr"><input type="checkbox" id="voix" checked> 🎙️ Voix off en français</label>
+      <label class="ch">Musique de fond</label><select id="fondMusique" class="champ"><option value="">Aucune</option></select>
+      <small class="aide">Crée tes musiques dans l'onglet Audio, elles apparaissent ici.</small>
     </details>
     <div class="etape">③ Ta vidéo</div>
     <div id="progres" class="carte cache"><div class="rond" id="rond"><span id="pct">0%</span></div>
       <div class="infos"><b id="etapeTxt">Préparation…</b><div class="jauge"><i id="jauge"></i></div><small id="temps"></small></div></div>
     <div id="resultat" class="cache"><video id="video" controls playsinline></video>
       <div id="pub">
-        <div class="pubTete"><b>🚀 Publier ma vidéo</b><span>Choisis où la publier</span></div>
+        <div class="pubTete"><b><svg class="ic"><use href="#i-send"/></svg> Publier ma vidéo</b><span>Choisis où la publier</span></div>
         <div class="reseaux">
-          <button class="res" data-r="tiktok" style="--c:#111;--c2:#ff0050"><i>♪</i>TikTok</button>
-          <button class="res" data-r="youtube" style="--c:#ff0000;--c2:#b00"><i>▶</i>YouTube</button>
-          <button class="res" data-r="instagram" style="--c:#f58529;--c2:#dd2a7b"><i>◎</i>Instagram</button>
-          <button class="res" data-r="facebook" style="--c:#1877f2;--c2:#0a4fb5"><i>f</i>Facebook</button>
-          <button class="res" data-r="whatsapp" style="--c:#25d366;--c2:#128c7e"><i>✆</i>WhatsApp</button>
-          <button class="res" data-r="autre" style="--c:#7c3aed;--c2:#4c1d95"><i>⋯</i>Autres</button>
+          <button class="res" data-r="tiktok" style="--c:#111;--c2:#ff0050"><i><svg class="ic"><use href="#i-tiktok"/></svg></i>TikTok</button>
+          <button class="res" data-r="youtube" style="--c:#ff0000;--c2:#b00"><i><svg class="ic"><use href="#i-youtube"/></svg></i>YouTube</button>
+          <button class="res" data-r="instagram" style="--c:#f58529;--c2:#dd2a7b"><i><svg class="ic"><use href="#i-instagram"/></svg></i>Instagram</button>
+          <button class="res" data-r="facebook" style="--c:#1877f2;--c2:#0a4fb5"><i><svg class="ic"><use href="#i-facebook"/></svg></i>Facebook</button>
+          <button class="res" data-r="whatsapp" style="--c:#25d366;--c2:#128c7e"><i><svg class="ic"><use href="#i-whatsapp"/></svg></i>WhatsApp</button>
+          <button class="res" data-r="autre" style="--c:#7c3aed;--c2:#4c1d95"><i><svg class="ic"><use href="#i-share-2"/></svg></i>Autres</button>
         </div>
         <label class="ch">✍️ Légende (copiée automatiquement)</label>
         <textarea id="legende" class="champ" rows="3"></textarea>
-        <div class="rangee"><button id="copier" class="btn">📋 Copier la légende</button><button id="telecharger" class="btn">⬇️ Télécharger</button></div>
+        <div class="rangee"><button id="copier" class="btn"><svg class="ic"><use href="#i-copy"/></svg><span>Copier la légende</span></button><button id="telecharger" class="btn"><svg class="ic"><use href="#i-download"/></svg><span>Télécharger</span></button></div>
         <div id="pubMsg" class="msg"></div>
       </div></div>
-    <details class="carte"><summary>📝 Détails de la création</summary><div id="journal"></div></details>
+    <details class="carte"><summary><svg class="ic"><use href="#i-clapperboard"/></svg> Détails de la création</summary><div id="journal"></div></details>
+  </div>
+  <div id="o-audio" class="cache">
+    <div class="tete-audio"><div class="tag"><svg class="ic"><use href="#i-audio-lines"/></svg> Studio Audio IA</div><h1>Crée des <em>voix</em> et des <em>musiques</em></h1><p>Écris un texte et l'IA le lit avec la voix de ton choix, ou décris une chanson et l'IA la compose et la chante.</p></div>
+    <div class="carte studio">
+      <h3><svg class="ic"><use href="#i-mic"/></svg> Voix IA</h3>
+      <div class="zone2"><textarea id="auTexte" class="champ" rows="4" placeholder="Écris le texte à faire lire…"></textarea><button class="micro2" data-cible="#auTexte" type="button" title="Parler"><svg class="ic"><use href="#i-mic"/></svg></button></div>
+      <label class="ch">Choisis la voix</label><div class="puces" id="auVoix"></div>
+      <button id="auVoixBtn" class="btn deg plein"><svg class="ic"><use href="#i-volume-2"/></svg><span>Créer la voix</span></button>
+      <div id="auVoixMsg" class="msg"></div>
+      <div id="auVoixRes" class="resaudio cache"><audio controls></audio><div class="rangee"><button class="btn telAudio"><svg class="ic"><use href="#i-download"/></svg><span>Télécharger</span></button><button class="btn partAudio"><svg class="ic"><use href="#i-share-2"/></svg><span>Partager</span></button></div></div>
+    </div>
+    <div class="carte studio">
+      <h3><svg class="ic"><use href="#i-music"/></svg> Musique IA <span class="badge">Premium</span></h3>
+      <label class="ch">Style de la musique</label>
+      <div class="zone2"><textarea id="muStyle" class="champ" rows="2" placeholder="Ex. : gospel joyeux avec chorale et piano, tempo rapide"></textarea><button class="micro2" data-cible="#muStyle" type="button" title="Parler"><svg class="ic"><use href="#i-mic"/></svg></button></div>
+      <div class="puces" id="muIdees"></div>
+      <label class="interr"><input type="checkbox" id="muInstru"> Sans paroles (instrumental)</label>
+      <div id="muBlocParoles"><label class="ch">Paroles (laisse vide : l'IA les écrit pour toi)</label>
+      <div class="zone2"><textarea id="muParoles" class="champ" rows="5" placeholder="[Couplet]&#10;…&#10;[Refrain]&#10;…"></textarea><button class="micro2" data-cible="#muParoles" type="button" title="Parler"><svg class="ic"><use href="#i-mic"/></svg></button></div></div>
+      <button id="muBtn" class="btn deg plein"><svg class="ic"><use href="#i-music"/></svg><span>Créer la musique</span></button>
+      <div id="muMsg" class="msg"></div>
+      <div id="muRes" class="resaudio cache"><audio controls></audio><div class="rangee"><button class="btn telAudio"><svg class="ic"><use href="#i-download"/></svg><span>Télécharger</span></button><button class="btn partAudio"><svg class="ic"><use href="#i-share-2"/></svg><span>Partager</span></button></div><button id="muFond" class="btn plein"><svg class="ic"><use href="#i-clapperboard"/></svg><span>Utiliser en musique de fond de mes vidéos</span></button></div>
+    </div>
+    <div class="carte studio"><h3><svg class="ic"><use href="#i-audio-lines"/></svg> Mes sons</h3><div id="mesSons"></div></div>
   </div>
   <div id="o-videos" class="cache"><div id="galerie"></div></div>
   <div id="o-param" class="cache">
@@ -186,15 +251,15 @@ details summary{cursor:pointer;font-weight:700}
       <label class="ch">Format préféré</label><div class="puces" id="prFormat"></div>
       <label class="ch">Durée préférée</label><div class="puces" id="prDuree"></div>
       <label class="interr"><input type="checkbox" id="prVoix" checked> 🎙️ Voix off en français</label>
-      <button id="prOk" class="btn deg plein">💾 Enregistrer mes préférences</button><div id="prMsg" class="msg"></div></div>
+      <button id="prOk" class="btn deg plein"><svg class="ic"><use href="#i-settings"/></svg><span>Enregistrer mes préférences</span></button><div id="prMsg" class="msg"></div></div>
     <div class="carte param"><h3>👤 Mon compte</h3>
       <label class="ch">Mot de passe actuel</label><input id="mAncien" class="champ" type="password">
       <label class="ch">Nouveau mot de passe</label><input id="mNouveau" class="champ" type="password">
-      <button id="mOk" class="btn plein">🔒 Changer mon mot de passe</button><div id="mMsg" class="msg"></div>
-      <button id="deco" class="btn plein">⏻ Se déconnecter</button></div>
+      <button id="mOk" class="btn plein"><svg class="ic"><use href="#i-lock"/></svg><span>Changer mon mot de passe</span></button><div id="mMsg" class="msg"></div>
+      <button id="deco" class="btn plein"><svg class="ic"><use href="#i-log-out"/></svg><span>Se déconnecter</span></button></div>
     <div class="carte param don"><h3>💖 Soutenir Anime Studio AI</h3><p class="createur">✨ Anime Studio AI a été imaginée et créée par un jeune prodige, <b>Sawadogo Barack</b>, passionné de création et d'intelligence artificielle.</p>
       <p>L'application est 100 % gratuite. Chaque don, même petit, l'aide à continuer, à ajouter de nouvelles fonctions et à garder l'appli gratuite pour tout le monde. Merci du fond du cœur ! 🙏</p>
-      <button id="don" class="btn deg plein">💖 Faire un don</button></div>
+      <button id="don" class="btn deg plein"><svg class="ic"><use href="#i-heart"/></svg><span>Faire un don</span></button></div>
     <p class="apropos">Anime Studio AI · créée par Sawadogo Barack · version web 1.1</p>
   </div>
 </section>

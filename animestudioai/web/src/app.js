@@ -77,7 +77,7 @@ function appliquerDemande() {
 }
 function entrer(email) {
   etat.user = email;
-  $("#qui").textContent = "👤 " + email.split("@")[0].replace(/^./, (x) => x.toUpperCase());
+  $("#qui").innerHTML = ic("user") + " " + email.split("@")[0].replace(/^./, (x) => x.toUpperCase());
   montrer("appli");
   appliquerPrefs();
   majCompteur();
@@ -96,12 +96,15 @@ $("#mOk").onclick = async () => {
   m.className = "msg ok"; m.textContent = "✅ Mot de passe changé.";
 };
 
+const ic = (n) => `<svg class="ic"><use href="#i-${n}"/></svg>`;
+
 // ---------- onglets
 document.querySelectorAll("nav button").forEach((b) => {
   b.onclick = () => {
     document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("actif", x === b));
-    ["creer", "videos", "param"].forEach((o) => $("#o-" + o).classList.toggle("cache", o !== b.dataset.onglet));
+    ["creer", "audio", "videos", "param"].forEach((o) => $("#o-" + o).classList.toggle("cache", o !== b.dataset.onglet));
     if (b.dataset.onglet === "videos") afficherGalerie();
+    if (b.dataset.onglet === "audio") afficherSons();
   };
 });
 
@@ -158,8 +161,12 @@ function alerteDouce(sel, t) { const b = $(sel); const a = b.textContent; b.text
 // ---------- mémoire des vidéos (IndexedDB)
 function base() {
   return new Promise((ok, ko) => {
-    const r = indexedDB.open("animestudio", 1);
-    r.onupgradeneeded = () => r.result.createObjectStore("videos", {keyPath: "id"});
+    const r = indexedDB.open("animestudio", 2);
+    r.onupgradeneeded = () => {
+      const db = r.result;
+      if (!db.objectStoreNames.contains("videos")) db.createObjectStore("videos", {keyPath: "id"});
+      if (!db.objectStoreNames.contains("sons")) db.createObjectStore("sons", {keyPath: "id"});
+    };
     r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
   });
 }
@@ -182,16 +189,16 @@ function majReste() {
   $("#reste").innerHTML = r ? `🎬 Il te reste <b>${r}</b> vidéo${r > 1 ? "s" : ""} gratuite${r > 1 ? "s" : ""} aujourd'hui` : "⏳ Tu as utilisé tes vidéos gratuites du jour. Reviens demain 🙂";
   $("#reste").classList.toggle("fini", !r);
 }
-async function majCompteur() { majReste(); const n = (await lister()).length; $("#nbVid").textContent = `🎞️ ${n} vidéo${n > 1 ? "s" : ""}`; }
+async function majCompteur() { majReste(); const n = (await lister()).length; $("#nbVid").innerHTML = `${ic("film")} ${n} vidéo${n > 1 ? "s" : ""}`; listerMusiquesFond(); }
 async function afficherGalerie() {
   const l = await lister();
   const g = $("#galerie");
-  if (!l.length) { g.innerHTML = '<div class="vide">Tu n\'as pas encore de vidéo. Va dans ✨ Créer !</div>'; return; }
+  if (!l.length) { g.innerHTML = '<div class="vide">Tu n\'as pas encore de vidéo. Va dans Créer !</div>'; return; }
   g.innerHTML = "";
   l.forEach((v) => {
     const d = document.createElement("div"); d.className = "carte";
     const u = URL.createObjectURL(v.blob);
-    d.innerHTML = `<video src="${u}" controls playsinline></video><div class="nom">${v.nom}</div><div class="rangee"><button class="btn">📤</button><button class="btn">⬇️</button><button class="btn">🗑️</button></div>`;
+    d.innerHTML = `<video src="${u}" controls playsinline></video><div class="nom">${v.nom}</div><div class="rangee"><button class="btn" title="Partager">${ic("share-2")}</button><button class="btn" title="Télécharger">${ic("download")}</button><button class="btn" title="Supprimer">${ic("trash-2")}</button></div>`;
     const [bp, bt, bs] = d.querySelectorAll("button");
     bp.onclick = () => partager(v.blob, v.nom, true);
     bt.onclick = () => partager(v.blob, v.nom, false);
@@ -478,7 +485,7 @@ async function monterRapide(scenes, W, H, titre, mini, couverture, codecs) {
   try { await document.fonts.load("80px Anton"); } catch (e) {}
   const {dessiner, total} = fabriquerDessin(cv, scenes, W, H, titre, mini, couverture);
   const FPS = 30, SR = 48000, fin = total + 0.3;
-  const avecSon = codecs.a && scenes.some((s) => s.audio);
+  const avecSon = codecs.a && (scenes.some((s) => s.audio) || scenes.fond);
   const muxer = new Mp4Muxer.Muxer({
     target: new Mp4Muxer.ArrayBufferTarget(),
     video: {codec: codecs.v.k, width: W, height: H, frameRate: FPS},
@@ -502,6 +509,7 @@ async function monterRapide(scenes, W, H, titre, mini, couverture, codecs) {
     progres(97, "Ajout de la voix");
     const oac = new OfflineAudioContext(1, Math.ceil(fin * SR), SR);
     scenes.forEach((s) => { if (s.audio) { const src = oac.createBufferSource(); src.buffer = s.audio; src.connect(oac.destination); src.start(s.t0); } });
+    if (scenes.fond) ajouterFond(oac, oac.destination, scenes.fond, 0, fin, scenes.some((s) => s.audio));
     const mix = (await oac.startRendering()).getChannelData(0);
     const ae = new AudioEncoder({output: (c, m) => muxer.addAudioChunk(c, m), error: (e) => (erreur = e)});
     ae.configure(codecs.a.cfg);
@@ -516,6 +524,15 @@ async function monterRapide(scenes, W, H, titre, mini, couverture, codecs) {
   }
   muxer.finalize();
   return new Blob([muxer.target.buffer], {type: "video/mp4"});
+}
+
+// musique de fond : en boucle, douce sous la voix, fondu à la fin
+function ajouterFond(ctx, sortie, buf, debut, duree, avecVoix) {
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+  const g = ctx.createGain(); const v = avecVoix ? 0.16 : 0.7;
+  g.gain.setValueAtTime(0, debut); g.gain.linearRampToValueAtTime(v, debut + 0.8);
+  g.gain.setValueAtTime(v, debut + Math.max(0.9, duree - 1.2)); g.gain.linearRampToValueAtTime(0, debut + duree);
+  src.connect(g); g.connect(sortie); src.start(debut); src.stop(debut + duree);
 }
 
 // montage en direct (secours si WebCodecs absent)
@@ -535,6 +552,7 @@ async function monterDirect(scenes, W, H, titre, mini, couverture) {
   const fini = new Promise((ok) => (rec.onstop = ok));
   const depart = ac.currentTime + 0.25;
   scenes.forEach((s) => { if (s.audio) { const src = ac.createBufferSource(); src.buffer = s.audio; src.connect(dest); src.start(depart + s.t0); } });
+  if (scenes.fond) ajouterFond(ac, dest, scenes.fond, depart, total + 0.3, scenes.some((s) => s.audio));
   rec.start(500);
   const reveil = () => { if (ac.state !== "running") ac.resume().catch(() => {}); };
   document.addEventListener("visibilitychange", reveil); const garde = setInterval(reveil, 1000);
@@ -607,6 +625,8 @@ async function generer() {
       }
     }
     progres(70, "Montage de la vidéo"); journal("Montage de la vidéo… (garde l'écran allumé)");
+    scenes.fond = await musiqueFond();
+    if (scenes.fond) journal("Musique de fond ajoutée 🎵");
     const blob = await monter(scenes, W, H, titre, Math.max(4, duree / n), couverture);
     const nom = ((titre || idee).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 40).replace(/^_|_$/g, "") || "video");
     const legende = scenes.legende || ((titre ? titre + " ✨ " : "") + "#animation #histoire #ia #animestudioai");
@@ -628,26 +648,129 @@ async function generer() {
 }
 $("#generer").onclick = generer;
 
-// ---------- dicter à la voix
-(function () {
+// ---------- dicter à la voix (tous les boutons micro)
+function dicter(b, cible) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const b = $("#micro");
-  if (!SR) { b.onclick = () => ($("#idee").placeholder = "🎤 La dictée marche avec Chrome sur Android."); return; }
   let rec = null, base = "";
+  const remettre = () => { rec = null; b.classList.remove("ecoute"); b.innerHTML = ic("mic"); };
   b.onclick = () => {
+    const zone = $(cible);
+    if (!SR) { zone.placeholder = "La dictée marche avec Chrome sur Android."; return; }
     if (rec) { rec.stop(); return; }
     rec = new SR(); rec.lang = "fr-FR"; rec.interimResults = true; rec.continuous = true;
-    base = $("#idee").value.trim(); b.classList.add("ecoute"); b.textContent = "⏹";
+    base = zone.value.trim(); b.classList.add("ecoute"); b.innerHTML = ic("square");
     rec.onresult = (e) => {
-      let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+      let t = ""; for (let k = 0; k < e.results.length; k++) t += e.results[k][0].transcript;
       t = t.trim(); if (t) t = t[0].toUpperCase() + t.slice(1);
-      $("#idee").value = (base ? base + " " : "") + t;
+      zone.value = (base ? base + (cible === "#muParoles" ? "\n" : " ") : "") + t;
     };
-    rec.onerror = (e) => { if (e.error === "not-allowed") ($("#idee").placeholder = "Autorise le micro pour parler 🎤"); };
-    rec.onend = () => { rec = null; b.classList.remove("ecoute"); b.textContent = "🎤"; };
-    try { rec.start(); } catch (e) { rec = null; b.classList.remove("ecoute"); b.textContent = "🎤"; }
+    rec.onerror = (e) => { if (e.error === "not-allowed") zone.placeholder = "Autorise le micro pour parler."; };
+    rec.onend = remettre;
+    try { rec.start(); } catch (e) { remettre(); }
   };
-})();
+}
+dicter($("#micro"), "#idee");
+document.querySelectorAll(".micro2").forEach((b) => dicter(b, b.dataset.cible));
+
+// ---------- studio audio
+const VOIX_AU = [
+  {cle: "gratuite", nom: "Voix gratuite"}, {cle: "melo", nom: "Voix gratuite 2"},
+  {cle: "rachel", nom: "⭐ Rachel (femme)"}, {cle: "adam", nom: "⭐ Adam (homme grave)"},
+  {cle: "charlotte", nom: "⭐ Charlotte (douce)"}, {cle: "daniel", nom: "⭐ Daniel (conteur)"}, {cle: "lily", nom: "⭐ Lily (jeune)"}
+];
+const IDEES_MU = ["Gospel joyeux avec chorale et piano", "Rap motivant, beat puissant", "Afrobeat dansant et ensoleillé", "Berceuse douce au piano", "Musique épique de film, orchestre", "Lo-fi calme pour étudier"];
+let voixAu = "gratuite";
+puces("#auVoix", VOIX_AU, voixAu, (v) => (voixAu = v));
+$("#muIdees").innerHTML = IDEES_MU.map((t) => `<button type="button" class="puce">${t}</button>`).join("");
+$("#muIdees").querySelectorAll("button").forEach((b) => (b.onclick = () => { $("#muStyle").value = b.textContent; }));
+$("#muInstru").onchange = () => $("#muBlocParoles").classList.toggle("cache", $("#muInstru").checked);
+async function sauverSon(s) { const db = await base(); return new Promise((ok) => { const t = db.transaction("sons", "readwrite"); t.objectStore("sons").put(s); t.oncomplete = ok; }); }
+async function listerSons() { const db = await base(); return new Promise((ok) => { const r = db.transaction("sons").objectStore("sons").getAll(); r.onsuccess = () => ok(r.result.filter((v) => v.user === etat.user).sort((x, y) => y.id - x.id)); }); }
+async function supprimerSon(id) { const db = await base(); return new Promise((ok) => { const t = db.transaction("sons", "readwrite"); t.objectStore("sons").delete(id); t.oncomplete = ok; }); }
+function telechargerSon(blob, nom) { const l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = nom + ".mp3"; document.body.appendChild(l); l.click(); l.remove(); }
+async function partagerSon(blob, nom) {
+  const f = new File([blob], nom + ".mp3", {type: "audio/mpeg"});
+  if (navigator.canShare && navigator.canShare({files: [f]})) { try { await navigator.share({files: [f]}); return; } catch (e) { if (e.name === "AbortError") return; } }
+  telechargerSon(blob, nom);
+}
+function nomFichier(t) { return (t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 30).replace(/^_|_$/g, "") || "son"); }
+function montrerResultat(zone, blob, nom) {
+  const z = $(zone); z.classList.remove("cache");
+  z.querySelector("audio").src = URL.createObjectURL(blob);
+  z.querySelector(".telAudio").onclick = () => telechargerSon(blob, nom);
+  z.querySelector(".partAudio").onclick = () => partagerSon(blob, nom);
+}
+function erreurAudio(e) {
+  if (e instanceof Quota && e.message === "limite") return "Tu as atteint la limite du jour pour cette fonction. Reviens demain 🙂";
+  if (e instanceof Quota) return "Les créations gratuites du jour sont épuisées. Reviens demain 🙂";
+  if (e.message === "payant") return "Cette fonction Premium n'est pas encore activée sur le serveur.";
+  return "Ça n'a pas marché : " + e.message;
+}
+async function appelAudio(chemin, donnees) {
+  const r = await fetch(chemin, {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(donnees)});
+  if (r.status === 429) { let m = "quota"; try { m = (await r.json()).erreur || m; } catch (e) {} throw new Quota(m); }
+  if (!r.ok) { let m = String(r.status); try { m = (await r.json()).erreur || m; } catch (e) {} throw new Error(m); }
+  return r.blob();
+}
+$("#auVoixBtn").onclick = async () => {
+  const t = $("#auTexte").value.trim(), msg = $("#auVoixMsg"), b = $("#auVoixBtn");
+  if (t.length < 2) { $("#auTexte").focus(); return; }
+  b.disabled = true; msg.className = "msg"; msg.textContent = "Création de la voix…";
+  try {
+    const blob = await appelAudio("/api/audio/voix", {texte: t, voix: voixAu});
+    const nom = "voix_" + nomFichier(t);
+    montrerResultat("#auVoixRes", blob, nom);
+    await sauverSon({id: Date.now(), user: etat.user, type: "voix", nom, titre: t.slice(0, 60), blob});
+    msg.className = "msg ok"; msg.textContent = "Voix prête !"; afficherSons();
+  } catch (e) { msg.className = "msg erreur"; msg.textContent = erreurAudio(e); }
+  b.disabled = false;
+};
+$("#muBtn").onclick = async () => {
+  const style = $("#muStyle").value.trim(), msg = $("#muMsg"), b = $("#muBtn");
+  if (style.length < 3) { $("#muStyle").focus(); return; }
+  b.disabled = true; msg.className = "msg"; msg.textContent = "Composition en cours… (1 à 2 minutes, garde l'appli ouverte)";
+  try {
+    const blob = await appelAudio("/api/audio/musique", {style, paroles: $("#muParoles").value.trim(), instrumental: $("#muInstru").checked});
+    const nom = "musique_" + nomFichier(style);
+    montrerResultat("#muRes", blob, nom);
+    const son = {id: Date.now(), user: etat.user, type: "musique", nom, titre: style.slice(0, 60), blob};
+    await sauverSon(son); etat.dernierSon = son;
+    msg.className = "msg ok"; msg.textContent = "Musique prête !"; afficherSons(); listerMusiquesFond();
+  } catch (e) { msg.className = "msg erreur"; msg.textContent = erreurAudio(e); }
+  b.disabled = false;
+};
+$("#muFond").onclick = () => { if (etat.dernierSon) { choisirFond(etat.dernierSon.id); $("#muMsg").className = "msg ok"; $("#muMsg").textContent = "Cette musique sera mise en fond de tes prochaines vidéos."; } };
+async function afficherSons() {
+  const l = await listerSons(), z = $("#mesSons");
+  if (!l.length) { z.innerHTML = '<div class="vide">Tes voix et musiques apparaîtront ici.</div>'; return; }
+  z.innerHTML = "";
+  l.forEach((s) => {
+    const d = document.createElement("div"); d.className = "son";
+    d.innerHTML = `<b>${s.type === "musique" ? ic("music") : ic("mic")} ${s.titre.replace(/</g, "&lt;")}</b><audio controls src="${URL.createObjectURL(s.blob)}"></audio>
+      <div class="rangee"><button class="btn" title="Télécharger">${ic("download")}</button><button class="btn" title="Partager">${ic("share-2")}</button>${s.type === "musique" ? `<button class="btn" title="Musique de fond">${ic("clapperboard")}</button>` : ""}<button class="btn" title="Supprimer">${ic("trash-2")}</button></div>`;
+    const bs = d.querySelectorAll("button");
+    bs[0].onclick = () => telechargerSon(s.blob, s.nom);
+    bs[1].onclick = () => partagerSon(s.blob, s.nom);
+    if (s.type === "musique") bs[2].onclick = () => { choisirFond(s.id); bs[2].classList.add("deg"); };
+    bs[bs.length - 1].onclick = async () => { if (confirm("Supprimer ce son ?")) { await supprimerSon(s.id); afficherSons(); listerMusiquesFond(); } };
+    z.appendChild(d);
+  });
+}
+// musique de fond des vidéos
+function choisirFond(id) { localStorage.setItem("as_fond_" + etat.user, String(id || "")); listerMusiquesFond(); }
+async function listerMusiquesFond() {
+  if (!etat.user) return;
+  const l = (await listerSons()).filter((s) => s.type === "musique");
+  const choix = localStorage.getItem("as_fond_" + etat.user) || "";
+  $("#fondMusique").innerHTML = '<option value="">Aucune</option>' + l.map((s) => `<option value="${s.id}" ${String(s.id) === choix ? "selected" : ""}>${s.titre.replace(/</g, "&lt;")}</option>`).join("");
+}
+$("#fondMusique").onchange = () => choisirFond($("#fondMusique").value);
+async function musiqueFond() {
+  const id = $("#fondMusique").value; if (!id) return null;
+  const s = (await listerSons()).find((x) => String(x.id) === id); if (!s) return null;
+  const tmp = new (window.AudioContext || window.webkitAudioContext)();
+  try { return await tmp.decodeAudioData(await s.blob.arrayBuffer()); } catch (e) { return null; } finally { tmp.close(); }
+}
 
 // ---------- démarrage
 setTimeout(() => {
