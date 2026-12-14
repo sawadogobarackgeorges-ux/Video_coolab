@@ -1157,8 +1157,18 @@ async function lancerQuiz(theme) {
   $('#qj5050').disabled = false; $('#qjPlus').disabled = false;
   window.scrollTo(0, 0); questionQuiz();
 }
+// Temps pour répondre selon la longueur à lire :
+// 12 s + environ 0,5 s par mot (question + réponses).
+function tempsQuestion(q) {
+  const mots = t => (t || '').split(/\s+/)
+    .filter(Boolean).length;
+  const n = mots(q.q) + q.r.reduce((a, r) => a + mots(r), 0);
+  let t = 12 + n * 0.5;
+  if ((q.n || 1) === 1) t *= 1.2; // enfants
+  return Math.max(20, Math.min(75, Math.round(t / 5) * 5));
+}
 function questionQuiz() {
-  const q = Z.qs[Z.i]; Z.repondu = false; Z.reste = q.n === 3 ? 25 : 20; Z.duree = Z.reste;
+  const q = Z.qs[Z.i]; Z.repondu = false; Z.reste = tempsQuestion(q); Z.duree = Z.reste;
   $('#qjExplic').classList.add('cache');
   $('#qjNum').textContent = `Question ${Z.i + 1} / ${Z.qs.length} · ${Z.mode === 'niveau' ? `Niveau ${Z.lvl} · ${livre(livreDuNiveau(Z.lvl)).name}` : (THEMES.find(t => t.id === q.th) || THEMES[0]).nom}`;
   const scene = $('#qjScene');
@@ -1263,7 +1273,7 @@ function afficherChemin() {
   setTimeout(() => { const a = ch.querySelector('.actuel'); if (a && $('#v-quiz').classList.contains('active') && !$('#quizAccueil').classList.contains('cache')) a.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 400);
 }
 const nomLivre = s => (s || '').replace(/\s*\d+[:.]\d+.*$/, '').trim().toLowerCase();
-async function questionsVerset(b, nb) {
+async function questionsVerset(b, nb, d = 1) {
   // Questions toujours justes, tirées du texte de la Bible : « complète le verset » et « de quel livre ? »
   const chap = await chargerLivre(b), L = livre(b), res = [];
   const mots = t => t.replace(/[«»“”"(),;:!?.]/g, ' ').split(/\s+/).filter(m => m.length >= 5 && !/^[A-ZÀ-Ý]/.test(m) && !/['’]/.test(m));
@@ -1271,8 +1281,18 @@ async function questionsVerset(b, nb) {
     const c = Math.floor(Math.random() * chap.length), v = Math.floor(Math.random() * chap[c].length), txt = chap[c][v];
     if (!txt || txt.length < 40 || txt.length > 230) continue;
     const ref = `${L.name} ${c + 1}:${v + 1}`;
+    // Niveaux plus durs : « dans quel chapitre ? »
+    if (d >= 2 && chap.length >= 4 && res.length % 4 === 1) {
+      const prox = melanger([-3, -2, -1, 1, 2, 3].map(k => c + 1 + k).filter(k => k >= 1 && k <= chap.length)).slice(0, 3);
+      if (prox.length === 3) {
+        res.push({ q: `Dans quel chapitre de ${L.name} trouve-t-on ce verset ? « ${txt} »`, r: [`Chapitre ${c + 1}`, ...prox.map(k => `Chapitre ${k}`)], ref, x: `C'est ${ref}.`, s: '📖🔎🧠' });
+        continue;
+      }
+    }
     if (res.length % 3 === 2) {
-      const autres = melanger(LIVRES.filter(x => x.n !== b)).slice(0, 3).map(x => x.name);
+      // plus dur : des livres voisins (même partie de la Bible)
+      const voisins = LIVRES.filter(x => x.n !== b && (d === 1 || Math.abs(x.n - b) <= 8));
+      const autres = melanger(voisins).slice(0, 3).map(x => x.name);
       res.push({ q: `De quel livre vient ce verset ? « ${txt} »`, r: [L.name, ...autres], ref, x: `Ce verset se trouve dans le livre ${L.name}.`, s: '📖🔍❓' });
       continue;
     }
@@ -1290,16 +1310,22 @@ async function questionsIA(n) {
   if (etat.quiz.ia[n]) return etat.quiz.ia[n];
   if (!SERVEUR || !navigator.onLine) return [];
   const L = livre(livreDuNiveau(n)), d = difficulte(n);
-  const consigne = `Crée 4 questions de quiz à choix multiples sur le livre biblique « ${L.name} » (Louis Segond), niveau ${['', 'facile, pour des enfants de 8 à 12 ans', 'moyen', 'difficile'][d]}. ` +
-    `Questions variées (personnages, histoires, lieux, enseignements), vérifiables dans la Bible, sans piège. ` +
+  const nbChap = L.chapters || 0;
+  const zone = nbChap > 6 ? (() => {
+    const a = 1 + Math.floor(Math.random() * Math.max(1, nbChap - 5));
+    return ` Concentre-toi surtout sur les chapitres ${a} à ${Math.min(nbChap, a + 5)}.`;
+  })() : '';
+  const consigne = `Crée 6 questions de quiz à choix multiples sur le livre biblique « ${L.name} » (Louis Segond), niveau ${['', 'facile, pour des enfants de 8 à 12 ans', 'moyen', 'difficile, pour ceux qui connaissent bien la Bible'][d]}.${zone} ` +
+    `Va en profondeur, pas seulement les histoires connues : détails précis des chapitres, qui a dit quoi et à qui, pourquoi un événement arrive, ordre des événements, lieux, nombres, sens d'un enseignement et ce qu'il nous apprend aujourd'hui. ` +
+    `Chaque question doit être vérifiable dans la Bible, sans piège, avec des mauvaises réponses crédibles. L'explication cite le passage et explique en 1 ou 2 phrases. ` +
     `Réponds UNIQUEMENT avec un tableau JSON, sans texte autour, au format : ` +
-    `[{"q":"question","r":["bonne réponse","faux 1","faux 2","faux 3"],"ref":"Livre chapitre:verset","x":"explication courte","s":"3 emojis"}]`;
+    `[{"q":"question","r":["bonne réponse","faux 1","faux 2","faux 3"],"ref":"Livre chapitre:verset","x":"explication","s":"3 emojis"}]`;
   const r = await Promise.race([serveur('ia', { email: etat.email, prenom: '', messages: [{ role: 'moi', text: consigne }] }), new Promise(ok => setTimeout(() => ok({ ok: false }), 15000))]);
   if (!r.ok) return [];
   try {
     const t = r.texte, a = JSON.parse(t.slice(t.indexOf('['), t.lastIndexOf(']') + 1));
     const ok = a.filter(q => q && typeof q.q === 'string' && Array.isArray(q.r) && q.r.length === 4 && q.r.every(x => typeof x === 'string' && x.trim()) && new Set(q.r).size === 4)
-      .slice(0, 4).map(q => ({ q: q.q, r: q.r, ref: String(q.ref || L.name), x: String(q.x || ''), s: String(q.s || '📖✨🕊️').slice(0, 12) }));
+      .slice(0, 6).map(q => ({ q: q.q, r: q.r, ref: String(q.ref || L.name), x: String(q.x || ''), s: String(q.s || '📖✨🕊️').slice(0, 12) }));
     if (ok.length) { etat.quiz.ia[n] = ok; const cles = Object.keys(etat.quiz.ia); if (cles.length > 40) delete etat.quiz.ia[cles[0]]; sauver(); }
     return ok;
   } catch (e) { return []; }
@@ -1315,9 +1341,9 @@ async function lancerNiveau(n) {
   await chargerQuiz();
   const b = livreDuNiveau(n), d = difficulte(n);
   const banque = melanger(QUIZ.filter(q => LIVRES.find(l => l.name.toLowerCase() === nomLivre(q.ref))?.n === b && Math.abs(q.n - d) <= 1)).slice(0, 2);
-  const [ia, verset] = await Promise.all([questionsIA(n), questionsVerset(b, 6)]);
-  let qs = [...banque, ...melanger([...ia])].slice(0, 4);
-  qs = [...qs, ...verset].slice(0, 6);
+  const [ia, verset] = await Promise.all([questionsIA(n), questionsVerset(b, 10, d)]);
+  let qs = [...banque, ...melanger([...ia])].slice(0, 7);
+  qs = [...qs, ...verset].slice(0, 10);
   Z.qs = melanger(qs).map(q => ({ n: d, ...q }));
   Object.assign(Z, { i: 0, score: 0, combo: 0, bonnes: 0, fini: false, joker5050: true, jokerPlus: true });
   $('#qjBarres').replaceChildren(...Z.qs.map(() => el('i')));
