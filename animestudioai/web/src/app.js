@@ -612,6 +612,27 @@ async function generer() {
 }
 $("#generer").onclick = generer;
 
+// ---------- dicter à la voix
+(function () {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const b = $("#micro");
+  if (!SR) { b.onclick = () => ($("#idee").placeholder = "🎤 La dictée marche avec Chrome sur Android."); return; }
+  let rec = null, base = "";
+  b.onclick = () => {
+    if (rec) { rec.stop(); return; }
+    rec = new SR(); rec.lang = "fr-FR"; rec.interimResults = true; rec.continuous = true;
+    base = $("#idee").value.trim(); b.classList.add("ecoute"); b.textContent = "⏹";
+    rec.onresult = (e) => {
+      let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+      t = t.trim(); if (t) t = t[0].toUpperCase() + t.slice(1);
+      $("#idee").value = (base ? base + " " : "") + t;
+    };
+    rec.onerror = (e) => { if (e.error === "not-allowed") ($("#idee").placeholder = "Autorise le micro pour parler 🎤"); };
+    rec.onend = () => { rec = null; b.classList.remove("ecoute"); b.textContent = "🎤"; };
+    try { rec.start(); } catch (e) { rec = null; b.classList.remove("ecoute"); b.textContent = "🎤"; }
+  };
+})();
+
 // ---------- démarrage
 setTimeout(() => {
   const u = localStorage.getItem("as_user");

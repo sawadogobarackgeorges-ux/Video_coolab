@@ -77,9 +77,12 @@ nav button.actif{color:#fff;background:var(--verre);border-color:var(--bord);box
 .style span{position:relative}
 .style.choisi{box-shadow:0 0 0 3px #fff,0 10px 30px rgba(0,0,0,.5);transform:translateY(-3px)}
 #barre{display:flex;gap:10px;padding:10px;border-radius:24px;border:1px solid transparent;background-image:linear-gradient(rgba(14,15,40,.95),rgba(14,15,40,.95)),linear-gradient(90deg,var(--a1),var(--a2),var(--a3));background-origin:border-box;background-clip:padding-box,border-box;box-shadow:0 20px 60px rgba(139,92,246,.25)}
-#barre textarea{flex:1;background:transparent;border:none;color:#fff;font-size:18px;resize:vertical;min-height:80px;outline:none;padding:8px}
+#barre .zone{flex:1;position:relative;display:flex}#barre textarea{flex:1;padding-right:64px!important;background:transparent;border:none;color:#fff;font-size:18px;resize:vertical;min-height:80px;outline:none;padding:8px}
 #generer{min-width:140px;border-radius:16px;font-size:18px;background:linear-gradient(90deg,#7c5cff,#ff5f8f,#7c5cff);background-size:200% 100%;animation:deg 4s linear infinite}
 @keyframes deg{to{background-position:200% 0}}
+#micro{position:absolute;right:6px;bottom:6px;width:50px;height:50px;border-radius:50%;border:none;font-size:22px;cursor:pointer;background:rgba(255,255,255,.1);box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+#micro.ecoute{background:linear-gradient(135deg,#ff5f8f,#7c5cff);animation:pouls 1.2s ease-in-out infinite}
+@keyframes pouls{0%,100%{box-shadow:0 0 0 0 rgba(255,95,143,.6)}50%{box-shadow:0 0 0 14px rgba(255,95,143,0)}}
 @media(max-width:600px){#barre{flex-direction:column}#generer{min-height:56px}}
 .idees{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .idees button{background:var(--verre);color:#fff;border:1px solid var(--bord);border-radius:999px;padding:9px 15px;font-weight:600;cursor:pointer}
@@ -145,7 +148,7 @@ details summary{cursor:pointer;font-weight:700}
     <div class="etape">① Choisis ton style</div>
     <div id="styles"></div>
     <div class="etape">② Décris ta vidéo</div>
-    <div id="barre"><textarea id="idee" placeholder="Décris la vidéo que tu veux…"></textarea><button id="generer" class="btn">✨ Générer</button></div>
+    <div id="barre"><div class="zone"><textarea id="idee" placeholder="Décris la vidéo que tu veux… ou appuie sur 🎤 pour parler"></textarea><button id="micro" type="button" title="Parler">🎤</button></div><button id="generer" class="btn">✨ Générer</button></div>
     <div class="idees" id="idees"></div>
     <details class="carte"><summary>⚙️ Réglages (facultatif)</summary>
       <label class="ch">Format</label><div class="puces" id="pFormat"></div>
@@ -811,6 +814,27 @@ async function generer() {
   }
 }
 $("#generer").onclick = generer;
+
+// ---------- dicter à la voix
+(function () {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const b = $("#micro");
+  if (!SR) { b.onclick = () => ($("#idee").placeholder = "🎤 La dictée marche avec Chrome sur Android."); return; }
+  let rec = null, base = "";
+  b.onclick = () => {
+    if (rec) { rec.stop(); return; }
+    rec = new SR(); rec.lang = "fr-FR"; rec.interimResults = true; rec.continuous = true;
+    base = $("#idee").value.trim(); b.classList.add("ecoute"); b.textContent = "⏹";
+    rec.onresult = (e) => {
+      let t = ""; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+      t = t.trim(); if (t) t = t[0].toUpperCase() + t.slice(1);
+      $("#idee").value = (base ? base + " " : "") + t;
+    };
+    rec.onerror = (e) => { if (e.error === "not-allowed") ($("#idee").placeholder = "Autorise le micro pour parler 🎤"); };
+    rec.onend = () => { rec = null; b.classList.remove("ecoute"); b.textContent = "🎤"; };
+    try { rec.start(); } catch (e) { rec = null; b.classList.remove("ecoute"); b.textContent = "🎤"; }
+  };
+})();
 
 // ---------- démarrage
 setTimeout(() => {
