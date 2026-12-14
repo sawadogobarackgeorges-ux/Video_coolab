@@ -111,6 +111,7 @@ details summary{cursor:pointer;font-weight:700}
 .res:active{transform:scale(.94)}.res i{font-style:normal;font-size:24px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center}
 #legende{resize:vertical}
 .createur{background:linear-gradient(90deg,rgba(236,72,153,.18),rgba(124,58,237,.18));border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;line-height:1.5}.createur b{color:#FFE14D}
+#reste{margin:10px 2px 0;font-size:15px;opacity:.9}#reste b{color:#FFE14D;font-size:17px}#reste.fini{color:#ffb4c8;font-weight:700}
 .rangee{display:flex;gap:10px;margin-top:10px}.rangee .btn{flex:1}
 #journal{white-space:pre-wrap;color:var(--gris);font-size:13px;margin-top:8px}
 #galerie{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
@@ -150,6 +151,7 @@ details summary{cursor:pointer;font-weight:700}
     <div class="etape">② Décris ta vidéo</div>
     <div id="barre"><div class="zone"><textarea id="idee" placeholder="Décris la vidéo que tu veux… ou appuie sur 🎤 pour parler"></textarea><button id="micro" type="button" title="Parler">🎤</button></div><button id="generer" class="btn">✨ Générer</button></div>
     <div class="idees" id="idees"></div>
+    <div id="reste"></div>
     <details class="carte"><summary>⚙️ Réglages (facultatif)</summary>
       <label class="ch">Format</label><div class="puces" id="pFormat"></div>
       <label class="ch">Durée (secondes)</label><div class="puces" id="pDuree"></div>

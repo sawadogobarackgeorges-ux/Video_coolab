@@ -228,6 +228,27 @@ async function voix(env, d) {
   }
 }
 
+// limite par adresse et par jour (essais compris)
+var LIMITE_JOUR = 12;
+
+async function compter(req) {
+  var ip = req.headers.get("cf-connecting-ip") ||
+    "inconnu";
+  var jour = new Date().toISOString().slice(0, 10);
+  var cle = new Request("https://limite.as/" +
+    jour + "/" + encodeURIComponent(ip));
+  var cache = caches.default;
+  var vu = await cache.match(cle);
+  var n = vu ? parseInt(await vu.text(), 10) : 0;
+  if (n >= LIMITE_JOUR) {
+    return json({ erreur: "limite" }, 429);
+  }
+  await cache.put(cle, new Response(String(n + 1), {
+    headers: { "cache-control": "max-age=86400" }
+  }));
+  return null;
+}
+
 export default {
   async fetch(req, env) {
     var url = new URL(req.url);
@@ -256,6 +277,10 @@ export default {
     }
     var d = await req.json();
     if (ch === "/api/scenario") {
+      var lim = await compter(req);
+      if (lim) {
+        return lim;
+      }
       return scenario(env, d);
     }
     if (ch === "/api/image") {

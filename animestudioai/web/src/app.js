@@ -169,7 +169,20 @@ async function lister() {
   return new Promise((ok) => { const r = db.transaction("videos").objectStore("videos").getAll(); r.onsuccess = () => ok(r.result.filter((v) => v.user === etat.user).sort((a, b) => b.id - a.id)); });
 }
 async function supprimer(id) { const db = await base(); return new Promise((ok) => { const t = db.transaction("videos", "readwrite"); t.objectStore("videos").delete(id); t.oncomplete = ok; }); }
-async function majCompteur() { const n = (await lister()).length; $("#nbVid").textContent = `🎞️ ${n} vidéo${n > 1 ? "s" : ""}`; }
+// limite par personne et par jour (le serveur vérifie aussi)
+const LIMITE_JOUR = 5;
+function jourCle() { return new Date().toISOString().slice(0, 10); }
+function videosDuJour() { const q = JSON.parse(localStorage.getItem("as_quota") || "{}"); return q.jour === jourCle() ? (q[etat.user] || 0) : 0; }
+function compterVideo() {
+  let q = JSON.parse(localStorage.getItem("as_quota") || "{}"); if (q.jour !== jourCle()) q = {jour: jourCle()};
+  q[etat.user] = (q[etat.user] || 0) + 1; localStorage.setItem("as_quota", JSON.stringify(q)); majReste();
+}
+function majReste() {
+  const r = Math.max(0, LIMITE_JOUR - videosDuJour());
+  $("#reste").innerHTML = r ? `🎬 Il te reste <b>${r}</b> vidéo${r > 1 ? "s" : ""} gratuite${r > 1 ? "s" : ""} aujourd'hui` : "⏳ Tu as utilisé tes vidéos gratuites du jour. Reviens demain 🙂";
+  $("#reste").classList.toggle("fini", !r);
+}
+async function majCompteur() { majReste(); const n = (await lister()).length; $("#nbVid").textContent = `🎞️ ${n} vidéo${n > 1 ? "s" : ""}`; }
 async function afficherGalerie() {
   const l = await lister();
   const g = $("#galerie");
@@ -242,7 +255,7 @@ $("#telecharger").onclick = async () => { if (etat.dernier) { $("#pubMsg").class
 class Quota extends Error {}
 async function appel(chemin, donnees, type) {
   const r = await fetch(chemin, {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(donnees)});
-  if (r.status === 429) throw new Quota("quota");
+  if (r.status === 429) { let m = "quota"; try { m = (await r.json()).erreur || m; } catch (e) {} throw new Quota(m); }
   if (!r.ok) { let m = r.status; try { m = (await r.json()).erreur; } catch (e) {} throw new Error(m); }
   return type === "json" ? r.json() : r.blob();
 }
@@ -555,6 +568,7 @@ async function generer() {
   if (etat.occupe) return;
   const idee = $("#idee").value.trim();
   if (idee.length < 5) { $("#idee").focus(); $("#idee").placeholder = "Écris d'abord ton idée de vidéo ✍️"; return; }
+  if (videosDuJour() >= LIMITE_JOUR) { majReste(); $("#reste").scrollIntoView({behavior: "smooth", block: "center"}); return; }
   etat.occupe = true; $("#generer").disabled = true;
   $("#journal").textContent = ""; $("#resultat").classList.add("cache"); $("#pubMsg").textContent = "";
   debut = performance.now(); pctAff = 0;
@@ -567,6 +581,7 @@ async function generer() {
     const style = STYLES.find((s) => s.cle === etat.style);
     progres(3, "Écriture du scénario par l'IA"); journal("Écriture du scénario par l'IA…");
     const scenes = await ecrireScenario(idee, n, duree);
+    compterVideo();
     scenes.forEach((s, i) => journal(`Scène ${i + 1} : ${s.texte}`));
     progres(15, "Scénario écrit");
     const graine = Math.floor(Math.random() * 1e6);
@@ -602,7 +617,8 @@ async function generer() {
     progres(100, "Vidéo prête !"); journal("✅ Vidéo prête !");
     majCompteur();
   } catch (e) {
-    if (e instanceof Quota) { progres(pctAff, "Les vidéos gratuites du jour sont épuisées : reviens demain 🙂"); journal("Limite gratuite du jour atteinte."); }
+    if (e instanceof Quota && e.message === "limite") { progres(pctAff, "Tu as utilisé tes vidéos gratuites du jour : reviens demain 🙂"); journal("Limite du jour atteinte pour toi."); let q = JSON.parse(localStorage.getItem("as_quota") || "{}"); if (q.jour !== jourCle()) q = {jour: jourCle()}; q[etat.user] = LIMITE_JOUR; localStorage.setItem("as_quota", JSON.stringify(q)); majReste(); }
+    else if (e instanceof Quota) { progres(pctAff, "Les vidéos gratuites du jour sont épuisées : reviens demain 🙂"); journal("Limite gratuite du jour atteinte."); }
     else { progres(pctAff, "La vidéo n'a pas pu être faite 😕 (voir les détails)"); journal("❌ Erreur : " + e.message); }
     $("#rond").classList.remove("tourne");
   } finally {
