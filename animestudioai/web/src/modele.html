@@ -112,6 +112,10 @@ details summary{cursor:pointer;font-weight:700}
 #legende{resize:vertical}
 .createur{background:linear-gradient(90deg,rgba(236,72,153,.18),rgba(124,58,237,.18));border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;line-height:1.5}.createur b{color:#FFE14D}
 #reste{margin:10px 2px 0;font-size:15px;opacity:.9}#reste b{color:#FFE14D;font-size:17px}#reste.fini{color:#ffb4c8;font-weight:700}
+.avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--a1),var(--a3)) center/cover;display:inline-grid;place-items:center;font-weight:800;font-size:13px;color:#fff;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+.avatar.grand{width:92px;height:92px;font-size:38px;box-shadow:0 0 0 3px rgba(255,255,255,.3),0 10px 30px rgba(0,0,0,.4)}
+.profil{display:flex;gap:16px;align-items:center;margin-bottom:14px}.profil b{font-size:18px}.profil .rangee .btn{padding:10px 14px;flex:none;white-space:nowrap}
+#qui{display:inline-flex;align-items:center;gap:7px;padding:4px 12px 4px 4px}
 .rangee{display:flex;gap:10px;margin-top:10px}.rangee .btn{flex:1}
 #journal{white-space:pre-wrap;color:var(--gris);font-size:13px;margin-top:8px}
 #galerie{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
@@ -246,17 +250,19 @@ __ICONES__
   </div>
   <div id="o-videos" class="cache"><div id="galerie"></div></div>
   <div id="o-param" class="cache">
+    <div class="carte param"><h3><svg class="ic"><use href="#i-user"/></svg> Mon compte</h3>
+      <div class="profil"><div id="avatarGrand" class="avatar grand"></div><div><b id="profilNom"></b><div class="rangee"><label class="btn" for="photoFichier"><svg class="ic"><use href="#i-camera"/></svg><span>Changer ma photo</span></label><button id="photoSuppr" class="btn" title="Enlever la photo"><svg class="ic"><use href="#i-trash-2"/></svg></button></div></div></div>
+      <input id="photoFichier" type="file" accept="image/*" hidden>
+      <label class="ch">Mot de passe actuel</label><input id="mAncien" class="champ" type="password">
+      <label class="ch">Nouveau mot de passe</label><input id="mNouveau" class="champ" type="password">
+      <button id="mOk" class="btn plein"><svg class="ic"><use href="#i-lock"/></svg><span>Changer mon mot de passe</span></button><div id="mMsg" class="msg"></div>
+      <button id="deco" class="btn plein"><svg class="ic"><use href="#i-log-out"/></svg><span>Se déconnecter</span></button></div>
     <div class="carte param"><h3>🎨 Mes préférences</h3><p>Ces choix seront mis par défaut à chaque nouvelle vidéo.</p>
       <label class="ch">Style préféré</label><select id="prStyle" class="champ"></select>
       <label class="ch">Format préféré</label><div class="puces" id="prFormat"></div>
       <label class="ch">Durée préférée</label><div class="puces" id="prDuree"></div>
       <label class="interr"><input type="checkbox" id="prVoix" checked> 🎙️ Voix off en français</label>
       <button id="prOk" class="btn deg plein"><svg class="ic"><use href="#i-settings"/></svg><span>Enregistrer mes préférences</span></button><div id="prMsg" class="msg"></div></div>
-    <div class="carte param"><h3>👤 Mon compte</h3>
-      <label class="ch">Mot de passe actuel</label><input id="mAncien" class="champ" type="password">
-      <label class="ch">Nouveau mot de passe</label><input id="mNouveau" class="champ" type="password">
-      <button id="mOk" class="btn plein"><svg class="ic"><use href="#i-lock"/></svg><span>Changer mon mot de passe</span></button><div id="mMsg" class="msg"></div>
-      <button id="deco" class="btn plein"><svg class="ic"><use href="#i-log-out"/></svg><span>Se déconnecter</span></button></div>
     <div class="carte param don"><h3>💖 Soutenir Anime Studio AI</h3><p class="createur">✨ Anime Studio AI a été imaginée et créée par un jeune prodige, <b>Sawadogo Barack</b>, passionné de création et d'intelligence artificielle.</p>
       <p>L'application est 100 % gratuite. Chaque don, même petit, l'aide à continuer, à ajouter de nouvelles fonctions et à garder l'appli gratuite pour tout le monde. Merci du fond du cœur ! 🙏</p>
       <button id="don" class="btn deg plein"><svg class="ic"><use href="#i-heart"/></svg><span>Faire un don</span></button></div>

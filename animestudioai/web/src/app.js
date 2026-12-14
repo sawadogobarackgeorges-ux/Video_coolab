@@ -77,7 +77,7 @@ function appliquerDemande() {
 }
 function entrer(email) {
   etat.user = email;
-  $("#qui").innerHTML = ic("user") + " " + email.split("@")[0].replace(/^./, (x) => x.toUpperCase());
+  afficherProfil();
   montrer("appli");
   appliquerPrefs();
   majCompteur();
@@ -97,6 +97,27 @@ $("#mOk").onclick = async () => {
 };
 
 const ic = (n) => `<svg class="ic"><use href="#i-${n}"/></svg>`;
+
+// ---------- photo de profil
+function nomAffiche() { return etat.user.split("@")[0].replace(/^./, (x) => x.toUpperCase()); }
+function remplirAvatar(el) {
+  const p = localStorage.getItem("as_photo_" + etat.user);
+  el.style.backgroundImage = p ? `url(${p})` : ""; el.textContent = p ? "" : nomAffiche()[0];
+}
+function afficherProfil() {
+  $("#qui").innerHTML = `<span class="avatar"></span>${nomAffiche()}`;
+  remplirAvatar($("#qui .avatar")); remplirAvatar($("#avatarGrand")); $("#profilNom").textContent = nomAffiche();
+}
+$("#photoFichier").onchange = async () => {
+  const f = $("#photoFichier").files[0]; if (!f) return;
+  const img = await chargerImage(f); const c = document.createElement("canvas"); c.width = c.height = 256;
+  const t = Math.min(img.width, img.height);
+  c.getContext("2d").drawImage(img, (img.width - t) / 2, (img.height - t) / 2, t, t, 0, 0, 256, 256);
+  try { localStorage.setItem("as_photo_" + etat.user, c.toDataURL("image/jpeg", 0.85)); } catch (e) {}
+  $("#photoFichier").value = ""; afficherProfil();
+};
+$("#photoSuppr").onclick = () => { localStorage.removeItem("as_photo_" + etat.user); afficherProfil(); };
+$("#qui").onclick = () => document.querySelector('nav button[data-onglet="param"]').click();
 
 // ---------- onglets
 document.querySelectorAll("nav button").forEach((b) => {
