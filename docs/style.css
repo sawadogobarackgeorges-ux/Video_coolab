@@ -724,3 +724,11 @@ body.ecoute #app{padding-bottom:200px}
 .micro{color:var(--texte)}
 .hero-actions .btn{flex:none}
 @media (max-width:460px){.hero-actions{gap:8px}.hero-actions .txt-partager{display:none}.hero-actions .btn{width:46px;height:46px;padding:0;border-radius:50%}}
+
+.a-photo{background-size:cover!important;background-position:center!important;color:transparent}
+.photo-zone{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;gap:6px}
+.photo-choix{cursor:pointer}
+.photo-badge{position:absolute;top:42px;right:-6px;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;
+  background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%),var(--bouton);box-shadow:0 2px 0 #b23a63,0 4px 10px rgba(0,0,0,.35);border:2px solid var(--surface)}
+.photo-badge .ic{width:16px;height:16px}
+.photo-retirer{font-size:12px;font-weight:700;color:var(--doux);padding:2px 8px}

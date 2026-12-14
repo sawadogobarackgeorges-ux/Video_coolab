@@ -465,7 +465,12 @@
     <section id="v-param" class="vue etroite">
       <header class="entete"><h2>Réglages</h2></header>
       <div class="profil carte">
-        <div class="avatar grand" id="pAvatar"></div>
+        <div class="photo-zone">
+          <label class="avatar grand photo-choix" id="pAvatar" for="pPhoto" title="Changer ma photo"></label>
+          <label class="photo-badge" for="pPhoto" aria-label="Changer ma photo"><svg class="ic"><use href="#i-image"/></svg></label>
+          <input id="pPhoto" type="file" accept="image/*" class="cache">
+          <button type="button" class="photo-retirer cache" id="pPhotoRetirer">Retirer</button>
+        </div>
         <div style="flex:1;min-width:0">
           <input id="pPrenom" class="champ-nu" type="text" maxlength="30" placeholder="Ton prénom">
           <input id="pEmail" class="champ-nu email" type="email" maxlength="80" placeholder="Ton email" inputmode="email">
@@ -505,7 +510,7 @@
         <div class="ligne colonne"><p class="petit" style="margin:0">Texte biblique : <b>Louis Segond 1910</b> (domaine public). Parolia marche aussi sans Internet après la première ouverture. Tes données restent sur ton appareil. Polices Lora et Plus Jakarta Sans (licence libre OFL).</p></div>
         <button class="ligne danger" id="pEffacer"><span>Tout effacer</span></button>
       </div>
-      <p class="version">Parolia · version 4.2 · créée par Sawadogo Barack · <a href="confidentialite.html" target="_blank" style="color:inherit">Confidentialité</a></p>
+      <p class="version">Parolia · version 4.3 · créée par Sawadogo Barack · <a href="confidentialite.html" target="_blank" style="color:inherit">Confidentialité</a></p>
     </section>
   </main>
 </div>

@@ -163,7 +163,7 @@ function majCompteurs() {
   compter($('#cSerie'), serie());
   compter($('#cChap'), Object.keys(etat.chapLus).length);
   compter($('#cFav'), etat.favoris.length);
-  $('#avatar').textContent = initiale();
+  majAvatars();
   $('#pointCloche').classList.toggle('cache', etat.notif);
 }
 function afficherVerset(anime = true) {
@@ -431,7 +431,7 @@ function afficherPlans() {
 
 /* ================= Réglages + notifications ================= */
 function afficherParam() {
-  $('#pPrenom').value = etat.prenom; $('#pEmail').value = etat.email || ''; $('#pAvatar').textContent = initiale();
+  $('#pPrenom').value = etat.prenom; $('#pEmail').value = etat.email || ''; majAvatars();
   const nc = Object.keys(etat.chapLus).length, pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
   $('#pStats').textContent = `${pl(etat.lus.length, 'jour')} de lecture · ${pl(nc, 'chapitre')} · ${pl(etat.favoris.length, 'favori')}`;
   $('#pNotif').checked = etat.notif && 'Notification' in window && Notification.permission === 'granted';
@@ -887,6 +887,7 @@ async function demarrer() {
 
   document.querySelectorAll('.menu-liens button').forEach(b => b.onclick = () => { vibrer(6); allerVue(b.dataset.vue); });
   $('#avatar').onclick = () => allerVue('param');
+  brancherPhoto();
   $('#hautRecherche').onclick = () => { allerVue('lire', false); afficherLivres(true); };
   $('#hautCloche').onclick = () => { allerVue('param'); setTimeout(() => $('#titreRappels').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); };
   $('#btnPartager').onclick = () => partagerTexte(texteVerset(versetDuJour()));
@@ -920,7 +921,7 @@ async function demarrer() {
   $('#fPartager').onclick = () => { partagerTexte(texteVerset(versetFeuille)); fermerFeuille(); };
 
   $('#pEmail').onchange = e => { const m = e.target.value.trim().toLowerCase(); if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(m)) { etat.email = m; sauver(); toast('Email enregistré ✓'); } else { e.target.value = etat.email || ''; toast('Adresse email non valide'); } };
-  $('#pPrenom').onchange = e => { etat.prenom = e.target.value.trim(); sauver(); $('#pAvatar').textContent = initiale(); majCompteurs(); };
+  $('#pPrenom').onchange = e => { etat.prenom = e.target.value.trim(); sauver(); majAvatars(); majCompteurs(); };
   $('#pNotif').onchange = e => activerNotif(e.target.checked);
   $('#pAjoutHeure').onclick = () => { etat.heures = [...new Set([...etat.heures, '21:00'])].sort(); sauver(); afficherParam(); };
   $('#pTestNotif').onclick = async () => {
@@ -1437,7 +1438,7 @@ function connexionGoogle(etapes) {
         if (!p.email) return;
         etat.prenom = p.given_name || p.name || '';
         etat.email = p.email.toLowerCase();
-        etat.photo = p.picture || '';
+        etat.photo = etat.photo || p.picture || '';
         sauver(); vibrer(20);
         serveur('inscription', {
           prenom: etat.prenom, email: etat.email,
@@ -1723,6 +1724,64 @@ new MutationObserver(ms => ms.forEach(m => {
   }
 })).observe(document.body,
   { childList: true, subtree: true, characterData: true });
+
+// Photo de profil : gardée dans le téléphone
+// (carré 256 px, JPEG) dans etat.photo.
+function majAvatars() {
+  ['#avatar', '#pAvatar'].forEach(id => {
+    const a = $(id);
+    if (!a) return;
+    if (etat.photo) {
+      a.textContent = '';
+      a.style.backgroundImage = `url("${etat.photo}")`;
+      a.classList.add('a-photo');
+    } else {
+      a.style.backgroundImage = '';
+      a.classList.remove('a-photo');
+      a.textContent = initiale();
+    }
+  });
+  const r = $('#pPhotoRetirer');
+  if (r) r.classList.toggle('cache', !etat.photo);
+}
+function photoCarree(fichier) {
+  return new Promise((ok, ko) => {
+    const url = URL.createObjectURL(fichier);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 256;
+      const m = Math.min(img.width, img.height);
+      c.getContext('2d').drawImage(img,
+        (img.width - m) / 2, (img.height - m) / 2,
+        m, m, 0, 0, 256, 256);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url); ko();
+    };
+    img.src = url;
+  });
+}
+function brancherPhoto() {
+  $('#pPhoto').onchange = async e => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      etat.photo = await photoCarree(f);
+      sauver(); majAvatars(); vibrer(15);
+      toast('Photo de profil changée ✓');
+    } catch (er) {
+      toast('Impossible de lire cette image');
+    }
+  };
+  $('#pPhotoRetirer').onclick = () => {
+    etat.photo = ''; sauver(); majAvatars();
+    toast('Photo retirée');
+  };
+}
 
 const SERVEUR = 'https://script.google.com/macros/s/AKfycbwHD0bEtzfmt8w-SGIe0Q3Y_iFp_qOOr2j3U0WaotMn30EQr6jCXDGUXgCeIYqE-O-Q/exec';
 async function serveur(action, donnees = {}) {
