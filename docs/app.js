@@ -1485,9 +1485,9 @@ async function jouerVoix(cle, bouton) {
   if (!b) { toast('Audio introuvable'); return; }
   const url = URL.createObjectURL(b);
   const a = new Audio(url);
-  const texte = bouton.textContent;
+  const texte = bouton.innerHTML;
   const fin = () => {
-    bouton.textContent = texte;
+    bouton.innerHTML = texte;
     bouton.classList.remove('on');
     URL.revokeObjectURL(url);
     if (lecteurVoix && lecteurVoix.a === a) {
@@ -1539,7 +1539,7 @@ function dicter(champ, bouton, puce) {
   if (!R && !peutEnreg) {
     bouton.classList.add('cache'); return;
   }
-  const texteBouton = bouton.textContent;
+  const texteBouton = bouton.innerHTML;
   const long = bouton.id !== 'iaMicro';
   const majPuce = () => {
     const v = voixAttente[champ.id];
@@ -1608,7 +1608,7 @@ function dicter(champ, bouton, puce) {
       actif = false;
       try { reco && reco.stop(); } catch (e) {}
       bouton.classList.remove('ecoute');
-      if (long) bouton.textContent = texteBouton;
+      if (long) bouton.innerHTML = texteBouton;
       dicteEnCours = null;
       if (enreg) {
         const v = await enreg.arreter();
@@ -1635,6 +1635,68 @@ function dicter(champ, bouton, puce) {
     lancerReco();
   };
 }
+
+// Icônes « réalistes » : l'émoji au début d'un
+// bouton est remplacé par une icône vectorielle.
+const ICONES = {
+  '🔊': 'i-son', '📋': 'i-copier', '📤': 'i-partager',
+  '🎬': 'i-video', '▶': 'i-play', '⏸': 'i-pause',
+  '⏹': 'i-stop', '✕': 'i-x', '🗑': 'i-poubelle',
+  '🎤': 'i-micro', '➤': 'i-envoyer', '📲': 'i-tel',
+  '⬇': 'i-telecharger', '✂': 'i-ciseaux',
+  '⏱': 'i-chrono', '🔔': 'i-cloche', '🎧': 'i-casque',
+  '✍': 'i-plume', '🕯': 'i-bougie', '❤': 'i-coeur',
+  '🖼': 'i-image', '📖': 'i-livre'
+};
+const RE_ICONE = new RegExp('^\\s*(' + Object.keys(ICONES)
+  .join('|') + ')[\\uFE0F\\u{1F3FB}-\\u{1F3FF}]*(\\s+|$)', 'u');
+const RE_FIN = new RegExp('\\s+(' + ['▶', '⬇', '➤']
+  .join('|') + ')\\uFE0F?\\s*$', 'u');
+function iconiser(b) {
+  const w = document.createTreeWalker(b,
+    NodeFilter.SHOW_TEXT);
+  let t;
+  while ((t = w.nextNode()) && !t.data.trim());
+  if (!t) return;
+  const m = t.data.match(RE_ICONE);
+  if (m) {
+    const ic = svgIc(ICONES[m[1]]);
+    ic.classList.add('ic', 'ic-b');
+    t.data = t.data.slice(m[0].length);
+    t.parentNode.insertBefore(ic, t);
+  }
+  // « Suivant ▶ » : icône à la fin
+  const f = t.data.match(RE_FIN);
+  if (f && t.data.trim() !== f[1]) {
+    const ic = svgIc(ICONES[f[1]]);
+    ic.classList.add('ic', 'ic-b');
+    t.data = t.data.slice(0, f.index);
+    t.parentNode.insertBefore(ic, t.nextSibling);
+  }
+}
+function iconiserTout(rac) {
+  if (rac.nodeType !== 1) return;
+  if (rac.matches('button, .btn')) iconiser(rac);
+  rac.querySelectorAll('button, .btn')
+    .forEach(iconiser);
+}
+iconiserTout(document.body);
+new MutationObserver(ms => ms.forEach(m => {
+  if (m.type === 'characterData') {
+    const b = m.target.parentElement
+      && m.target.parentElement.closest('button, .btn');
+    if (b) iconiser(b);
+  } else {
+    m.addedNodes.forEach(n => {
+      if (n.nodeType === 1) iconiserTout(n);
+      else if (n.parentElement) {
+        const b = n.parentElement.closest('button, .btn');
+        if (b) iconiser(b);
+      }
+    });
+  }
+})).observe(document.body,
+  { childList: true, subtree: true, characterData: true });
 
 const SERVEUR = 'https://script.google.com/macros/s/AKfycbwHD0bEtzfmt8w-SGIe0Q3Y_iFp_qOOr2j3U0WaotMn30EQr6jCXDGUXgCeIYqE-O-Q/exec';
 async function serveur(action, donnees = {}) {
