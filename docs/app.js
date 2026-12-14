@@ -1430,6 +1430,52 @@ function connexionGoogle(etapes) {
   document.head.appendChild(sc);
 }
 
+// Dictée à la voix (bouton 🎤)
+let dicteEnCours = null;
+function dicter(champ, bouton, apres) {
+  const R = window.SpeechRecognition
+    || window.webkitSpeechRecognition;
+  if (!R) { bouton.classList.add('cache'); return; }
+  const texteBouton = bouton.textContent;
+  bouton.onclick = () => {
+    if (dicteEnCours) { dicteEnCours.stop(); return; }
+    const r = new R();
+    r.lang = 'fr-FR';
+    r.interimResults = true;
+    r.continuous = false;
+    const avant = champ.value.trim();
+    const debut = avant ? avant + ' ' : '';
+    r.onresult = e => {
+      let t = '';
+      for (const x of e.results) t += x[0].transcript;
+      champ.value = debut + t;
+      champ.dispatchEvent(new Event('input'));
+    };
+    r.onerror = e => {
+      if (e.error === 'not-allowed') {
+        toast('Autorise le micro pour Parolia');
+      } else if (e.error === 'no-speech') {
+        toast("Je n'ai rien entendu 🙂");
+      }
+    };
+    r.onend = () => {
+      dicteEnCours = null;
+      bouton.classList.remove('ecoute');
+      if (bouton.id !== 'iaMicro') {
+        bouton.textContent = texteBouton;
+      }
+      if (apres) apres();
+    };
+    dicteEnCours = r;
+    bouton.classList.add('ecoute');
+    if (bouton.id !== 'iaMicro') {
+      bouton.textContent = '⏹ J\'écoute… touche pour arrêter';
+    }
+    vibrer(15);
+    try { r.start(); } catch (e) { r.onend(); }
+  };
+}
+
 const SERVEUR = 'https://script.google.com/macros/s/AKfycbwHD0bEtzfmt8w-SGIe0Q3Y_iFp_qOOr2j3U0WaotMn30EQr6jCXDGUXgCeIYqE-O-Q/exec';
 async function serveur(action, donnees = {}) {
   if (!SERVEUR) return { ok: false, erreur: 'pas-de-serveur' };
@@ -1500,6 +1546,8 @@ function ajusterSaisie() { const t = $('#iaTexte'); t.style.height = 'auto'; t.s
 function brancherIA() {
   $('#iaForm').onsubmit = e => { e.preventDefault(); envoyerIA($('#iaTexte').value); };
   $('#iaTexte').addEventListener('input', ajusterSaisie);
+  dicter($('#iaTexte'), $('#iaMicro'));
+  dicter($('#priereTexte'), $('#priereMicro'));
   $('#iaTexte').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(min-width:860px)').matches) { e.preventDefault(); envoyerIA($('#iaTexte').value); } });
   $('#iaEffacer').onclick = () => { etat.ia = []; sauver(); afficherIA(); };
   $('#fExpliquer').onclick = () => { const v = versetFeuille; fermerFeuille(); if (v) { allerVue('ia'); envoyerIA(`Explique-moi ce verset : « ${v.text} » (${v.ref})`); } };

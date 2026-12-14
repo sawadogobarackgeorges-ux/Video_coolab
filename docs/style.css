@@ -678,3 +678,8 @@ body.ecoute #app{padding-bottom:200px}
 #bvGoogle{display:flex;justify-content:center;min-height:44px}
 .bv-ou{display:flex;align-items:center;gap:10px;color:var(--doux);font-size:13px;margin:16px 0 6px}
 .bv-ou::before,.bv-ou::after{content:"";flex:1;height:1px;background:var(--bord)}
+
+.micro{width:46px;height:46px;border-radius:50%;background:var(--surface);border:1px solid var(--bord);font-size:20px;flex:none;transition:transform .2s}
+.micro.ecoute,.micro-btn.ecoute{background:#e5484d;color:#fff;border-color:#e5484d;animation:micro 1.2s ease-in-out infinite}
+@keyframes micro{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.6)}50%{box-shadow:0 0 0 12px rgba(229,72,77,0)}}
+.micro-btn{margin:10px 0 0}
