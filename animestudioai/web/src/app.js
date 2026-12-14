@@ -200,7 +200,42 @@ async function partager(blob, nom, publier) {
   document.body.appendChild(a); a.click(); a.remove();
   return publier ? "⬇️ Vidéo téléchargée : ouvre TikTok ou YouTube et choisis-la dans ta galerie." : "⬇️ Vidéo téléchargée dans ton téléphone.";
 }
-$("#publier").onclick = async () => { if (etat.dernier) { $("#pubMsg").className = "msg ok"; $("#pubMsg").textContent = await partager(etat.dernier.blob, etat.dernier.nom, true); } };
+const RESEAUX = {
+  tiktok: {nom: "TikTok", pkg: "com.zhiliaoapp.musically", web: "https://www.tiktok.com/upload"},
+  youtube: {nom: "YouTube", pkg: "com.google.android.youtube", web: "https://studio.youtube.com"},
+  instagram: {nom: "Instagram", pkg: "com.instagram.android", web: "https://www.instagram.com"},
+  facebook: {nom: "Facebook", pkg: "com.facebook.katana", web: "https://www.facebook.com"},
+  whatsapp: {nom: "WhatsApp", pkg: "com.whatsapp", web: "https://web.whatsapp.com"},
+  autre: {nom: ""}
+};
+function copierLegende() {
+  const t = $("#legende").value.trim(); if (!t) return Promise.resolve(false);
+  return (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => true, () => { $("#legende").select(); try { return document.execCommand("copy"); } catch (e) { return false; } });
+}
+async function publierSur(cle) {
+  const d = etat.dernier; if (!d) return;
+  const r = RESEAUX[cle], msg = $("#pubMsg"); msg.className = "msg ok";
+  const copie = copierLegende();
+  const type = (d.blob.type || "video/mp4").split(";")[0];
+  const f = new File([d.blob], `${d.nom}.${extension(d.blob)}`, {type});
+  if (navigator.canShare && navigator.canShare({files: [f]})) {
+    try {
+      await navigator.share({files: [f], text: $("#legende").value.trim()});
+      const ok = await copie;
+      msg.textContent = (r.nom ? `✅ Envoyée ! Dans ${r.nom}, ` : "✅ Envoyée ! ") + (ok ? "colle la légende (appui long → Coller) et publie 🚀" : "ajoute ta légende et publie 🚀");
+      return;
+    } catch (e) { if (e.name === "AbortError") { msg.textContent = r.nom ? `Dans la liste, choisis ${r.nom} 👆` : ""; return; } }
+  }
+  await partager(d.blob, d.nom, false);
+  await copie;
+  if (r.pkg) {
+    msg.textContent = `⬇️ Vidéo enregistrée et légende copiée. J'ouvre ${r.nom} : appuie sur « + » et choisis la vidéo dans ta galerie.`;
+    const intent = `intent://#Intent;package=${r.pkg};S.browser_fallback_url=${encodeURIComponent(r.web)};end`;
+    setTimeout(() => { location.href = /Android/i.test(navigator.userAgent) ? intent : r.web; }, 1200);
+  } else msg.textContent = "⬇️ Vidéo enregistrée dans ton téléphone et légende copiée.";
+}
+document.querySelectorAll(".res").forEach((b) => (b.onclick = () => publierSur(b.dataset.r)));
+$("#copier").onclick = async () => { $("#pubMsg").className = "msg ok"; $("#pubMsg").textContent = (await copierLegende()) ? "📋 Légende copiée !" : "Sélectionne la légende et copie-la."; };
 $("#telecharger").onclick = async () => { if (etat.dernier) { $("#pubMsg").className = "msg ok"; $("#pubMsg").textContent = await partager(etat.dernier.blob, etat.dernier.nom, false); } };
 
 // ---------- serveur
@@ -254,12 +289,15 @@ async function ecrireScenario(idee, n, secondes) {
 - dernière scène : la fin, avec une petite morale ou une conclusion claire.
 Commence la scène 1 directement par le personnage ou par une question qui accroche (JAMAIS par « D'abord »). Ensuite, utilise des mots de liaison variés (Puis, Soudain, Alors, Finalement…) et garde les MÊMES personnages et les mêmes noms du début à la fin.
 Donne :
+- "titre" : un titre court et accrocheur EN FRANÇAIS (3 à 6 mots) ;
+- "affiche" : EN ANGLAIS, une image d'affiche de film qui résume toute l'histoire (personnages principaux ensemble, lieu, ambiance), sans texte écrit ;
+- "legende" : EN FRANÇAIS, une phrase d'accroche pour les réseaux sociaux suivie de 5 hashtags ;
 - "personnages" : la description physique EN ANGLAIS du ou des personnages principaux (âge, cheveux, vêtements, couleurs), toujours la même ;
 - "scenes" : une liste de scènes avec pour chacune :
    "texte" : ce que dit la voix off, EN FRANÇAIS simple, environ ${mots} mots (entre ${mots - 4} et ${mots + 5}) ;
    "image" : ce qu'on voit EN ANGLAIS (action, lieu, émotion), sans texte écrit.
 Réponds seulement en JSON, par exemple :
-{"personnages": "Leo, a 7 year old boy with curly brown hair, orange t-shirt and blue jeans", "scenes": [{"texte": "Voici Léo, un petit garçon curieux qui rêve chaque nuit de voler comme les oiseaux au-dessus de son village.", "image": "Leo looking dreamily at birds flying over his small village at sunset"}]}`;
+{"titre": "Léo, le garçon qui volait", "affiche": "Leo smiling and flying above his village with birds around him, golden sunset sky", "legende": "Et si un rêve pouvait vraiment s'envoler ? ✨ #histoire #conte #animation #enfants #reve", "personnages": "Leo, a 7 year old boy with curly brown hair, orange t-shirt and blue jeans", "scenes": [{"texte": "Voici Léo, un petit garçon curieux qui rêve chaque nuit de voler comme les oiseaux au-dessus de son village.", "image": "Leo looking dreamily at birds flying over his small village at sunset"}]}`;
   const systeme = "Tu es un scénariste français de vidéos courtes. Tu écris TOUJOURS les textes en français. Tu réponds uniquement en JSON valide.";
   for (let essai = 0; essai < 3; essai++) {
     try {
@@ -269,14 +307,20 @@ Réponds seulement en JSON, par exemple :
       if (sc.length >= n && sc.slice(0, n).every((s) => enFrancais(s.texte))) {
         const p = String(o.personnages || "").trim();
         sc.forEach((s) => { s.texte = String(s.texte).replace(/^\s*(d'|d’)abord\s*,?\s*/i, "").replace(/^./, (c) => c.toUpperCase()); });
-        return sc.slice(0, n).map((s) => ({texte: s.texte, image: p ? `${p}. ${s.image}` : s.image}));
+        const res = sc.slice(0, n).map((s) => ({texte: s.texte, image: p ? `${p}. ${s.image}` : s.image}));
+        res.titre = String(o.titre || "").trim().slice(0, 60);
+        res.affiche = (p ? p + ". " : "") + String(o.affiche || sc[0].image);
+        res.legende = String(o.legende || "").trim().slice(0, 400);
+        return res;
       }
       journal("(scénario pas en français ou incomplet, je recommence)");
     } catch (e) { if (e instanceof Quota) throw e; journal("(scénario : essai raté : " + e.message + ")"); }
   }
   const ph = idee.split(/(?<=[.!?])\s+/).filter(Boolean);
   while (ph.length < n) ph.push(idee);
-  return ph.slice(0, n).map((t) => ({texte: t, image: idee}));
+  const res = ph.slice(0, n).map((t) => ({texte: t, image: idee}));
+  res.titre = ""; res.affiche = idee; res.legende = "";
+  return res;
 }
 
 // enlève les silences au début et à la fin de la voix
@@ -311,9 +355,11 @@ function choisirFormat() {
   const l = ["video/mp4;codecs=avc1.42E01E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
   return l.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || "";
 }
-function fabriquerDessin(cv, scenes, W, H, titre, mini) {
+const INTRO = 1.6;
+function fabriquerDessin(cv, scenes, W, H, titre, mini, couverture) {
   const x = cv.getContext("2d");
-  let t0 = 0;
+  const C = couverture ? INTRO : 0;
+  let t0 = C;
   scenes.forEach((s) => { s.d = s.audio ? s.audio.duration + 0.25 : mini; s.t0 = t0; t0 += s.d; });
   const total = t0;
   // calques fixes
@@ -355,9 +401,8 @@ function fabriquerDessin(cv, scenes, W, H, titre, mini) {
     });
     // flash de transition, ouverture et fermeture au noir
     if (k > 0 && loc < 0.2) { x.fillStyle = `rgba(255,255,255,${0.85 * (1 - loc / 0.2)})`; x.fillRect(0, 0, W, H); }
-    if (t < 0.5) { x.fillStyle = `rgba(0,0,0,${1 - t / 0.5})`; x.fillRect(0, 0, W, H); }
     if (t > total - 0.4) { x.fillStyle = `rgba(0,0,0,${Math.min(1, (t - total + 0.4) / 0.4)})`; x.fillRect(0, 0, W, H); }
-    if (titre && t > 0.3 && t < 3) texteContour(titre.toUpperCase(), W / 2, H * 0.17, W * 0.105, "#fff");
+    if (!C && titre && t > 0.3 && t < 3) texteContour(titre.toUpperCase(), W / 2, H * 0.17, W * 0.105, "#fff");
     // sous-titres 2 mots
     const parle = s.audio ? s.audio.duration : s.d - 0.4;
     if (loc < parle) {
@@ -369,7 +414,30 @@ function fabriquerDessin(cv, scenes, W, H, titre, mini) {
       texteContour(b[i], W / 2, H * 0.76, W * 0.085 * pop, i % 2 ? "#FFE14D" : "#fff");
     }
   };
-  return {dessiner, total};
+  const lignes = (t, max) => {
+    const m = t.split(/\s+/).filter(Boolean); const l = [""];
+    m.forEach((w) => { const c = l[l.length - 1]; if ((c + " " + w).trim().length > max && c) l.push(w); else l[l.length - 1] = (c + " " + w).trim(); });
+    return l.slice(0, 3);
+  };
+  const dessinerCouverture = (t) => {
+    const img = couverture.img; const iw = img.width, ih = img.height;
+    const z = 1.04 + 0.06 * (t / C), base = Math.max(W / iw, H / ih) * z;
+    x.filter = "contrast(1.1) saturate(1.22)"; x.drawImage(img, (W - iw * base) / 2, (H - ih * base) / 2, iw * base, ih * base); x.filter = "none";
+    x.drawImage(vign, 0, 0);
+    const bas = x.createLinearGradient(0, H * 0.45, 0, H);
+    bas.addColorStop(0, "rgba(0,0,0,0)"); bas.addColorStop(1, "rgba(0,0,0,0.78)"); x.fillStyle = bas; x.fillRect(0, H * 0.45, W, H * 0.55);
+    const T = (couverture.titre || titre || "").toUpperCase();
+    if (T) {
+      const ls = lignes(T, W > H ? 22 : 14); const taille = W * (W > H ? 0.07 : 0.115);
+      const y0 = H * 0.8 - (ls.length - 1) * taille * 0.55;
+      const pop = 1 + 0.12 * Math.max(0, 1 - t / 0.35);
+      ls.forEach((l, i) => texteContour(l, W / 2, y0 + i * taille * 1.08, taille * pop, i % 2 ? "#fff" : "#FFE14D"));
+    }
+    if (couverture.logo) { const lw = W * 0.09; x.globalAlpha = 0.95; x.drawImage(couverture.logo, W * 0.04, H * 0.03, lw, lw); x.globalAlpha = 1; }
+    if (t > C - 0.15) { x.fillStyle = `rgba(255,255,255,${0.85 * (t - C + 0.15) / 0.15})`; x.fillRect(0, 0, W, H); }
+  };
+  const dessinerTout = (t) => { if (C && t < C) dessinerCouverture(t); else dessiner(t); };
+  return {dessiner: dessinerTout, total};
 }
 
 // montage rapide (WebCodecs) : image par image, ne dépend pas de l'écran ni du son en direct
@@ -392,10 +460,10 @@ async function choisirCodecs(W, H) {
   }
   return {v, a};
 }
-async function monterRapide(scenes, W, H, titre, mini, codecs) {
+async function monterRapide(scenes, W, H, titre, mini, couverture, codecs) {
   const cv = $("#canvas"); cv.width = W; cv.height = H;
   try { await document.fonts.load("80px Anton"); } catch (e) {}
-  const {dessiner, total} = fabriquerDessin(cv, scenes, W, H, titre, mini);
+  const {dessiner, total} = fabriquerDessin(cv, scenes, W, H, titre, mini, couverture);
   const FPS = 30, SR = 48000, fin = total + 0.3;
   const avecSon = codecs.a && scenes.some((s) => s.audio);
   const muxer = new Mp4Muxer.Muxer({
@@ -438,10 +506,10 @@ async function monterRapide(scenes, W, H, titre, mini, codecs) {
 }
 
 // montage en direct (secours si WebCodecs absent)
-async function monterDirect(scenes, W, H, titre, mini) {
+async function monterDirect(scenes, W, H, titre, mini, couverture) {
   const cv = $("#canvas"); cv.width = W; cv.height = H;
   try { await document.fonts.load("80px Anton"); } catch (e) {}
-  const {dessiner, total} = fabriquerDessin(cv, scenes, W, H, titre, mini);
+  const {dessiner, total} = fabriquerDessin(cv, scenes, W, H, titre, mini, couverture);
   const ac = new (window.AudioContext || window.webkitAudioContext)();
   await ac.resume();
   const dest = ac.createMediaStreamDestination();
@@ -472,14 +540,14 @@ async function monterDirect(scenes, W, H, titre, mini) {
   return new Blob(bouts, {type: (mime || "video/webm").split(";")[0]});
 }
 
-async function monter(scenes, W, H, titre, mini) {
+async function monter(scenes, W, H, titre, mini, couverture) {
   const codecs = await choisirCodecs(W, H);
   if (codecs) {
-    try { return await monterRapide(scenes, W, H, titre, mini, codecs); }
+    try { return await monterRapide(scenes, W, H, titre, mini, couverture, codecs); }
     catch (e) { journal("(montage rapide impossible : " + e.message + ", montage en direct)"); }
   }
   journal("Montage en direct : garde l'appli ouverte et l'écran allumé.");
-  return monterDirect(scenes, W, H, titre, mini);
+  return monterDirect(scenes, W, H, titre, mini, couverture);
 }
 
 // ---------- création complète
@@ -503,8 +571,15 @@ async function generer() {
     progres(15, "Scénario écrit");
     const graine = Math.floor(Math.random() * 1e6);
     const cadre = vertical ? ", vertical portrait composition, subject centered" : ", wide cinematic composition";
+    const titre = $("#titre").value.trim() || scenes.titre || "";
+    let couverture = null;
+    progres(16, "Création de l'image de couverture"); journal("Image de couverture…");
+    try {
+      const img = await chargerImage(await appel("/api/image", {prompt: `${scenes.affiche}, epic movie poster key art, dramatic beautiful lighting, ${style.prompt}, ${QUALITE}${cadre}`, graine: graine + 99}));
+      couverture = {img, titre, logo: document.querySelector("#entete .logo img")};
+    } catch (e) { if (e instanceof Quota) throw e; journal("(couverture ratée : " + e.message + ")"); }
     for (let i = 0; i < n; i++) {
-      progres(15 + (55 * i) / n, `Dessin de l'image ${i + 1}/${n}`); journal(`Image ${i + 1}/${n}…`);
+      progres(18 + (52 * i) / n, `Dessin de l'image ${i + 1}/${n}`); journal(`Image ${i + 1}/${n}…`);
       const s = scenes[i];
       try { s.img = await chargerImage(await appel("/api/image", {prompt: `${s.image}, ${style.prompt}, ${QUALITE}${cadre}`, graine: graine + i})); }
       catch (e) { if (e instanceof Quota) throw e; journal("(image ratée : " + e.message + ")"); s.img = imageSecours(i); }
@@ -517,9 +592,11 @@ async function generer() {
       }
     }
     progres(70, "Montage de la vidéo"); journal("Montage de la vidéo… (garde l'écran allumé)");
-    const blob = await monter(scenes, W, H, $("#titre").value.trim(), Math.max(4, duree / n));
-    const nom = (($("#titre").value.trim() || idee).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 40).replace(/^_|_$/g, "") || "video");
-    etat.dernier = {blob, nom};
+    const blob = await monter(scenes, W, H, titre, Math.max(4, duree / n), couverture);
+    const nom = ((titre || idee).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 40).replace(/^_|_$/g, "") || "video");
+    const legende = scenes.legende || ((titre ? titre + " ✨ " : "") + "#animation #histoire #ia #animestudioai");
+    etat.dernier = {blob, nom, legende};
+    $("#legende").value = legende;
     await sauver({id: Date.now(), user: etat.user, nom, blob});
     $("#video").src = URL.createObjectURL(blob); $("#resultat").classList.remove("cache");
     progres(100, "Vidéo prête !"); journal("✅ Vidéo prête !");
