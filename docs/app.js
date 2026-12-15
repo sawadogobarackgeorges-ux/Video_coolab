@@ -496,7 +496,7 @@ function afficherPlans() {
 
 /* ================= Réglages + notifications ================= */
 function afficherParam() {
-  $('#pPrenom').value = etat.prenom; $('#pEmail').value = etat.email || ''; majAvatars(); afficherThemes(); afficherPolices();
+  $('#pPrenom').value = etat.prenom; $('#pEmail').value = etat.email || ''; $('#pEmail').readOnly = !!etat.email; $('#pEmail').classList.toggle('verrouille', !!etat.email); majAvatars(); afficherThemes(); afficherPolices();
   const nc = Object.keys(etat.chapLus).length, pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
   $('#pStats').textContent = `${pl(etat.lus.length, 'jour')} de lecture · ${pl(nc, 'chapitre')} · ${pl(etat.favoris.length, 'favori')}`;
   $('#pNotif').checked = etat.notif && 'Notification' in window && Notification.permission === 'granted';
@@ -991,7 +991,8 @@ async function demarrer() {
   $('#fImage').onclick = () => { imageVerset(versetFeuille, versetFeuille.ref.length * 13); fermerFeuille(); };
   $('#fPartager').onclick = () => { partagerTexte(texteVerset(versetFeuille)); fermerFeuille(); };
 
-  $('#pEmail').onchange = e => { const m = e.target.value.trim().toLowerCase(); if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(m)) { etat.email = m; sauver(); toast('Email enregistré ✓'); } else { e.target.value = etat.email || ''; toast('Adresse email non valide'); } };
+  $('#pEmail').onclick = e => { if (etat.email) toast('Ton email est lié à ton compte : il ne peut pas être changé 🔒'); };
+  $('#pEmail').onchange = e => { if (etat.email) { e.target.value = etat.email; return; } const m = e.target.value.trim().toLowerCase(); if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(m)) { etat.email = m; sauver(); e.target.readOnly = true; e.target.classList.add('verrouille'); toast('Email enregistré ✓'); } else { e.target.value = etat.email || ''; toast('Adresse email non valide'); } };
   $('#pPrenom').onchange = e => { etat.prenom = e.target.value.trim(); sauver(); majAvatars(); majCompteurs(); };
   $('#pNotif').onchange = e => activerNotif(e.target.checked);
   $('#pAjoutHeure').onclick = () => { etat.heures = [...new Set([...etat.heures, '21:00'])].sort(); sauver(); afficherParam(); };
@@ -1005,6 +1006,12 @@ async function demarrer() {
   $('#pRevoirTour').onclick = () => presentation(() => {});
   $('#pPartagerApp').onclick = () => partagerTexte(`📖 Je lis la Bible chaque jour avec Parolia : un verset par jour et un rappel pour ne pas oublier. C'est gratuit !\n${LIEN_APP}`);
   $('#pInstaller').onclick = async () => { if (invite) { invite.prompt(); await invite.userChoice; invite = null; $('#pInstaller').classList.add('cache'); } };
+  $('#pDeconnexion').onclick = () => {
+    if (!confirm('Se déconnecter de Parolia sur cet appareil ?')) return;
+    try { window.google && google.accounts && google.accounts.id.disableAutoSelect(); } catch (e) {}
+    etat.email = ''; etat.prenom = ''; etat.photo = ''; sauver();
+    toast('Tu es déconnecté 👋'); setTimeout(() => location.reload(), 700);
+  };
   $('#pEffacer').onclick = () => { if (confirm('Effacer ton prénom, ta progression, tes favoris et tes réglages ?')) { localStorage.removeItem(CLE); caches.delete('lumi-config'); location.reload(); } };
 
   verifierRappels(); setInterval(verifierRappels, 60 * 1000);
