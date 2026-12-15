@@ -885,3 +885,48 @@ input[type=time]{color-scheme:light}
 .niv-tete.illus{min-height:150px;padding-left:20px}
 .qj-scene.illus{height:210px;background-size:auto 130%!important;animation:panneau 14s ease-in-out infinite alternate}
 @keyframes panneau{from{background-position:20% 40%}to{background-position:80% 60%}}
+
+/* ===== Alarmes de prière ===== */
+.al-nouvelle{display:grid;gap:10px;margin:10px 0 14px}
+.al-nouvelle input[type=time]{font:600 2rem/1 var(--titre,inherit);text-align:center;padding:10px;border-radius:16px;border:1.5px solid rgba(31,79,209,.18);background:var(--surface2);color:var(--texte);width:100%}
+.al-jours{display:flex;gap:6px;justify-content:space-between}
+.al-jours button{flex:1;aspect-ratio:1;max-width:46px;border-radius:50%;border:1.5px solid rgba(31,79,209,.2);background:var(--surface);color:var(--doux);font-weight:700;transition:.2s}
+.al-jours button.on{background:var(--bouton);color:#fff;border-color:transparent;transform:scale(1.06);box-shadow:0 4px 12px rgba(31,79,209,.3)}
+.al-aide{margin:-4px 0 0;text-align:center}
+.al-item{background:var(--surface2);border-radius:18px;padding:12px 14px;margin:8px 0;border:1px solid rgba(31,79,209,.1);transition:.25s}
+.al-item.off{opacity:.55}
+.al-haut{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.al-h{display:block;font-size:1.7rem;color:var(--texte);letter-spacing:.5px}
+.al-j{font-size:.85rem;color:var(--doux)}
+.al-note{margin:6px 0 0;font-style:italic;color:var(--texte)}
+.al-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.al-actions button{border:0;border-radius:999px;padding:7px 12px;background:var(--surface);color:var(--bleu);font-weight:600;font-size:.85rem;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.al-inter{position:relative;width:52px;height:30px;flex:none}
+.al-inter input{opacity:0;position:absolute;inset:0;margin:0;z-index:2;cursor:pointer}
+.al-inter i{position:absolute;inset:0;border-radius:99px;background:#c9d2e3;transition:.25s}
+.al-inter i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.2);transition:.25s}
+.al-inter input:checked+i{background:var(--bleu)}
+.al-inter input:checked+i::after{transform:translateX(22px)}
+.al-vide{text-align:center}
+#alCopie{margin-top:6px}
+.al-sonne{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:30px;text-align:center;color:#fff;
+  background:radial-gradient(circle at 50% 35%,#3b6ff0 0%,#1f3f9e 45%,#0d1838 100%);animation:alEntre .4s ease-out}
+.al-sonne.fin{opacity:0;transition:.35s}
+.al-halo{position:absolute;top:22%;left:50%;width:180px;height:180px;margin-left:-90px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,120,.55),transparent 70%);animation:alHalo 1.3s ease-in-out infinite}
+.al-cloche{font-size:5rem;position:relative;animation:alCloche .5s ease-in-out infinite alternate;transform-origin:50% 10%;filter:drop-shadow(0 6px 18px rgba(255,200,90,.6))}
+.al-heure{font-size:3rem;font-weight:800;margin:0;letter-spacing:1px}
+.al-sonne h2{margin:0;font-size:1.5rem}
+.al-msg{max-width:420px;font-size:1.15rem;font-style:italic;opacity:.92;margin:0 0 10px}
+.al-sonne .btn{max-width:380px;width:100%}
+.al-sonne .btn:not(.principal){background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.al-stop{background:none;border:0;color:inherit;opacity:.75;text-decoration:underline;font-size:1rem;padding:8px}
+@keyframes alCloche{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+@keyframes alHalo{0%,100%{transform:scale(.85);opacity:.6}50%{transform:scale(1.25);opacity:1}}
+@keyframes alEntre{from{opacity:0;transform:scale(1.05)}}
+.al-feuille{position:fixed;inset:0;z-index:9998;background:rgba(10,20,45,.45);display:flex;align-items:flex-end;justify-content:center}
+.al-feuille-boite{background:var(--surface);color:var(--texte);width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:20px;display:grid;gap:10px;animation:alMonte .3s ease-out}
+.al-feuille-boite h3{margin:0}
+.al-feuille-boite a.btn{text-align:center;text-decoration:none}
+.al-feuille-boite .al-stop{color:var(--doux)}
+@keyframes alMonte{from{transform:translateY(100%)}}
+.al-actions button{display:inline-flex;align-items:center;gap:5px}.al-actions button svg{width:16px;height:16px;flex:none}

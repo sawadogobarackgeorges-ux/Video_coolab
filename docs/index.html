@@ -383,6 +383,23 @@
           <p class="petit" id="medStats"></p>
         </article>
 
+        <article class="carte" id="carteAlarmes">
+          <p class="etiquette">⏰ Alarmes de prière</p>
+          <p class="petit">Une vraie alarme qui sonne et vibre pour te rappeler de prier. Écris pour quoi tu veux prier : ta note s'affiche quand ça sonne.</p>
+          <div class="al-nouvelle">
+            <input type="time" id="alHeure" value="06:00" aria-label="Heure de l'alarme">
+            <div class="al-jours" id="alJours">
+              <button type="button" data-j="1">L</button><button type="button" data-j="2">M</button><button type="button" data-j="3">M</button><button type="button" data-j="4">J</button><button type="button" data-j="5">V</button><button type="button" data-j="6">S</button><button type="button" data-j="0">D</button>
+            </div>
+            <p class="petit al-aide">Aucun jour choisi = tous les jours.</p>
+            <textarea id="alNote" class="zone-priere" rows="2" placeholder="Pour quoi veux-tu prier ? (ma famille, mes études…)"></textarea>
+            <button class="btn principal large" id="alAjouter">⏰ Ajouter l'alarme</button>
+          </div>
+          <div id="alListe"></div>
+          <button class="btn large" id="alCopie">💾 Garder une copie dans mon téléphone</button>
+          <p class="note" id="alInfo"></p>
+        </article>
+
         <article class="carte">
           <p class="etiquette">✍️ Carnet de prière</p>
           <textarea id="priereTexte" class="zone-priere" rows="4" placeholder="Seigneur, aujourd'hui je te confie…"></textarea>
@@ -527,7 +544,7 @@
         <div class="ligne colonne"><p class="petit" style="margin:0">Texte biblique : <b>Louis Segond 1910</b> (domaine public). Parolia marche aussi sans Internet après la première ouverture. Tes données restent sur ton appareil. Polices Lora et Plus Jakarta Sans (licence libre OFL). Icônes 3D : Fluent Emoji de Microsoft (licence MIT).</p></div>
         <button class="ligne danger" id="pEffacer"><span>Tout effacer</span></button>
       </div>
-      <p class="version">Parolia · version 5.5 · créée par Sawadogo Barack · <a href="confidentialite.html" target="_blank" style="color:inherit">Confidentialité</a></p>
+      <p class="version">Parolia · version 5.6 · créée par Sawadogo Barack · <a href="confidentialite.html" target="_blank" style="color:inherit">Confidentialité</a></p>
     </section>
   </main>
 </div>

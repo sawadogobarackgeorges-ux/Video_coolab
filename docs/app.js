@@ -542,7 +542,8 @@ async function partagerConfigAvecSW() {
   await c.put('config', new Response(JSON.stringify({
     notif: etat.notif, heures: etat.heures, prenom: etat.prenom, lus: etat.lus.slice(-3), decalage: etat.decalage,
     versets: VERSETS.length ? VERSETS.map(x => ({ t: x.text, r: x.ref })) : (ancien && ancien.versets) || [],
-    envoyes: (ancien && ancien.envoyes) || {}
+    envoyes: (ancien && ancien.envoyes) || {},
+    alarmes: etat.alarmes || [], alFaits: etat.alFaits || {}
   }), { headers: { 'Content-Type': 'application/json' } }));
 }
 async function enregistrerSyncPeriodique() {
@@ -712,7 +713,7 @@ function afficherPrieres() {
       el('span', {}, el('button', { class: 'ex', onclick: () => { p.ex = !p.ex; sauver(); afficherPrieres(); if (p.ex) { fete(); toast('Gloire à Dieu ! 🙌'); } } }, p.ex ? '✓ Exaucée' : 'Exaucée ?'), ' ',
         el('button', { onclick: () => { if (confirm('Supprimer cette prière ?')) { etat.prieres = etat.prieres.filter(x => x !== p); if (p.a) effacerVoix(p.a); sauver(); afficherPrieres(); } } }, '✕'))))));
 }
-function afficherMediter() { afficherVersetMed(); cycleSouffle(); afficherMesYT(); afficherPrieres(); majStatsMed();
+function afficherMediter() { afficherVersetMed(); cycleSouffle(); afficherMesYT(); afficherPrieres(); afficherAlarmes(); majStatsMed();
   document.querySelectorAll('#minutes button').forEach(b => b.classList.toggle('on', +b.dataset.min === (etat.medMin || 10)));
   $('#medVolume').value = etat.medVolume ?? 60; }
 function brancherMediter() {
@@ -904,6 +905,7 @@ async function demarrer() {
     navigator.serviceWorker.addEventListener('message', e => {
       if (e.data && e.data.type === 'partager') partagerTexte(texteVerset(e.data));
       if (e.data && e.data.type === 'lire') lireAujourdhui();
+      if (e.data && e.data.type === 'prier') { arreterSonnerie(); allerVue('mediter'); setTimeout(() => $('#priereTexte')?.scrollIntoView({ block: 'center' }), 250); }
     });
   }
   [LIVRES, VERSETS] = await Promise.all([fetch('data/books.json').then(r => r.json()), fetch('data/versets.json').then(r => r.json())]);
@@ -915,6 +917,7 @@ async function demarrer() {
     const h = location.hash; if (h) history.replaceState(null, '', location.pathname);
     if (h === '#lire-jour') lireAujourdhui();
     if (h === '#quiz') allerVue('quiz');
+    if (h === '#prier') { allerVue('mediter'); setTimeout(() => $('#priereTexte')?.scrollIntoView({ block: 'center' }), 300); }
     if (h.startsWith('#partager')) partagerTexte(texteVerset(versetDuJour()));
   };
   const finIntro = () => {
@@ -972,7 +975,7 @@ async function demarrer() {
   $('#hero').addEventListener('touchstart', e => hx = e.touches[0].clientX, { passive: true });
   $('#hero').addEventListener('touchend', e => { if (hx != null && Math.abs(e.changedTouches[0].clientX - hx) > 70) { etat.decalage += e.changedTouches[0].clientX < hx ? 1 : -1; sauver(); afficherVerset(); } hx = null; });
 
-  brancherMediter(); brancherVoix();
+  brancherMediter(); brancherAlarmes(); brancherVoix();
   $('#feuille').onclick = e => { if (e.target.id === 'feuille') fermerFeuille(); };
   $('#fFavori').onclick = () => { const oui = basculerFavori(versetFeuille); majCoeur($('#fFavori'), oui); if (spanFeuille) spanFeuille.classList.toggle('fav', oui); afficherFavorisAccueil(); if ($('#v-favoris').classList.contains('active')) afficherFavoris(); };
   $('#fCopier').onclick = () => { copier(versetFeuille); fermerFeuille(); };
@@ -996,6 +999,7 @@ async function demarrer() {
   $('#pEffacer').onclick = () => { if (confirm('Effacer ton prénom, ta progression, tes favoris et tes réglages ?')) { localStorage.removeItem(CLE); caches.delete('lumi-config'); location.reload(); } };
 
   verifierRappels(); setInterval(verifierRappels, 60 * 1000);
+  verifierAlarmes(); setInterval(verifierAlarmes, 15 * 1000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('#v-accueil').classList.contains('active') && !$('#coquille').classList.contains('cache')) afficherAccueil(); });
 }
 demarrer();
@@ -2100,4 +2104,196 @@ function brancherIA() {
   $('#iaEffacer').onclick = () => { etat.ia.forEach(x => x.a && effacerVoix(x.a)); etat.ia = []; sauver(); afficherIA(); };
   $('#fExpliquer').onclick = () => { const v = versetFeuille; fermerFeuille(); if (v) { allerVue('ia'); envoyerIA(`Explique-moi ce verset : « ${v.text} » (${v.ref})`); } };
   visiteDuJour();
+}
+
+/* ================= Alarmes de prière ================= */
+// etat.alarmes = [{ id, h: '06:00', j: [jours 0-6], note, on }]
+const JOURS_COURTS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+const ALR = { ctx: null, boucle: null, vib: null, fin: null, actuelle: null };
+const minutesDe = h => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
+const texteJours = j => !j || !j.length || j.length === 7 ? 'Tous les jours'
+  : [1, 2, 3, 4, 5, 6, 0].filter(x => j.includes(x)).map(x => JOURS_COURTS[x]).join(' ');
+
+function afficherAlarmes() {
+  const z = $('#alListe'); if (!z) return; z.innerHTML = '';
+  const liste = [...(etat.alarmes || [])].sort((a, b) => a.h.localeCompare(b.h));
+  liste.forEach(a => {
+    const inter = el('label', { class: 'al-inter' }, el('input', { type: 'checkbox' }), el('i'));
+    const cb = inter.querySelector('input'); cb.checked = a.on !== false;
+    cb.onchange = () => { a.on = cb.checked; sauver(); afficherAlarmes(); toast(a.on ? 'Alarme activée ⏰' : 'Alarme coupée'); };
+    z.append(el('div', { class: 'al-item' + (a.on === false ? ' off' : '') },
+      el('div', { class: 'al-haut' },
+        el('div', {}, el('b', { class: 'al-h' }, a.h.replace(':', ' h ')), el('span', { class: 'al-j' }, texteJours(a.j))),
+        inter),
+      a.note ? el('p', { class: 'al-note' }, a.note) : '',
+      el('div', { class: 'al-actions' },
+        el('button', { onclick: () => sonnerAlarme(a, true) }, '🔔 Tester'),
+        el('button', { onclick: () => ouvrirAgenda(a) }, '📅 Agenda du téléphone'),
+        el('button', { onclick: () => { if (confirm('Supprimer cette alarme ?')) { etat.alarmes = etat.alarmes.filter(x => x !== a); sauver(); afficherAlarmes(); } } }, '✕'))));
+  });
+  if (!liste.length) z.append(el('p', { class: 'petit al-vide' }, 'Aucune alarme pour l\'instant.'));
+  majInfoAlarmes();
+}
+function majInfoAlarmes() {
+  const p = $('#alInfo'); if (!p) return;
+  const notifOk = 'Notification' in window && Notification.permission === 'granted';
+  p.textContent = 'Quand Parolia est ouverte (même en arrière-plan), l\'alarme sonne et vibre. '
+    + (notifOk ? 'Appli fermée, tu reçois une notification, mais Android ne la garantit pas toujours. '
+      : 'Autorise les notifications pour être prévenu aussi appli fermée. ')
+    + 'Pour une sonnerie 100 % sûre, touche « 📅 Agenda du téléphone » : ton agenda sonnera à l\'heure, même appli fermée.';
+}
+function brancherAlarmes() {
+  if (!$('#alAjouter')) return;
+  document.querySelectorAll('#alJours button').forEach(b => b.onclick = () => { b.classList.toggle('on'); vibrer(); });
+  $('#alAjouter').onclick = async () => {
+    const h = $('#alHeure').value || '06:00';
+    const j = [...document.querySelectorAll('#alJours button.on')].map(b => +b.dataset.j);
+    const a = { id: Date.now().toString(36), h, j: j.length === 7 ? [] : j, note: $('#alNote').value.trim(), on: true };
+    etat.alarmes = [...(etat.alarmes || []), a]; sauver();
+    $('#alNote').value = ''; document.querySelectorAll('#alJours button').forEach(b => b.classList.remove('on'));
+    afficherAlarmes(); fete(); toast(`Alarme à ${h.replace(':', ' h ')} ⏰`);
+    if ('Notification' in window && Notification.permission === 'default') {
+      try { await Notification.requestPermission(); await enregistrerSyncPeriodique(); } catch (e) {}
+      majInfoAlarmes();
+    }
+  };
+  $('#alCopie').onclick = copieNotes;
+}
+
+/* Le son : une cloche douce mais forte, en boucle */
+function cloche(ctx, f, t, vol) {
+  const g = ctx.createGain(); g.connect(ctx.destination);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+  [[1, 1], [2, .5], [2.76, .3], [4.07, .15], [5.4, .08]].forEach(([m, v]) => {
+    const o = ctx.createOscillator(), gg = ctx.createGain();
+    o.frequency.value = f * m; gg.gain.value = v; o.connect(gg); gg.connect(g); o.start(t); o.stop(t + 2.5);
+  });
+}
+function sonnerieTour() {
+  const c = ALR.ctx; if (!c) return;
+  if (c.state === 'suspended') c.resume().catch(() => {});
+  const t = c.currentTime + 0.05;
+  [659.3, 784, 987.8, 1318.5, 987.8, 784].forEach((f, i) => cloche(c, f, t + i * 0.32, 0.32));
+}
+function arreterSonnerie() {
+  clearInterval(ALR.boucle); clearInterval(ALR.vib); clearTimeout(ALR.fin);
+  try { navigator.vibrate && navigator.vibrate(0); } catch (e) {}
+  const o = $('#alSonne'); if (o) { o.classList.add('fin'); setTimeout(() => o.remove(), 400); }
+  ALR.actuelle = null;
+}
+function sonnerAlarme(a, test = false) {
+  arreterSonnerie(); ALR.actuelle = a;
+  try { ALR.ctx = ALR.ctx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  sonnerieTour(); ALR.boucle = setInterval(sonnerieTour, 2600);
+  const vib = () => { try { navigator.vibrate && navigator.vibrate([700, 300, 700, 300, 700]); } catch (e) {} };
+  vib(); ALR.vib = setInterval(vib, 2600);
+  ALR.fin = setTimeout(arreterSonnerie, 3 * 60 * 1000);
+  const prenom = etat.prenom ? etat.prenom + ', c' : 'C';
+  const o = el('div', { id: 'alSonne', class: 'al-sonne' },
+    el('div', { class: 'al-halo' }),
+    el('div', { class: 'al-cloche' }, '🔔'),
+    el('p', { class: 'al-heure' }, a.h.replace(':', ' h ')),
+    el('h2', {}, `${prenom}'est l'heure de prier 🙏`),
+    el('p', { class: 'al-msg' }, a.note || 'Prends un moment avec Dieu. Il t\'attend.'),
+    el('button', { class: 'btn principal large', onclick: () => {
+      arreterSonnerie(); faitEtape('prier'); allerVue('mediter');
+      setTimeout(() => { const t = $('#priereTexte'); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (a.note && !t.value) t.value = a.note + ' : '; } }, 250);
+    } }, '🙏 Je prie maintenant'),
+    el('button', { class: 'btn large', onclick: () => {
+      arreterSonnerie(); etat.alReport = { id: a.id, t: Date.now() + 5 * 60 * 1000 }; sauver(); toast('Je te rappelle dans 5 minutes 😴');
+    } }, '😴 Dans 5 minutes'),
+    el('button', { class: 'al-stop', onclick: arreterSonnerie }, 'Arrêter'));
+  o.addEventListener('pointerdown', () => ALR.ctx && ALR.ctx.state === 'suspended' && ALR.ctx.resume());
+  document.body.append(o);
+  if (!test && document.visibilityState !== 'visible') notifierAlarme(a);
+}
+async function notifierAlarme(a) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const reg = await navigator.serviceWorker?.ready;
+    const o = optionsAlarme(a);
+    if (reg) await reg.showNotification(o.titre, o); else new Notification(o.titre, o);
+  } catch (e) {}
+}
+function optionsAlarme(a) {
+  return {
+    titre: '⏰ C\'est l\'heure de prier 🙏', body: a.note || 'Prends un moment avec Dieu.',
+    icon: 'icons/icon-192.png', badge: 'icons/badge.png', tag: 'parolia-alarme', renotify: true,
+    requireInteraction: true, silent: false, vibrate: [700, 300, 700, 300, 700, 300, 700],
+    actions: [{ action: 'prier', title: '🙏 Prier' }], data: { alarme: a.id }
+  };
+}
+function verifierAlarmes() {
+  const d = new Date(), maint = d.getHours() * 60 + d.getMinutes(), auj = jourCle();
+  if (ALR.actuelle) return;
+  const r = etat.alReport;
+  if (r && Date.now() >= r.t) {
+    delete etat.alReport; sauver();
+    const a = (etat.alarmes || []).find(x => x.id === r.id); if (a) return sonnerAlarme(a);
+  }
+  etat.alFaits = etat.alFaits || {};
+  for (const a of etat.alarmes || []) {
+    if (a.on === false) continue;
+    if (a.j && a.j.length && !a.j.includes(d.getDay())) continue;
+    const ecart = maint - minutesDe(a.h), cle = `${auj} ${a.id}`;
+    if (ecart >= 0 && ecart <= 2 && !etat.alFaits[cle]) {
+      etat.alFaits[cle] = 1;
+      for (const k of Object.keys(etat.alFaits)) if (!k.startsWith(auj)) delete etat.alFaits[k];
+      sauver(); sonnerAlarme(a); return;
+    }
+  }
+}
+
+/* Agenda du téléphone : sonne même appli fermée */
+function prochaineDate(a) {
+  const d = new Date(), [h, m] = a.h.split(':').map(Number);
+  for (let i = 0; i < 8; i++) {
+    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i, h, m);
+    if (x > d && (!a.j || !a.j.length || a.j.includes(x.getDay()))) return x;
+  }
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, h, m);
+}
+const fmtIcs = x => `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}${String(x.getDate()).padStart(2, '0')}T${String(x.getHours()).padStart(2, '0')}${String(x.getMinutes()).padStart(2, '0')}00`;
+const regleAlarme = a => !a.j || !a.j.length ? 'RRULE:FREQ=DAILY'
+  : 'RRULE:FREQ=WEEKLY;BYDAY=' + a.j.map(x => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][x]).join(',');
+function ouvrirAgenda(a) {
+  const deb = prochaineDate(a), fin = new Date(deb.getTime() + 15 * 60 * 1000);
+  const titre = '🙏 Prière (Parolia)', desc = (a.note ? a.note + '\n\n' : '') + 'Ouvre Parolia : ' + LIEN_APP;
+  const f = el('div', { class: 'al-feuille' },
+    el('div', { class: 'al-feuille-boite' },
+      el('h3', {}, '📅 Mettre dans l\'agenda'),
+      el('p', { class: 'petit' }, 'Ton agenda sonnera à l\'heure de prière, même si Parolia est fermée. Dans l\'agenda, choisis la notification « Au moment de l\'événement ».'),
+      el('a', { class: 'btn principal large', target: '_blank', rel: 'noopener',
+        href: 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(titre)
+          + '&details=' + encodeURIComponent(desc) + '&dates=' + fmtIcs(deb) + '/' + fmtIcs(fin)
+          + '&recur=' + encodeURIComponent(regleAlarme(a)) }, 'Google Agenda'),
+      el('button', { class: 'btn large', onclick: () => {
+        const esc = t => t.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
+        const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Parolia//FR', 'BEGIN:VEVENT',
+          'UID:parolia-' + a.id + '@parolia', 'DTSTAMP:' + fmtIcs(new Date()), 'DTSTART:' + fmtIcs(deb), 'DTEND:' + fmtIcs(fin),
+          regleAlarme(a), 'SUMMARY:' + esc(titre), 'DESCRIPTION:' + esc(desc),
+          'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(titre), 'TRIGGER:PT0M', 'END:VALARM',
+          'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+        telecharger(new Blob([ics], { type: 'text/calendar' }), 'priere_' + a.h.replace(':', 'h') + '.ics');
+        toast('Fichier téléchargé : ouvre-le pour l\'ajouter à ton agenda');
+      } }, 'Autre agenda (Samsung…)'),
+      el('button', { class: 'al-stop', onclick: () => f.remove() }, 'Fermer')));
+  f.addEventListener('click', e => { if (e.target === f) f.remove(); });
+  document.body.append(f);
+}
+function telecharger(blob, nom) {
+  const u = URL.createObjectURL(blob), l = el('a', { href: u, download: nom });
+  document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+}
+/* Copie des alarmes et des prières dans le téléphone (fichier texte) */
+function copieNotes() {
+  const L = ['PAROLIA — Mes alarmes et mes prières', 'Copie du ' + new Date().toLocaleString('fr-FR'), '', '⏰ ALARMES DE PRIÈRE'];
+  (etat.alarmes || []).forEach(a => L.push(`• ${a.h} — ${texteJours(a.j)}${a.on === false ? ' (coupée)' : ''}${a.note ? '\n  ' + a.note : ''}`));
+  if (!(etat.alarmes || []).length) L.push('(aucune)');
+  L.push('', '✍️ CARNET DE PRIÈRE');
+  [...(etat.prieres || [])].reverse().forEach(p => L.push(`• ${new Date(p.d).toLocaleDateString('fr-FR')}${p.ex ? ' ✓ exaucée' : ''}\n  ${p.t || '(prière vocale)'}`));
+  if (!(etat.prieres || []).length) L.push('(aucune)');
+  telecharger(new Blob([L.join('\n')], { type: 'text/plain;charset=utf-8' }), 'parolia_mes_prieres.txt');
+  toast('Copie enregistrée dans Téléchargements 💾');
 }
