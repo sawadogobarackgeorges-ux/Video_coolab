@@ -496,7 +496,7 @@ function afficherPlans() {
 
 /* ================= Réglages + notifications ================= */
 function afficherParam() {
-  $('#pPrenom').value = etat.prenom; $('#pEmail').value = etat.email || ''; majAvatars(); afficherThemes();
+  $('#pPrenom').value = etat.prenom; $('#pEmail').value = etat.email || ''; majAvatars(); afficherThemes(); afficherPolices();
   const nc = Object.keys(etat.chapLus).length, pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
   $('#pStats').textContent = `${pl(etat.lus.length, 'jour')} de lecture · ${pl(nc, 'chapitre')} · ${pl(etat.favoris.length, 'favori')}`;
   $('#pNotif').checked = etat.notif && 'Notification' in window && Notification.permission === 'granted';
@@ -2370,4 +2370,23 @@ function choisirVersion() {
     el('button', { class: 'al-stop', onclick: () => f.remove() }, 'Fermer'));
   f.append(boite); f.addEventListener('click', e => { if (e.target === f) f.remove(); });
   document.body.append(f);
+}
+
+/* ================= Écriture de la Bible au choix ================= */
+const POLICES = [
+  { id: '', nom: 'Garamond', f: "'EB Garamond'" },
+  { id: 'cormorant', nom: 'Cormorant', f: "'Cormorant Garamond'" },
+  { id: 'literata', nom: 'Literata', f: "'Literata'" },
+  { id: 'playfair', nom: 'Playfair', f: "'Playfair Display'" },
+  { id: 'lora', nom: 'Lora', f: "'Lora'" },
+  { id: 'moderne', nom: 'Moderne', f: "'Jakarta'" }
+];
+function afficherPolices() {
+  const z = $('#pPolices'); if (!z) return; z.innerHTML = '';
+  POLICES.forEach(p => z.append(el('button', { type: 'button', class: 'police-choix' + ((etat.police || '') === p.id ? ' on' : ''),
+    onclick: () => {
+      etat.police = p.id; sauver();
+      if (p.id) document.documentElement.dataset.police = p.id; else delete document.documentElement.dataset.police;
+      afficherPolices(); vibrer(10);
+    } }, el('span', { style: `font-family:${p.f},serif` }, 'Aa'), el('small', {}, p.nom))));
 }
