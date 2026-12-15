@@ -79,6 +79,8 @@
   <symbol id="i-casque" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4.5" height="6.5" rx="1.6"/><rect x="16" y="14" width="4.5" height="6.5" rx="1.6"/></g></symbol>
   <symbol id="i-plume" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.9 2.9 0 0 1 4 4L8 20l-5 1 1-5z"/><path d="m14.5 5.5 4 4"/></g></symbol>
   <symbol id="i-bougie" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c1.6 1.8 2.2 3 2.2 4.2a2.2 2.2 0 0 1-4.4 0c0-1.2.6-2.4 2.2-4.2z"/><rect x="8.5" y="12" width="7" height="9" rx="1.2"/></g></symbol>
+  <symbol id="i-cadenas" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L9 3.94a1 1 0 0 0-1.5.86z" fill="currentColor"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="2.5" fill="currentColor"/></symbol>
@@ -154,7 +156,7 @@
 <!-- Bienvenue (première ouverture) -->
 <div id="bienvenue" class="ecran-plein cache">
   <div class="bv">
-    <img class="bv-logo" src="icons/app.svg" alt="">
+    <img class="bv-logo" src="icons/app.png" alt="">
     <div class="bv-etapes"><i class="on"></i><i></i></div>
     <div class="bv-etape" id="bvE1">
       <h2>Bienvenue sur <span class="degrade">Parolia</span></h2>
@@ -192,7 +194,7 @@
 <div id="coquille" class="coquille cache">
   <!-- Menu latéral (tablette) / barre du bas (téléphone) -->
   <nav class="menu" id="menu">
-    <img class="menu-logo" src="icons/app.svg" alt="Parolia">
+    <img class="menu-logo" src="icons/app.png" alt="Parolia">
     <div class="menu-liens">
       <i class="indic" id="indic"></i>
       <button data-vue="accueil" class="actif"><svg><use href="#i-maison"/></svg><span>Accueil</span></button>
@@ -240,12 +242,21 @@
           </div>
           <div class="points-hero" id="pointsHero"></div>
         </div>
-        <img class="hero-logo" src="icons/app.svg" alt="">
+        <img class="hero-logo" src="icons/app.png" alt="">
       </article>
+
+      <!-- Parcours du jour -->
+      <section class="parcours carte" id="parcours">
+        <div class="parcours-tete">
+          <div><p class="etiquette">Ton moment avec Dieu</p><h3 id="parcoursTitre">4 étapes pour aujourd'hui</h3></div>
+          <div class="parcours-anneau" id="parcoursAnneau"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="v" cx="22" cy="22" r="19"/></svg><b id="parcoursNb">0/4</b></div>
+        </div>
+        <div class="parcours-etapes" id="parcoursEtapes"></div>
+      </section>
 
       <!-- Bulle « As-tu lu ? » -->
       <div class="bulle-zone" id="bulleZone">
-        <div class="bulle-perso"><img src="icons/app.svg" alt=""><i></i><i></i></div>
+        <div class="bulle-perso"><img src="icons/app.png" alt=""><i></i><i></i></div>
         <div class="bulle" id="bulle">
           <p id="bulleTexte">As-tu lu ta Bible aujourd'hui&nbsp;?</p>
         </div>
@@ -450,7 +461,13 @@
       <div class="voix-puce ia cache" id="iaVoix"></div>
       <form class="ia-saisie" id="iaForm">
         <textarea id="iaTexte" rows="1" maxlength="1500" placeholder="Pose ta question sur la Bible…"></textarea>
-        <button type="button" class="micro" id="iaMicro" aria-label="Parler" title="Parler">🎤</button>
+        <div class="ia-enreg cache" id="iaEnreg">
+          <i class="point-rouge"></i><b id="iaEnregTemps">0:00</b>
+          <span class="ia-glisse" id="iaGlisse">‹ Glisse pour annuler</span>
+          <button type="button" class="ia-annuler cache" id="iaAnnuler" aria-label="Annuler">🗑</button>
+        </div>
+        <div class="ia-verrou cache" id="iaVerrou"><svg class="ic"><use href="#i-cadenas"/></svg><i>⌃</i></div>
+        <button type="button" class="micro" id="iaMicro" aria-label="Maintiens pour parler" title="Maintiens pour parler">🎤</button>
         <button class="ia-envoyer" id="iaEnvoyer" aria-label="Envoyer">➤</button>
       </form>
     </section>
@@ -510,7 +527,7 @@
         <div class="ligne colonne"><p class="petit" style="margin:0">Texte biblique : <b>Louis Segond 1910</b> (domaine public). Parolia marche aussi sans Internet après la première ouverture. Tes données restent sur ton appareil. Polices Lora et Plus Jakarta Sans (licence libre OFL).</p></div>
         <button class="ligne danger" id="pEffacer"><span>Tout effacer</span></button>
       </div>
-      <p class="version">Parolia · version 4.3 · créée par Sawadogo Barack · <a href="confidentialite.html" target="_blank" style="color:inherit">Confidentialité</a></p>
+      <p class="version">Parolia · version 5.0 · créée par Sawadogo Barack · <a href="confidentialite.html" target="_blank" style="color:inherit">Confidentialité</a></p>
     </section>
   </main>
 </div>

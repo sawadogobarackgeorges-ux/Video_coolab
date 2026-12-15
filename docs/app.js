@@ -36,24 +36,24 @@ async function chargerLivre(n) {
 }
 const livre = n => LIVRES.find(l => l.n === n) || {};
 function famille(n) {
-  if (n <= 5) return ['Loi', 'linear-gradient(135deg,#7c5cff,#a66bff)'];
-  if (n <= 17) return ['Histoire', 'linear-gradient(135deg,#2f80ed,#56ccf2)'];
-  if (n <= 22) return ['Poésie', 'linear-gradient(135deg,#e05bd5,#ff7eb3)'];
-  if (n <= 39) return ['Prophètes', 'linear-gradient(135deg,#f2994a,#f2c94c)'];
-  if (n <= 43) return ['Évangiles', 'linear-gradient(135deg,#ff7a59,#f25f8c)'];
-  if (n === 44) return ['Actes', 'linear-gradient(135deg,#27ae60,#6fcf97)'];
-  if (n <= 65) return ['Lettres', 'linear-gradient(135deg,#11998e,#38ef7d)'];
-  return ['Prophétie', 'linear-gradient(135deg,#8e2de2,#4a00e0)'];
+  if (n <= 5) return ['Loi', 'linear-gradient(135deg,#8a6a3a,#b08a4e)'];
+  if (n <= 17) return ['Histoire', 'linear-gradient(135deg,#3d5a80,#5f7fa3)'];
+  if (n <= 22) return ['Poésie', 'linear-gradient(135deg,#a3566a,#c07a86)'];
+  if (n <= 39) return ['Prophètes', 'linear-gradient(135deg,#b9822e,#d9a44e)'];
+  if (n <= 43) return ['Évangiles', 'linear-gradient(135deg,#a8492f,#cc6e4b)'];
+  if (n === 44) return ['Actes', 'linear-gradient(135deg,#5f7a3a,#84a05a)'];
+  if (n <= 65) return ['Lettres', 'linear-gradient(135deg,#2f6f6a,#4f9690)'];
+  return ['Prophétie', 'linear-gradient(135deg,#5a3a5a,#7f5a7f)'];
 }
 
 /* ================= Paysages ================= */
 const PALETTES = [
-  { ciel: ['#1d2a63', '#7b4f9e', '#f08a74', '#ffd59a'], soleil: '#fff1c4', monts: ['#4b2d63', '#33204e', '#1c1434'], y: .62 },
+  { ciel: ['#2a2a3a', '#8a5a44', '#e59a5c', '#ffd9a0'], soleil: '#fff1c4', monts: ['#5a3b2e', '#3b261d', '#1e140f'], y: .62 },
   { ciel: ['#3a78c2', '#7fb6e6', '#cfe6f5', '#fff0c8'], soleil: '#fffbe8', monts: ['#5f8fb3', '#3f6c8f', '#21455f'], y: .55 },
-  { ciel: ['#2b1650', '#8a2f6e', '#e2585e', '#ffb35c'], soleil: '#ffe0a0', monts: ['#5a1f4a', '#3a1238', '#1e0a22'], y: .66 },
-  { ciel: ['#03061a', '#0c1640', '#1c2c6b', '#3a4c96'], soleil: '#f4f1ff', monts: ['#16204a', '#0e1636', '#070b20'], y: .3, nuit: true },
-  { ciel: ['#2c2160', '#6a4fa8', '#c58fc9', '#ffd3c4'], soleil: '#fff4e6', monts: ['#4a3678', '#33265a', '#1d163a'], y: .6 },
-  { ciel: ['#3f2a5a', '#c0607a', '#f2a65e', '#ffe2a6'], soleil: '#fff6da', monts: ['#a3524a', '#6e3140', '#3a1a2a'], y: .64 },
+  { ciel: ['#2d1e1a', '#8a3b2a', '#e0703e', '#ffc06a'], soleil: '#ffe0a0', monts: ['#5a2a1e', '#3a1a14', '#1e0d0a'], y: .66 },
+  { ciel: ['#05070d', '#0c1424', '#1a2a44', '#33476a'], soleil: '#f4f1ea', monts: ['#141c2c', '#0c121e', '#060a12'], y: .3, nuit: true },
+  { ciel: ['#3a4a4a', '#8a9a7a', '#d9c89a', '#fbe8c0'], soleil: '#fff8e6', monts: ['#5a6a4a', '#3e4a34', '#222a1c'], y: .6 },
+  { ciel: ['#3a2a2a', '#b8604a', '#f0a45e', '#ffe2a6'], soleil: '#fff6da', monts: ['#8a4a3a', '#5e3028', '#321a16'], y: .64 },
   { ciel: ['#0d2a4a', '#1f6a8a', '#6fb6c0', '#ffe6b0'], soleil: '#fffbe6', monts: ['#16506a', '#0e3a52', '#06223a'], y: .6, mer: true }
 ];
 function hasard(g) { let s = Math.abs(g) * 9301 + 49297; return () => ((s = (s * 9301 + 49297) % 233280) / 233280); }
@@ -166,10 +166,20 @@ function majCompteurs() {
   majAvatars();
   $('#pointCloche').classList.toggle('cache', etat.notif);
 }
+// Le ciel du verset suit l'heure (aube, jour, couchant, nuit)
+function cielDeLHeure() {
+  const h = new Date().getHours();
+  if (h < 5 || h >= 21) return 3;
+  if (h < 8) return 0;
+  if (h < 11) return 4;
+  if (h < 16) return 1;
+  if (h < 19) return 5;
+  return 2;
+}
 function afficherVerset(anime = true) {
   const v = versetDuJour();
   const fond = $('#heroFond'); fond.style.opacity = 0;
-  setTimeout(() => { fond.style.backgroundImage = urlPaysage(numJour() + etat.decalage); fond.style.opacity = 1; }, anime ? 150 : 0);
+  setTimeout(() => { fond.style.backgroundImage = urlPaysage(cielDeLHeure() + 7 * (numJour() + etat.decalage)); fond.style.opacity = 1; }, anime ? 150 : 0);
   const bq = $('#vjTexte'); bq.innerHTML = '';
   `« ${v.text} »`.split(' ').forEach((m, k) => bq.append(el('span', { style: anime ? `animation-delay:${.2 + k * .04}s` : 'animation:none;opacity:1;filter:none;transform:none' }, m), ' '));
   $('#vjRef').textContent = v.ref;
@@ -185,9 +195,57 @@ function afficherBulle() {
     : (etat.prenom ? `${etat.prenom}, as-tu lu ta Bible aujourd'hui\u00a0?` : "As-tu lu ta Bible aujourd'hui\u00a0?");
   $('#bulleChoix').classList.toggle('cache', luAuj);
 }
+// Parcours du jour (4 étapes)
+const ETAPES = [
+  { id: 'verset', ic: 'i-son', t: 'Écouter le verset du jour',
+    d: 'Une minute pour ton cœur', go: () => { faitEtape('verset'); ecouterSeul(versetDuJour()); } },
+  { id: 'lire', ic: 'i-livre', t: 'Lire un chapitre',
+    d: 'Ta lecture du jour', go: () => lireAujourdhui() },
+  { id: 'prier', ic: 'i-bougie', t: 'Prier et méditer',
+    d: 'Un temps de calme avec Dieu', go: () => allerVue('mediter') },
+  { id: 'quiz', ic: 'i-trophee', t: 'Jouer au quiz',
+    d: 'Un niveau pour grandir', go: () => allerVue('quiz') }
+];
+function etapesDuJour() {
+  if (!etat.parcours || etat.parcours.j !== jourCle()) {
+    etat.parcours = { j: jourCle(), f: [] };
+  }
+  const f = etat.parcours.f;
+  if (etat.lus.includes(jourCle()) && !f.includes('lire')) {
+    f.push('lire');
+  }
+  return f;
+}
+function faitEtape(id) {
+  const f = etapesDuJour();
+  if (f.includes(id)) return;
+  f.push(id); sauver();
+  if (f.length === ETAPES.length) {
+    setTimeout(() => { fete(); toast('Ton moment avec Dieu est complet 🙌'); }, 400);
+  }
+  if ($('#v-accueil').classList.contains('active')) afficherParcours();
+}
+function afficherParcours() {
+  const f = etapesDuJour(), n = f.length;
+  const suiv = ETAPES.find(e => !f.includes(e.id));
+  $('#parcoursNb').textContent = `${n}/${ETAPES.length}`;
+  $('#parcoursAnneau .v').style.strokeDashoffset =
+    String(119.4 * (1 - n / ETAPES.length));
+  $('#parcoursTitre').textContent = n === ETAPES.length
+    ? 'Tout est fait aujourd\'hui 🙏'
+    : n ? `Encore ${ETAPES.length - n} étape${ETAPES.length - n > 1 ? 's' : ''}` : '4 étapes pour aujourd\'hui';
+  $('#parcoursEtapes').replaceChildren(...ETAPES.map(e => {
+    const ok = f.includes(e.id);
+    const ic = svgIc(ok ? 'i-check' : e.ic); ic.classList.add('ic');
+    return el('button', { class: `etape${ok ? ' fait' : ''}${e === suiv ? ' suivante' : ''}`, onclick: () => { vibrer(8); e.go(); } },
+      el('span', { class: 'etape-ic' }, ic),
+      el('span', {}, el('b', {}, e.t), el('small', {}, e.d)),
+      el('span', { class: 'va' }, ok ? 'Fait' : e === suiv ? 'Go ›' : '›'));
+  }));
+}
 function afficherAccueil() {
   $('#salut').textContent = salutation();
-  majCompteurs(); afficherVerset(); afficherBulle();
+  majCompteurs(); afficherVerset(); afficherBulle(); afficherParcours();
 
   const s = serie();
   $('#serieNb').textContent = s; $('#serieTxt').textContent = s > 1 ? "jours d'affilée" : "jour d'affilée";
@@ -242,7 +300,7 @@ function afficherFavorisAccueil() {
 function afficherFavoris() {
   const z = $('#listeFavoris'); z.innerHTML = '';
   if (!etat.favoris.length) {
-    z.append(el('div', { class: 'vide', style: 'grid-column:1/-1' }, el('img', { src: 'icons/app.svg', alt: '' }), el('p', {}, 'Pas encore de favoris. Touche ❤️ sur un verset pour le garder ici.')));
+    z.append(el('div', { class: 'vide', style: 'grid-column:1/-1' }, el('img', { src: 'icons/app.png', alt: '' }), el('p', {}, 'Pas encore de favoris. Touche ❤️ sur un verset pour le garder ici.')));
     return;
   }
   [...etat.favoris].reverse().forEach((f, i) => z.append(carteCitation(f, i)));
@@ -250,7 +308,7 @@ function afficherFavoris() {
 function marquerLu() {
   const auj = jourCle();
   if (etat.lus.includes(auj)) { toast('Déjà validé aujourd\'hui. Continue comme ça !'); return; }
-  etat.lus.push(auj);
+  etat.lus.push(auj); faitEtape('lire');
   const jours = planJours(etat.plan);
   if (etat.planJour < jours.length) { jours[etat.planJour].forEach(([b, c]) => etat.chapLus[`${b}:${c}`] = 1); etat.planJour++; }
   sauver(); afficherAccueil(); fete(); vibrer([20, 40, 20]);
@@ -289,7 +347,7 @@ async function imageVerset(v, graine) {
   x.drawImage(await chargerImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(paysage(graine, W, H))), 0, 0, W, H);
   const voile = x.createLinearGradient(0, 0, 0, H); voile.addColorStop(0, 'rgba(17,12,36,.15)'); voile.addColorStop(.45, 'rgba(17,12,36,.5)'); voile.addColorStop(1, 'rgba(17,12,36,.9)');
   x.fillStyle = voile; x.fillRect(0, 0, W, H);
-  try { const logo = await chargerImage('icons/app.svg'); x.drawImage(logo, W / 2 - 60, 80, 120, 120); } catch (e) {}
+  try { const logo = await chargerImage('icons/app.png'); x.drawImage(logo, W / 2 - 60, 80, 120, 120); } catch (e) {}
   x.textAlign = 'center';
   let taille = 66, lignes;
   do { x.font = `italic 500 ${taille}px Lora, Georgia, serif`; lignes = decouperLignes(x, `« ${v.text} »`, W - 170); taille -= 2; } while (lignes.length * taille * 1.42 > 720 && taille > 32);
@@ -669,7 +727,7 @@ function brancherMediter() {
     if (A.mode !== 'aucune') choisirAmbiance('aucune');
   };
   document.querySelectorAll('#minutes button').forEach(b => b.onclick = () => { etat.medMin = +b.dataset.min; sauver(); document.querySelectorAll('#minutes button').forEach(x => x.classList.toggle('on', x === b)); });
-  $('#medCommencer').onclick = demarrerMeditation;
+  $('#medCommencer').onclick = () => { faitEtape('prier'); demarrerMeditation(); };
   $('#medStop').onclick = () => { clearInterval(medMinuteur); $('#medMinuteur').classList.add('cache'); toast('Méditation arrêtée'); };
   $('#medVerset').onclick = () => { medVerset++; afficherVersetMed(); };
   $('#medZen').onclick = async () => {
@@ -688,6 +746,7 @@ function brancherMediter() {
       delete voixAttente.priereTexte;
       $('#priereTexte').dispatchEvent(new Event('voix'));
     }
+    faitEtape('prier');
     etat.prieres = [...(etat.prieres || []), p]; sauver(); $('#priereTexte').value = ''; afficherPrieres(); toast('Prière gardée 🙏');
   };
 }
@@ -815,7 +874,7 @@ function fondAnime() {
   const cv = $('#fond'), x = cv.getContext('2d'); let W, H; const pts = [];
   const taille = () => { W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; };
   taille(); addEventListener('resize', taille);
-  const coul = ['255,231,170', '200,170,255', '255,170,200'];
+  const coul = ['255,231,170', '236,201,131', '255,214,160'];
   for (let i = 0; i < 60; i++) pts.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.8 + .4, v: Math.random() * .0002 + .00005, p: Math.random() * 6, c: coul[i % 3] });
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
   (function boucle(t) {
@@ -1216,6 +1275,7 @@ function repondre(btn) {
   $('#qjSuivant').textContent = Z.i + 1 < Z.qs.length ? 'Suivant ▶' : 'Voir mon score 🏆';
 }
 function finQuiz() {
+  faitEtape('quiz');
   Z.fini = true; clearInterval(Z.minuteur);
   if (Z.mode === 'niveau') return finNiveau();
   $('#qfSuivant').classList.add('cache');
@@ -1353,6 +1413,7 @@ async function lancerNiveau(n) {
   questionQuiz();
 }
 function finNiveau() {
+  faitEtape('quiz');
   const n = Z.qs.length, taux = Z.bonnes / n, et = taux >= .99 ? 3 : taux >= .8 ? 2 : taux >= .5 ? 1 : 0;
   const q = etat.quiz; q.niv = q.niv || {};
   const avant = niveauActuel();
@@ -1555,6 +1616,145 @@ async function demarrerEnreg() {
     })
   };
 }
+// Parolia IA : maintenir 🎤 pour enregistrer,
+// relâcher pour envoyer, glisser à gauche pour
+// annuler, glisser vers le haut pour verrouiller.
+function micMaintenir() {
+  const btn = $('#iaMicro'), barre = $('#iaEnreg');
+  const verrou = $('#iaVerrou'), champ = $('#iaTexte');
+  const R = window.SpeechRecognition
+    || window.webkitSpeechRecognition;
+  if (!R && !(navigator.mediaDevices && window.MediaRecorder)) {
+    btn.classList.add('cache'); return;
+  }
+  const iconeMicro = btn.innerHTML;
+  let e = null; // enregistrement en cours
+  const temps = () => {
+    if (!e) return;
+    $('#iaEnregTemps').textContent =
+      duree((Date.now() - e.t0) / 1000);
+  };
+  const lancerReco = () => {
+    if (!R || !e || e.fini) return;
+    const r = new R();
+    e.reco = r;
+    r.lang = 'fr-FR';
+    r.interimResults = true;
+    r.continuous = false;
+    r.onresult = ev => {
+      let f = '', p = '';
+      for (const x of ev.results) {
+        if (x.isFinal) f += x[0].transcript + ' ';
+        else p += x[0].transcript;
+      }
+      e.courant = f + p;
+    };
+    r.onerror = () => {};
+    r.onend = () => {
+      if (!e) return;
+      e.texte = (e.texte + ' ' + e.courant).trim();
+      e.courant = '';
+      if (!e.fini) setTimeout(lancerReco, 120);
+      else if (e.finReco) e.finReco();
+    };
+    try { r.start(); } catch (er) {}
+  };
+  const commencer = async ev => {
+    if (e || iaOccupe) return;
+    e = { t0: Date.now(), texte: '', courant: '',
+      x: ev.clientX, y: ev.clientY, verrou: false,
+      fini: false };
+    const moi = e;
+    btn.classList.add('tient');
+    vibrer(25);
+    try { btn.setPointerCapture(ev.pointerId); }
+    catch (er) {}
+    try { moi.enreg = await demarrerEnreg(); }
+    catch (er) {
+      if (!R) {
+        toast('Autorise le micro pour Parolia');
+        nettoyer(); return;
+      }
+    }
+    if (e !== moi) {
+      if (moi.enreg) moi.enreg.arreter(); return;
+    }
+    lancerReco();
+    barre.classList.remove('cache');
+    $('#iaForm').classList.add('enreg');
+    verrou.classList.remove('cache');
+    $('#iaGlisse').classList.remove('cache');
+    $('#iaAnnuler').classList.add('cache');
+    moi.minuteur = setInterval(temps, 250); temps();
+  };
+  const nettoyer = () => {
+    if (e) clearInterval(e.minuteur);
+    e = null;
+    btn.classList.remove('tient', 'envoi');
+    btn.innerHTML = iconeMicro;
+    btn.setAttribute('aria-label', 'Maintiens pour parler');
+    barre.classList.add('cache');
+    $('#iaForm').classList.remove('enreg');
+    verrou.classList.add('cache');
+    verrou.classList.remove('proche');
+  };
+  const finir = async envoyer => {
+    if (!e || e.fini) return;
+    const moi = e; moi.fini = true;
+    clearInterval(moi.minuteur);
+    const court = Date.now() - moi.t0 < 600;
+    const attendreReco = new Promise(ok => {
+      if (!moi.reco) return ok();
+      moi.finReco = ok;
+      try { moi.reco.stop(); } catch (er) { ok(); }
+      setTimeout(ok, 1500);
+    });
+    const v = moi.enreg ? await moi.enreg.arreter() : null;
+    await attendreReco;
+    nettoyer();
+    if (!envoyer) { vibrer(15); toast('Message vocal annulé'); return; }
+    if (court) { toast('Maintiens 🎤 appuyé pour parler'); return; }
+    const texte = (moi.texte + ' ' + moi.courant).trim();
+    if (!texte) {
+      toast("Je n'ai pas compris, réessaie 🙂"); return;
+    }
+    if (v && v.blob.size > 1500) voixAttente.iaTexte = v;
+    vibrer(15);
+    envoyerIA(texte);
+  };
+  btn.addEventListener('pointerdown', ev => {
+    if (e && e.verrou) { finir(true); return; }
+    ev.preventDefault(); commencer(ev);
+  });
+  btn.addEventListener('pointermove', ev => {
+    if (!e || e.verrou || e.fini) return;
+    const dx = ev.clientX - e.x, dy = ev.clientY - e.y;
+    if (dx < -90) { finir(false); return; }
+    verrou.classList.toggle('proche', dy < -30);
+    if (dy < -70) {
+      e.verrou = true; vibrer(20);
+      btn.classList.remove('tient');
+      btn.classList.add('envoi');
+      btn.innerHTML = '';
+      const ic = svgIc('i-envoyer');
+      ic.classList.add('ic', 'ic-b');
+      btn.append(ic);
+      btn.setAttribute('aria-label', 'Envoyer');
+      verrou.classList.add('cache');
+      $('#iaGlisse').classList.add('cache');
+      $('#iaAnnuler').classList.remove('cache');
+    }
+  });
+  const relache = () => {
+    if (e && !e.verrou) finir(true);
+  };
+  btn.addEventListener('pointerup', relache);
+  btn.addEventListener('pointercancel', () => {
+    if (e && !e.verrou) finir(false);
+  });
+  btn.addEventListener('contextmenu', ev => ev.preventDefault());
+  $('#iaAnnuler').onclick = () => finir(false);
+}
 // voixAttente[id du champ] = { blob, sec }
 const voixAttente = {};
 let dicteEnCours = null;
@@ -1701,8 +1901,18 @@ function iconiser(b) {
     t.parentNode.insertBefore(ic, t.nextSibling);
   }
 }
+// Style naturel : pas d'émoji devant les titres
+const RE_EMO = /^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u;
+function sansEmoji(e) {
+  const t = e.firstChild;
+  if (t && t.nodeType === 3 && RE_EMO.test(t.data)) {
+    t.data = t.data.replace(RE_EMO, '');
+  }
+}
 function iconiserTout(rac) {
   if (rac.nodeType !== 1) return;
+  if (rac.matches('.etiquette')) sansEmoji(rac);
+  rac.querySelectorAll('.etiquette').forEach(sansEmoji);
   if (rac.matches('button, .btn')) iconiser(rac);
   rac.querySelectorAll('button, .btn')
     .forEach(iconiser);
@@ -1862,7 +2072,7 @@ function ajusterSaisie() { const t = $('#iaTexte'); t.style.height = 'auto'; t.s
 function brancherIA() {
   $('#iaForm').onsubmit = e => { e.preventDefault(); envoyerIA($('#iaTexte').value); };
   $('#iaTexte').addEventListener('input', ajusterSaisie);
-  dicter($('#iaTexte'), $('#iaMicro'), $('#iaVoix'));
+  micMaintenir();
   dicter($('#priereTexte'), $('#priereMicro'), $('#priereVoix'));
   $('#iaTexte').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(min-width:860px)').matches) { e.preventDefault(); envoyerIA($('#iaTexte').value); } });
   $('#iaEffacer').onclick = () => { etat.ia.forEach(x => x.a && effacerVoix(x.a)); etat.ia = []; sauver(); afficherIA(); };
