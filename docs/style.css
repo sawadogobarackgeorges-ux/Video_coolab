@@ -930,3 +930,65 @@ input[type=time]{color-scheme:light}
 .al-feuille-boite .al-stop{color:var(--doux)}
 @keyframes alMonte{from{transform:translateY(100%)}}
 .al-actions button{display:inline-flex;align-items:center;gap:5px}.al-actions button svg{width:16px;height:16px;flex:none}
+
+/* ===== Thèmes au choix (v5.7) ===== */
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:8px}
+.theme-choix{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px 10px;border-radius:18px;background:var(--surface);border:2px solid var(--bord);box-shadow:var(--ombre);transition:.25s var(--ease)}
+.theme-choix.on{border-color:var(--bleu);transform:translateY(-2px);box-shadow:0 0 0 4px color-mix(in srgb,var(--bleu) 18%,transparent),var(--ombre)}
+.theme-choix b{font-size:.95rem;color:var(--texte)}
+.theme-choix small{font-size:.72rem;color:var(--doux);text-align:center;line-height:1.2}
+.theme-apercu{position:relative;width:54px;height:54px;border-radius:50%;border:1px solid rgba(127,127,127,.25);overflow:hidden;box-shadow:inset 0 2px 6px rgba(0,0,0,.15)}
+.theme-apercu i{position:absolute;width:26px;height:26px;border-radius:50%}
+.theme-apercu i:first-child{left:7px;bottom:8px}
+.theme-apercu i:last-child{right:6px;top:7px;width:18px;height:18px}
+.theme-choix.on .theme-apercu::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:1.3rem;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+html,body,.carte,.btn,.menu,.ia-saisie{transition:background-color .35s,color .35s,border-color .35s}
+
+/* Thèmes clairs : on change les couleurs d'accent */
+html[data-theme=rose]{--fond:#fdf4f7;--fond2:#fbe9f0;--surface2:#fbeef3;--bleu:#c93b70;--violet:#d6457a;--rose:#d6457a;--or:#d08a3a;
+  --texte:#341526;--doux:#7d5a6b;--bord:rgba(52,21,38,.09);--degrade:linear-gradient(100deg,#c93b70,#f06f9a 45%,#f0a35e);
+  --bouton:linear-gradient(180deg,#ec6b98,#c93b70);--ombre:0 8px 24px rgba(52,21,38,.08)}
+html[data-theme=nature]{--fond:#f3f8f2;--fond2:#e6f1e4;--surface2:#eaf4e8;--bleu:#2f8a4f;--violet:#2f8a4f;--rose:#2f8a4f;--or:#c08a1f;
+  --texte:#14301d;--doux:#56705d;--bord:rgba(20,48,29,.09);--degrade:linear-gradient(100deg,#2f8a4f,#5bb377 45%,#d8a43a);
+  --bouton:linear-gradient(180deg,#4fb06f,#2f8a4f);--ombre:0 8px 24px rgba(20,48,29,.08)}
+html[data-theme=rose] .degrade,html[data-theme=nature] .degrade{background:var(--degrade);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+html[data-theme=rose] .hero .degrade,html[data-theme=nature] .hero .degrade{background:linear-gradient(100deg,#ffd98a 0%,#fff6dd 45%,#ffd98a 55%,#e8b452 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text}
+html[data-theme=rose] body{background:radial-gradient(70% 45% at 90% -5%,rgba(240,111,154,.16),transparent 60%),radial-gradient(60% 40% at 0% 100%,rgba(240,163,94,.12),transparent 60%),var(--fond)}
+html[data-theme=nature] body{background:radial-gradient(70% 45% at 90% -5%,rgba(91,179,119,.16),transparent 60%),radial-gradient(60% 40% at 0% 100%,rgba(216,164,58,.12),transparent 60%),var(--fond)}
+html[data-theme=rose] :is(.btn.principal,.ia-envoyer,.voix-jouer.on,#iaMicro.envoi){box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 0 #9c2a55,0 8px 18px rgba(201,59,112,.28)}
+html[data-theme=nature] :is(.btn.principal,.ia-envoyer,.voix-jouer.on,#iaMicro.envoi){box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 0 #1f6438,0 8px 18px rgba(47,138,79,.28)}
+html[data-theme=rose] .indic{box-shadow:0 6px 16px rgba(201,59,112,.35)}
+html[data-theme=nature] .indic{box-shadow:0 6px 16px rgba(47,138,79,.35)}
+html[data-theme=rose] .zone-priere,html[data-theme=rose] .recherche,html[data-theme=rose] .champ input,html[data-theme=rose] .champ-nu{background:var(--fond)}
+html[data-theme=nature] .zone-priere,html[data-theme=nature] .recherche,html[data-theme=nature] .champ input,html[data-theme=nature] .champ-nu{background:var(--fond)}
+
+/* Thèmes sombres */
+html[data-theme=nuit]{--fond:#101014;--fond2:#16161b;--surface:#1b1b21;--surface2:#24242c;--bleu:#7d97ff;--violet:#7d97ff;--rose:#ff5fa2;--or:#e9b85c;
+  --texte:#f3f3f6;--doux:#9d9daa;--bord:rgba(255,255,255,.08);--degrade:linear-gradient(100deg,#9fb2ff,#ffffff 45%,#ff8fc0);
+  --bouton:linear-gradient(180deg,#8aa2ff,#4f6ff0);--ombre:0 10px 28px rgba(0,0,0,.45);--clair-btn:#26262e;--clair-btn2:#1d1d23;--ombre-acc:rgba(79,111,240,.35);--bas-btn:#3149b8}
+html[data-theme=or]{--fond:#14110d;--fond2:#1b1712;--surface:#1f1a14;--surface2:#29231b;--bleu:#e2b766;--violet:#e2b766;--rose:#e2b766;--or:#e2b766;
+  --texte:#f5ecdc;--doux:#b0a38c;--bord:rgba(226,183,102,.12);--degrade:linear-gradient(100deg,#e2b766,#fff1c4 45%,#c9a15a);
+  --bouton:linear-gradient(180deg,#f0cd85,#c9973f);--ombre:0 10px 28px rgba(0,0,0,.5);--clair-btn:#2c251c;--clair-btn2:#221c15;--ombre-acc:rgba(226,183,102,.3);--bas-btn:#8a6427}
+html[data-theme=royal]{--fond:#151027;--fond2:#1c1533;--surface:#1f1838;--surface2:#2a2148;--bleu:#a98cff;--violet:#a98cff;--rose:#ff8fd0;--or:#ffd27a;
+  --texte:#f4f0ff;--doux:#a9a0c8;--bord:rgba(169,140,255,.14);--degrade:linear-gradient(100deg,#a98cff,#ffffff 45%,#ffd27a);
+  --bouton:linear-gradient(180deg,#b9a0ff,#7652e8);--ombre:0 10px 28px rgba(0,0,0,.5);--clair-btn:#2c2350;--clair-btn2:#221b3f;--ombre-acc:rgba(118,82,232,.4);--bas-btn:#4d32b0}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]){color-scheme:dark}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) body{background:radial-gradient(70% 45% at 90% -5%,var(--ombre-acc),transparent 60%),radial-gradient(60% 40% at 0% 100%,rgba(255,255,255,.03),transparent 60%),var(--fond)}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .degrade{background:var(--degrade);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) :is(.btn,.pilule,.rond,.micro){background:linear-gradient(180deg,var(--clair-btn),var(--clair-btn2));border:1px solid var(--bord);color:var(--texte);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 2px 0 rgba(0,0,0,.4),0 6px 14px rgba(0,0,0,.3)}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) :is(.btn.principal,.ia-envoyer,.voix-jouer.on,#iaMicro.envoi){background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),var(--bouton);color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 0 var(--bas-btn),0 8px 18px var(--ombre-acc)}
+html[data-theme=or] :is(.btn.principal,.ia-envoyer,.voix-jouer.on,#iaMicro.envoi,.menu-liens button.actif,.ia-msg.moi){color:#1d160c}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) :is(.voix-jouer,.ia-msg .ia-outils button,.priere .bas button,.al-actions button){background:var(--surface2);border:1px solid var(--bord);color:var(--texte)}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .menu{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),color-mix(in srgb,var(--surface) 70%,transparent)!important;
+  border:1px solid rgba(255,255,255,.1)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 18px 40px rgba(0,0,0,.5)!important}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .indic{box-shadow:0 6px 16px var(--ombre-acc)}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) :is(.ia-saisie,.ia-enreg,.ia-verrou,.voix-puce){background:var(--surface);border-color:var(--bord);box-shadow:0 10px 26px rgba(0,0,0,.4)}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) :is(.zone-priere,.recherche,.champ input,.champ-nu,.heure input,.al-nouvelle input[type=time]){background:var(--surface2);color:var(--texte);border-color:var(--bord)}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) input[type=time]{color-scheme:dark}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .photo-badge{border-color:var(--surface)}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .al-jours button{background:var(--surface2);border-color:var(--bord)}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .al-inter i{background:#45454f}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .parcours-anneau circle{stroke:rgba(255,255,255,.1)}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .al-feuille-boite .al-stop{color:var(--doux)}

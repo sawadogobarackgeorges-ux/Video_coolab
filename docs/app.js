@@ -489,7 +489,7 @@ function afficherPlans() {
 
 /* ================= Réglages + notifications ================= */
 function afficherParam() {
-  $('#pPrenom').value = etat.prenom; $('#pEmail').value = etat.email || ''; majAvatars();
+  $('#pPrenom').value = etat.prenom; $('#pEmail').value = etat.email || ''; majAvatars(); afficherThemes();
   const nc = Object.keys(etat.chapLus).length, pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
   $('#pStats').textContent = `${pl(etat.lus.length, 'jour')} de lecture · ${pl(nc, 'chapitre')} · ${pl(etat.favoris.length, 'favori')}`;
   $('#pNotif').checked = etat.notif && 'Notification' in window && Notification.permission === 'granted';
@@ -2297,3 +2297,30 @@ function copieNotes() {
   telecharger(new Blob([L.join('\n')], { type: 'text/plain;charset=utf-8' }), 'parolia_mes_prieres.txt');
   toast('Copie enregistrée dans Téléchargements 💾');
 }
+
+/* ================= Thèmes au choix ================= */
+const STYLES_APPLI = [
+  { id: '', nom: 'Lumière', desc: 'Blanc et bleu', c: ['#f4f7fc', '#1f4fd1', '#d99a2b'], meta: '#f4f7fc' },
+  { id: 'nuit', nom: 'Nuit', desc: 'Sombre et élégant', c: ['#101014', '#6d8bff', '#f3f3f6'], meta: '#101014' },
+  { id: 'or', nom: 'Or', desc: 'Sombre et doré', c: ['#14110d', '#e2b766', '#fff1c4'], meta: '#14110d' },
+  { id: 'rose', nom: 'Rose', desc: 'Doux et lumineux', c: ['#fdf4f7', '#d6457a', '#f0a35e'], meta: '#fdf4f7' },
+  { id: 'nature', nom: 'Nature', desc: 'Vert et paisible', c: ['#f3f8f2', '#2f8a4f', '#d8a43a'], meta: '#f3f8f2' },
+  { id: 'royal', nom: 'Royal', desc: 'Violet profond', c: ['#151027', '#9a7bff', '#ffd27a'], meta: '#151027' }
+];
+function appliquerTheme(id) {
+  if (id) document.documentElement.dataset.theme = id; else delete document.documentElement.dataset.theme;
+  const t = STYLES_APPLI.find(x => x.id === (id || '')) || STYLES_APPLI[0];
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t.meta);
+}
+function afficherThemes() {
+  const z = $('#pThemes'); if (!z) return; z.innerHTML = '';
+  STYLES_APPLI.forEach(t => {
+    const b = el('button', { class: 'theme-choix' + ((etat.theme || '') === t.id ? ' on' : ''), type: 'button',
+      onclick: () => { etat.theme = t.id; sauver(); appliquerTheme(t.id); afficherThemes(); vibrer(15); toast(`Thème ${t.nom} ✨`); } },
+      el('span', { class: 'theme-apercu', style: `background:${t.c[0]}` },
+        el('i', { style: `background:${t.c[1]}` }), el('i', { style: `background:${t.c[2]}` })),
+      el('b', {}, t.nom), el('small', {}, t.desc));
+    z.append(b);
+  });
+}
+appliquerTheme(etat.theme || '');

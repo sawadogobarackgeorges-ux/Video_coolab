@@ -6,6 +6,7 @@
 <title>Parolia</title>
 <meta name="description" content="Parolia : un verset chaque jour et des rappels pour lire la Bible (Louis Segond 1910).">
 <meta name="theme-color" content="#f4f7fc">
+<script>try{var t=(JSON.parse(localStorage.getItem('parolia')||'{}').theme)||'';if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -512,6 +513,9 @@
         </div>
       </div>
 
+      <p class="groupe-titre" id="titreTheme">Thème</p>
+      <div class="themes" id="pThemes"></div>
+
       <p class="groupe-titre" id="titreRappels">Rappels</p>
       <div class="groupe">
         <label class="ligne interrupteur"><svg class="ic"><use href="#i-cloche"/></svg><span>Notifications quotidiennes</span>
@@ -544,7 +548,7 @@
         <div class="ligne colonne"><p class="petit" style="margin:0">Texte biblique : <b>Louis Segond 1910</b> (domaine public). Parolia marche aussi sans Internet après la première ouverture. Tes données restent sur ton appareil. Polices Lora et Plus Jakarta Sans (licence libre OFL). Icônes 3D : Fluent Emoji de Microsoft (licence MIT).</p></div>
         <button class="ligne danger" id="pEffacer"><span>Tout effacer</span></button>
       </div>
-      <p class="version">Parolia · version 5.6 · créée par Sawadogo Barack · <a href="confidentialite.html" target="_blank" style="color:inherit">Confidentialité</a></p>
+      <p class="version">Parolia · version 5.7 · créée par Sawadogo Barack · <a href="confidentialite.html" target="_blank" style="color:inherit">Confidentialité</a></p>
     </section>
   </main>
 </div>
