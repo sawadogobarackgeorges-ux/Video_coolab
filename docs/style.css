@@ -992,3 +992,15 @@ html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .al-jours button{b
 html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .al-inter i{background:#45454f}
 html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .parcours-anneau circle{stroke:rgba(255,255,255,.1)}
 html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .al-feuille-boite .al-stop{color:var(--doux)}
+
+/* ===== Versions de la Bible ===== */
+.version-pill{display:flex;align-items:center;gap:8px;margin:0 auto 14px;padding:7px 14px 7px 7px;border-radius:999px;background:var(--surface);border:1px solid var(--bord);box-shadow:var(--ombre);color:var(--texte);font-weight:600;font-size:.9rem;max-width:100%}
+.version-pill b{color:var(--bleu);margin-left:2px}
+.vp-court{display:inline-grid;place-items:center;min-width:40px;height:28px;padding:0 8px;border-radius:999px;background:var(--bouton);color:#fff;font-size:.75rem;font-weight:800;letter-spacing:.5px}
+html[data-theme=or] .vp-court{color:#1d160c}
+.version-boite{max-height:85vh;overflow:auto}
+.version-boite .etiquette{margin:8px 0 0}
+.version-choix{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:16px;background:var(--surface2);border:2px solid transparent;color:var(--texte);text-align:left;font-weight:600}
+.version-choix.on{border-color:var(--bleu)}
+.version-choix .vc-nom{flex:1}
+.version-choix b{color:var(--bleu)}

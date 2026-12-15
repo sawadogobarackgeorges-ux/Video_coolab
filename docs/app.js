@@ -404,7 +404,9 @@ function afficherLivres(focus = false) {
     testament = t; seg.classList.toggle('nt', t === 'NT'); seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e.currentTarget)); champ.value = ''; remplir();
   } }, t === 'AT' ? 'Ancien Testament' : 'Nouveau Testament')));
   champ.addEventListener('input', remplir);
-  remplir(); zone.append(champ, seg, liste);
+  const ver = versionActuelle();
+  remplir(); zone.append(el('button', { class: 'version-pill', onclick: choisirVersion },
+    el('span', { class: 'vp-court' }, ver.court), el('span', {}, ver.nom), el('b', {}, '▾')), champ, seg, liste);
   if (focus) setTimeout(() => champ.focus(), 300);
 }
 function afficherChapitres(n) {
@@ -431,9 +433,14 @@ async function ouvrirChapitre(b, c, suite = null) {
   $('#lireEcouter').classList.remove('cache'); $('#lireEspace').classList.add('cache');
   if (!V.actif) { V.b = b; V.c = c; V.suite = suite; } else { V.b = b; V.c = c; V.suite = suite; }
   const zone = $('#lireContenu');
-  const versets = (await chargerLivre(b))[c - 1] || [];
+  const ver = versionActuelle();
+  let versets = (await chargerVersion(b))[c - 1] || [], repli = false;
+  if (ver.id && !versets.length) { versets = (await chargerLivre(b))[c - 1] || []; repli = true; }
   zone.innerHTML = '';
-  const texte = el('div', { class: 'texte-chapitre' }, el('span', { class: 'chap-num' }, String(c)));
+  zone.append(el('button', { class: 'version-pill', onclick: choisirVersion },
+    el('span', { class: 'vp-court' }, ver.court), el('span', {}, ver.nom), el('b', {}, '▾')));
+  if (repli) zone.append(el('p', { class: 'petit' }, `Ce chapitre n'existe pas dans ${ver.nom} : texte Louis Segond affiché.`));
+  const texte = el('div', { class: 'texte-chapitre', lang: repli ? 'fr' : ver.lang.slice(0, 2) }, el('span', { class: 'chap-num' }, String(c)));
   versets.forEach((t, i) => {
     const ref = `${l.name} ${c}:${i + 1}`;
     texte.append(el('span', { class: `v${estFavori(ref) ? ' fav' : ''}`, 'data-t': t, onclick: e => { e.currentTarget.classList.add('choisi'); ouvrirFeuille({ ref, text: t }, e.currentTarget); } }, el('sup', {}, String(i + 1)), t + ' '));
@@ -760,9 +767,11 @@ function voixFr() {
   return vs.find(v => /^fr(-|_)FR/i.test(v.lang) && /google/i.test(v.name)) || vs.find(v => /^fr(-|_)FR/i.test(v.lang)) || vs.find(v => /^fr/i.test(v.lang)) || null;
 }
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => {};
-function dire(texte, fin) {
+function dire(texte, fin, lang = 'fr-FR') {
   const u = new SpeechSynthesisUtterance(texte.replace(/«|»/g, ''));
-  u.lang = 'fr-FR'; const v = voixFr(); if (v) u.voice = v; u.rate = V.vitesse; u.pitch = 1;
+  u.lang = lang;
+  const v = lang === 'fr-FR' ? voixFr() : speechSynthesis.getVoices().find(x => x.lang.replace('_', '-').startsWith(lang.slice(0, 2)));
+  if (v) u.voice = v; u.rate = V.vitesse; u.pitch = 1;
   u.onend = fin; u.onerror = e => { if (e.error !== 'interrupted' && e.error !== 'canceled') fin && fin(); };
   speechSynthesis.speak(u);
 }
@@ -787,7 +796,7 @@ function lireVerset(i) {
     // sécurité : si la voix ne parle pas vraiment (aucune voix installée), on s'arrête
     if (texte.length > 40 && Date.now() - t0 < 300) { if (++V.rates >= 3) { arreterVoix(); toast('Aucune voix française trouvée. Installe « Synthèse vocale Google » dans les paramètres Android.'); return; } } else V.rates = 0;
     lireVerset(i + 1);
-  });
+  }, versionActuelle().lang);
 }
 async function finChapitreVoix() {
   etat.chapLus[`${V.b}:${V.c}`] = 1; sauver(); majCompteurs();
@@ -2324,3 +2333,41 @@ function afficherThemes() {
   });
 }
 appliquerTheme(etat.theme || '');
+
+
+/* ================= Versions de la Bible (libres de droits) ================= */
+const VERSIONS = [
+  { id: '', court: 'LSG', nom: 'Louis Segond 1910', langue: 'Français', lang: 'fr-FR' },
+  { id: 'darby', court: 'DBY', nom: 'Darby 1885', langue: 'Français', lang: 'fr-FR' },
+  { id: 'martin', court: 'MAR', nom: 'David Martin 1744', langue: 'Français', lang: 'fr-FR' },
+  { id: 'crampon', court: 'CRA', nom: 'Crampon 1923 (catholique)', langue: 'Français', lang: 'fr-FR' },
+  { id: 'kjv', court: 'KJV', nom: 'King James Version', langue: 'English', lang: 'en-GB' },
+  { id: 'rv1909', court: 'RV', nom: 'Reina-Valera 1909', langue: 'Español', lang: 'es-ES' },
+  { id: 'livre', court: 'BL', nom: 'Bíblia Livre', langue: 'Português', lang: 'pt-BR' }
+];
+const cacheVersions = {};
+const versionActuelle = () => VERSIONS.find(v => v.id === (etat.version || '')) || VERSIONS[0];
+async function chargerVersion(n) {
+  const v = versionActuelle(); if (!v.id) return chargerLivre(n);
+  const cle = v.id + n;
+  if (!cacheVersions[cle]) cacheVersions[cle] = await fetch(`data/${v.id}/b${String(n).padStart(2, '0')}.json`).then(r => r.json()).catch(() => []);
+  return cacheVersions[cle];
+}
+function choisirVersion() {
+  const f = el('div', { class: 'al-feuille' });
+  const boite = el('div', { class: 'al-feuille-boite version-boite' }, el('h3', {}, '📖 Choisis ta version'));
+  let langue = '';
+  VERSIONS.forEach(v => {
+    if (v.langue !== langue) { langue = v.langue; boite.append(el('p', { class: 'etiquette' }, langue)); }
+    boite.append(el('button', { class: 'version-choix' + ((etat.version || '') === v.id ? ' on' : ''), onclick: () => {
+      etat.version = v.id; sauver(); f.remove(); toast(`Version : ${v.nom} 📖`);
+      if (V.actif) arreterVoix();
+      const [b, c] = etat.dernier || [];
+      if ($('#lireEcouter') && !$('#lireEcouter').classList.contains('cache') && b) ouvrirChapitre(b, c); else afficherLivres();
+    } }, el('span', { class: 'vp-court' }, v.court), el('span', { class: 'vc-nom' }, v.nom), (etat.version || '') === v.id ? el('b', {}, '✓') : ''));
+  });
+  boite.append(el('p', { class: 'petit' }, 'Ces versions sont libres de droits. Les versions récentes (Segond 21, Semeur, TOB…) appartiennent à leurs éditeurs.'),
+    el('button', { class: 'al-stop', onclick: () => f.remove() }, 'Fermer'));
+  f.append(boite); f.addEventListener('click', e => { if (e.target === f) f.remove(); });
+  document.body.append(f);
+}
