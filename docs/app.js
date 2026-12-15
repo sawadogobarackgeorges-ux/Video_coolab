@@ -1233,7 +1233,13 @@ function questionQuiz() {
   $('#qjNum').textContent = `Question ${Z.i + 1} / ${Z.qs.length} · ${Z.mode === 'niveau' ? `Niveau ${Z.lvl} · ${livre(livreDuNiveau(Z.lvl)).name}` : (THEMES.find(t => t.id === q.th) || THEMES[0]).nom}`;
   const scene = $('#qjScene');
   scene.style.backgroundImage = urlPaysage(q.q.length * 7 + Z.i);
-  if (Z.mode === 'niveau') {
+  scene.classList.remove('illus');
+  if (Z.mode === 'niveau' && aIllus(Z.lvl)) {
+    scene.style.backgroundImage = `url(${sceneLivre(Z.lvl)})`;
+    scene.classList.add('illus');
+    scene.replaceChildren();
+  } else if (Z.mode === 'niveau') {
+    scene.classList.remove('illus');
     scene.replaceChildren(el('div', { class: 'qj-livre' }, el('i', { class: 'niv-halo' }), el('img', { src: imgLivre(Z.lvl), alt: '' })));
   } else scene.replaceChildren(q.video && !q.s ? el('video', { src: q.video, autoplay: '', muted: '', loop: '', playsinline: '' }) :
     el('div', { class: 'qj-emojis' }, ...[...new Intl.Segmenter().segment(q.s || '📖✨')].map((s, k) => el('span', { style: `--k:${k}` }, s.segment))));
@@ -1322,6 +1328,9 @@ function afficherChemin() {
   const niv = etat.quiz.niv || {}, act = niveauActuel(), max = Math.max(act + 8, Z.vus);
   $('#nivTitre').textContent = `Niveau ${act}`;
   $('#nivImg').src = imgLivre(act);
+  const tete = document.querySelector('.niv-tete');
+  tete.classList.toggle('illus', aIllus(act));
+  tete.style.setProperty('--scene', aIllus(act) ? `url(${sceneLivre(act)})` : 'none');
   $('#nivSous').textContent = `${livre(livreDuNiveau(act)).name || ''} · ${['', 'Facile 🌱', 'Moyen 🔥', 'Expert 👑'][difficulte(act)]}${tourDuNiveau(act) > 1 ? ` · Tour ${tourDuNiveau(act)}` : ''}`;
   const ch = $('#nivChemin'); ch.replaceChildren();
   for (let n = 1; n <= max; n++) {
@@ -1331,14 +1340,20 @@ function afficherChemin() {
     const verrou = n > act, et = niv[n] || 0;
     ch.append(el('div', { class: `niv-noeud${verrou ? ' verrou' : ''}${n === act ? ' actuel' : ''}`, style: `--x:${x};--c1:${c[0]};--c2:${c[1]};animation-delay:${Math.min(n, 12) * .03}s` },
       el('button', { class: 'niv-rond', 'aria-label': `Niveau ${n}`, onclick: () => verrou ? (toast('Termine d\'abord les niveaux précédents 🔒'), vibrer(20)) : lancerNiveau(n) },
-        el('img', { class: 'niv-img', src: imgLivre(n), alt: '', loading: 'lazy' }),
+        aIllus(n) ? el('img', { class: 'niv-photo', src: rondLivre(n), alt: '', loading: 'lazy' }) : el('img', { class: 'niv-img', src: imgLivre(n), alt: '', loading: 'lazy' }),
         el('span', { class: 'niv-num' }, verrou ? '🔒' : String(n))),
       el('div', { class: 'niv-etoiles' }, et ? '★'.repeat(et) + '☆'.repeat(3 - et) : ''),
       el('div', { class: 'niv-livre' }, livre(livreDuNiveau(n)).name || '')));
   }
   setTimeout(() => { const a = ch.querySelector('.actuel'); if (a && $('#v-quiz').classList.contains('active') && !$('#quizAccueil').classList.contains('cache')) a.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 400);
 }
-const imgLivre = n => `img/livres/${String(livreDuNiveau(n)).padStart(2, '0')}.webp`;
+// Illustrations peintes (envoyées par Barack) : livres qui en ont une
+const ILLUS = new Set([1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23]);
+const nn = n => String(livreDuNiveau(n)).padStart(2, '0');
+const aIllus = n => ILLUS.has(livreDuNiveau(n));
+const imgLivre = n => `img/livres/${nn(n)}.webp`;
+const rondLivre = n => aIllus(n) ? `img/ronds/${nn(n)}.webp` : imgLivre(n);
+const sceneLivre = n => `img/scenes/${nn(n)}.webp`;
 const nomLivre = s => (s || '').replace(/\s*\d+[:.]\d+.*$/, '').trim().toLowerCase();
 async function questionsVerset(b, nb, d = 1) {
   // Questions toujours justes, tirées du texte de la Bible : « complète le verset » et « de quel livre ? »
