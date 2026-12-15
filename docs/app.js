@@ -874,7 +874,7 @@ function fondAnime() {
   const cv = $('#fond'), x = cv.getContext('2d'); let W, H; const pts = [];
   const taille = () => { W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; };
   taille(); addEventListener('resize', taille);
-  const coul = ['255,231,170', '236,201,131', '255,214,160'];
+  const coul = ['59,130,246', '217,154,43', '99,140,240'];
   for (let i = 0; i < 60; i++) pts.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.8 + .4, v: Math.random() * .0002 + .00005, p: Math.random() * 6, c: coul[i % 3] });
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
   (function boucle(t) {
@@ -1233,7 +1233,9 @@ function questionQuiz() {
   $('#qjNum').textContent = `Question ${Z.i + 1} / ${Z.qs.length} · ${Z.mode === 'niveau' ? `Niveau ${Z.lvl} · ${livre(livreDuNiveau(Z.lvl)).name}` : (THEMES.find(t => t.id === q.th) || THEMES[0]).nom}`;
   const scene = $('#qjScene');
   scene.style.backgroundImage = urlPaysage(q.q.length * 7 + Z.i);
-  scene.replaceChildren(q.video && !q.s ? el('video', { src: q.video, autoplay: '', muted: '', loop: '', playsinline: '' }) :
+  if (Z.mode === 'niveau') {
+    scene.replaceChildren(el('div', { class: 'qj-livre' }, el('i', { class: 'niv-halo' }), el('img', { src: imgLivre(Z.lvl), alt: '' })));
+  } else scene.replaceChildren(q.video && !q.s ? el('video', { src: q.video, autoplay: '', muted: '', loop: '', playsinline: '' }) :
     el('div', { class: 'qj-emojis' }, ...[...new Intl.Segmenter().segment(q.s || '📖✨')].map((s, k) => el('span', { style: `--k:${k}` }, s.segment))));
   const h = $('#qjQuestion'); h.textContent = q.q; h.classList.remove('entre'); void h.offsetWidth; h.classList.add('entre');
   const bonne = q.r[0], opts = melanger([...q.r]);
@@ -1319,6 +1321,7 @@ const COULEURS_NIV = [['#ffb347', '#ff7a59'], ['#46d28c', '#2b9f6b'], ['#7ea6ff'
 function afficherChemin() {
   const niv = etat.quiz.niv || {}, act = niveauActuel(), max = Math.max(act + 8, Z.vus);
   $('#nivTitre').textContent = `Niveau ${act}`;
+  $('#nivImg').src = imgLivre(act);
   $('#nivSous').textContent = `${livre(livreDuNiveau(act)).name || ''} · ${['', 'Facile 🌱', 'Moyen 🔥', 'Expert 👑'][difficulte(act)]}${tourDuNiveau(act) > 1 ? ` · Tour ${tourDuNiveau(act)}` : ''}`;
   const ch = $('#nivChemin'); ch.replaceChildren();
   for (let n = 1; n <= max; n++) {
@@ -1327,12 +1330,15 @@ function afficherChemin() {
     if (n > 1 && (n - 1) % 66 !== 0) ch.append(el('div', { class: 'niv-trait', style: `--x:${Math.round((x + Math.sin((n - 1) * 0.9) * 70) / 2)}` }));
     const verrou = n > act, et = niv[n] || 0;
     ch.append(el('div', { class: `niv-noeud${verrou ? ' verrou' : ''}${n === act ? ' actuel' : ''}`, style: `--x:${x};--c1:${c[0]};--c2:${c[1]};animation-delay:${Math.min(n, 12) * .03}s` },
-      el('button', { class: 'niv-rond', 'aria-label': `Niveau ${n}`, onclick: () => verrou ? (toast('Termine d\'abord les niveaux précédents 🔒'), vibrer(20)) : lancerNiveau(n) }, verrou ? '🔒' : String(n)),
+      el('button', { class: 'niv-rond', 'aria-label': `Niveau ${n}`, onclick: () => verrou ? (toast('Termine d\'abord les niveaux précédents 🔒'), vibrer(20)) : lancerNiveau(n) },
+        el('img', { class: 'niv-img', src: imgLivre(n), alt: '', loading: 'lazy' }),
+        el('span', { class: 'niv-num' }, verrou ? '🔒' : String(n))),
       el('div', { class: 'niv-etoiles' }, et ? '★'.repeat(et) + '☆'.repeat(3 - et) : ''),
       el('div', { class: 'niv-livre' }, livre(livreDuNiveau(n)).name || '')));
   }
   setTimeout(() => { const a = ch.querySelector('.actuel'); if (a && $('#v-quiz').classList.contains('active') && !$('#quizAccueil').classList.contains('cache')) a.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 400);
 }
+const imgLivre = n => `img/livres/${String(livreDuNiveau(n)).padStart(2, '0')}.webp`;
 const nomLivre = s => (s || '').replace(/\s*\d+[:.]\d+.*$/, '').trim().toLowerCase();
 async function questionsVerset(b, nb, d = 1) {
   // Questions toujours justes, tirées du texte de la Bible : « complète le verset » et « de quel livre ? »
