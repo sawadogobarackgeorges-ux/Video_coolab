@@ -2701,10 +2701,10 @@ function feteBienvenue() {
 /* ================= Guide d'installation en images (v5.16) ================= */
 const GUIDE_INST = {
   android: [
-    { t: 'Ouvre Chrome', d: 'Ouvre l’application Chrome et tape l’adresse de Parolia en haut (pas dans Google).', e: 'adresse' },
-    { t: 'Touche les 3 points ⋮', d: 'En haut à droite de Chrome, touche les trois petits points.', e: 'points' },
-    { t: '« Ajouter à l’écran d’accueil »', d: 'Fais défiler le menu et touche « Ajouter à l’écran d’accueil » (parfois écrit « Installer l’application »).', e: 'menu' },
-    { t: 'Touche « Installer »', d: 'Une fenêtre s’ouvre : touche « Installer ». Si on te propose « Installer » ou « Créer un raccourci », choisis « Installer ».', e: 'confirmer' },
+    { t: 'Ouvre le lien dans Chrome', d: 'Ouvre l’application Chrome et tape l’adresse de Parolia dans la barre du haut (pas dans Google).', e: 'adresse' },
+    { t: 'Touche les 3 points ⋮', d: 'Tout en haut à droite de Chrome.', e: 'points' },
+    { t: '« Installer et créer un raccourci »', d: 'Descends un peu dans le menu et touche ce bouton. (Si le lien s’est ouvert depuis WhatsApp, le menu est plus court, mais le bouton est le même.)', e: 'menu' },
+    { t: 'Touche « Installer »', d: 'Une petite fenêtre s’ouvre : touche « Installer ».', e: 'confirmer' },
     { t: 'C’est prêt ! 🎉', d: 'L’icône Parolia apparaît sur ton écran d’accueil. Ouvre-la comme une vraie appli.', e: 'accueil' }
   ],
   iphone: [
@@ -2731,23 +2731,15 @@ function ecranGuide(e, os) {
   }
   const page = el('div', { class: 'gi-page' }, el('img', { src: 'img/guide/page.webp', alt: '' }));
   if (os === 'android') {
-    const barre = el('div', { class: 'gi-chrome' },
-      el('span', { class: 'gi-ch-ic' }, '⌂'),
-      el('span', { class: 'gi-adr' + (e === 'adresse' ? ' gi-vise' : '') }, el('i', {}, '⚙'), dom),
-      el('span', { class: 'gi-onglet' }, '1'),
-      el('span', { class: 'gi-pts' + (e === 'points' ? ' gi-vise' : '') }, '⋮'));
-    t.append(etat_, barre, page);
-    if (e === 'menu') t.append(el('div', { class: 'gi-menu' },
-      el('div', { class: 'gi-menu-ics' }, el('span', {}, '→'), el('span', {}, '☆'), el('span', {}, '⤓'), el('span', {}, 'ⓘ'), el('span', {}, '↻')),
-      ...['Nouvel onglet', 'Nouvel onglet de navigation privée', 'Historique', 'Supprimer les données de navigation', 'Téléchargements', 'Favoris', 'Onglets récents', 'Partager…', 'Rechercher dans la page', 'Traduire…']
-        .map(x => el('div', {}, x)),
-      el('div', { class: 'gi-vise' }, 'Ajouter à l’écran d’accueil'),
-      el('div', {}, 'Version pour ordinateur'), el('div', {}, 'Paramètres')));
-    if (e === 'confirmer') t.append(el('div', { class: 'gi-voile' }), el('div', { class: 'gi-dialogue' },
+    const cibles = { adresse: [30.7, 7, 46, 3.9], points: [92.4, 7, 6.6, 3.9], menu: [45.7, 86.4, 51.6, 4.6] };
+    const r = el('div', { class: 'gi-tel gi-reel' }, el('img', { src: 'img/guide/' + (e === 'menu' ? 'chrome_menu' : 'chrome_page') + '.webp', alt: '' }));
+    const c = cibles[e];
+    if (c) r.append(el('span', { class: 'gi-cible gi-vise', style: 'left:' + c[0] + '%;top:' + c[1] + '%;width:' + c[2] + '%;height:' + c[3] + '%' }));
+    if (e === 'confirmer') r.append(el('div', { class: 'gi-voile' }), el('div', { class: 'gi-dialogue' },
       el('p', {}, 'Installer l’application'),
       el('div', { class: 'gi-mini' }, el('img', { src: 'icons/app.png', alt: '' }), el('div', {}, el('b', {}, 'Parolia'), el('small', {}, dom))),
       el('div', { class: 'gi-btns' }, el('span', {}, 'Annuler'), el('span', { class: 'gi-vise gi-ok' }, 'Installer'))));
-    return t;
+    return r;
   }
   t.append(etat_, page);
   if (e === 'menuIos') t.append(el('div', { class: 'gi-voile' }), el('div', { class: 'gi-menu ios' },
