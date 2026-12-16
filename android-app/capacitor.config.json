@@ -1,0 +1,8 @@
+{
+  "appId": "com.parolia.app",
+  "appName": "Parolia",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#f4f7fc"
+  }
+}
