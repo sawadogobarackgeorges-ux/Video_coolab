@@ -59,6 +59,7 @@
   <symbol id="i-copier" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
   <symbol id="i-partager" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9.5" r="1.8" fill="currentColor"/><path d="m4 18 5-5 3.5 3.5L15 14l5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-groupe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.2c2.4.1 4 1.6 4.5 4.3"/></g></symbol>
   <symbol id="i-cloche" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-retour" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -204,6 +205,7 @@
       <button data-vue="quiz"><svg><use href="#i-trophee"/></svg><span>Quiz</span></button>
       <button data-vue="mediter"><svg><use href="#i-mediter"/></svg><span>Méditer</span></button>
       <button data-vue="ia"><svg><use href="#i-ia"/></svg><span>Parolia IA</span></button>
+      <button data-vue="commu"><svg><use href="#i-groupe"/></svg><span>Communauté</span></button>
       <button data-vue="param"><svg><use href="#i-reglage"/></svg><span>Réglages</span></button>
     </div>
   </nav>
@@ -490,6 +492,27 @@
       </form>
     </section>
 
+    <!-- COMMUNAUTÉ -->
+    <section id="v-commu" class="vue">
+      <header class="entete"><h2>La <span class="degrade">communauté</span></h2><button class="rond" id="commuRafraichir" aria-label="Actualiser" title="Actualiser">↻</button></header>
+      <p class="commu-intro">Prières, témoignages et encouragements de toute la famille Parolia.</p>
+      <article class="carte commu-ecrire">
+        <div class="commu-types" id="commuTypes">
+          <button type="button" data-t="priere" class="on">🙏 Prière</button>
+          <button type="button" data-t="temoignage">✨ Témoignage</button>
+          <button type="button" data-t="question">❓ Question</button>
+          <button type="button" data-t="encouragement">💛 Encouragement</button>
+        </div>
+        <textarea id="commuTexte" class="zone-priere" rows="3" maxlength="600" placeholder="Partage un sujet de prière avec la communauté…"></textarea>
+        <div class="commu-bas"><small id="commuCompte">0 / 600</small><button class="btn principal" id="commuPublier">Publier</button></div>
+        <p class="petit commu-regles">Sois bienveillant. Ne donne jamais ton numéro, ton adresse, ton école ni un lien. Chaque message est vérifié avant d'apparaître.</p>
+      </article>
+      <div class="commu-filtres" id="commuFiltres">
+        <button data-f="" class="on">Tout</button><button data-f="priere">Prières</button><button data-f="temoignage">Témoignages</button><button data-f="question">Questions</button><button data-f="encouragement">Encouragements</button>
+      </div>
+      <div id="commuFil"></div>
+    </section>
+
     <!-- FAVORIS -->
     <section id="v-favoris" class="vue">
       <header class="entete"><h2>Mes <span class="degrade">favoris</span></h2></header>
@@ -551,7 +574,7 @@
         <button class="ligne" id="pDeconnexion"><span>🚪 Se déconnecter</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
         <button class="ligne danger" id="pEffacer"><span>Tout effacer</span></button>
       </div>
-      <p class="version">Parolia · version 5.11 · créée par Sawadogo Barack · <a href="confidentialite.html" target="_blank" style="color:inherit">Confidentialité</a></p>
+      <p class="version">Parolia · version 5.12 · créée par Sawadogo Barack · <a href="confidentialite.html" target="_blank" style="color:inherit">Confidentialité</a></p>
     </section>
   </main>
 </div>

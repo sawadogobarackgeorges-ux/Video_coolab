@@ -859,7 +859,7 @@ function brancherVoix() {
 }
 
 /* ================= Navigation ================= */
-const ORDRE = ['accueil', 'lire', 'plans', 'quiz', 'mediter', 'ia', 'param'];
+const ORDRE = ['accueil', 'lire', 'plans', 'quiz', 'mediter', 'ia', 'commu', 'param'];
 
 function placerIndic(nom) {
   const i = ORDRE.indexOf(nom), ind = $('#indic'); ind.style.opacity = i < 0 ? 0 : 1; if (i < 0) return;
@@ -874,7 +874,8 @@ function allerVue(nom, rafraichir = true) {
   document.querySelectorAll('.vue').forEach(v => v.classList.toggle('active', v.id === `v-${nom}`));
   document.querySelectorAll('.menu-liens button').forEach(b => b.classList.toggle('actif', b.dataset.vue === nom));
   placerIndic(nom);
-  if (rafraichir) ({ accueil: afficherAccueil, lire: () => afficherLivres(), plans: afficherPlans, mediter: afficherMediter, favoris: afficherFavoris, param: afficherParam, quiz: afficherQuiz, ia: afficherIA })[nom]();
+  if (rafraichir) ({ accueil: afficherAccueil, lire: () => afficherLivres(), plans: afficherPlans, mediter: afficherMediter, favoris: afficherFavoris, param: afficherParam, quiz: afficherQuiz, ia: afficherIA, commu: afficherCommu })[nom]();
+  if (nom !== 'commu') clearInterval(COM.minuteur);
   window.scrollTo(0, 0);
 }
 addEventListener('resize', () => { const a = document.querySelector('.menu-liens button.actif'); if (a) placerIndic(a.dataset.vue); });
@@ -984,7 +985,7 @@ async function demarrer() {
   $('#hero').addEventListener('touchstart', e => hx = e.touches[0].clientX, { passive: true });
   $('#hero').addEventListener('touchend', e => { if (hx != null && Math.abs(e.changedTouches[0].clientX - hx) > 70) { etat.decalage += e.changedTouches[0].clientX < hx ? 1 : -1; sauver(); afficherVerset(); } hx = null; });
 
-  brancherMediter(); brancherAlarmes(); brancherVoix();
+  brancherMediter(); brancherAlarmes(); brancherCommu(); brancherVoix();
   $('#feuille').onclick = e => { if (e.target.id === 'feuille') fermerFeuille(); };
   $('#fFavori').onclick = () => { const oui = basculerFavori(versetFeuille); majCoeur($('#fFavori'), oui); if (spanFeuille) spanFeuille.classList.toggle('fav', oui); afficherFavorisAccueil(); if ($('#v-favoris').classList.contains('active')) afficherFavoris(); };
   $('#fCopier').onclick = () => { copier(versetFeuille); fermerFeuille(); };
@@ -2472,3 +2473,151 @@ function afficherPolices() {
   // Rotation : on autorise toutes les orientations quand c'est possible
   try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) {}
 })();
+
+/* ================= Communauté ================= */
+const COM = { posts: [], reponses: [], filtre: '', type: 'priere', minuteur: null, ouverts: {}, charge: false };
+const TYPES_COM = {
+  priere: ['🙏', 'Prière', 'Partage un sujet de prière avec la communauté…'],
+  temoignage: ['✨', 'Témoignage', 'Raconte ce que Dieu a fait pour toi…'],
+  question: ['❓', 'Question', 'Pose une question sur la Bible ou la foi…'],
+  encouragement: ['💛', 'Encouragement', 'Écris un mot pour encourager les autres…']
+};
+const ERREURS_COM = {
+  lien: 'Les liens ne sont pas autorisés dans la communauté 🙏',
+  contact: 'Pour ta sécurité, ne partage ni numéro, ni email, ni adresse 🙏',
+  refuse: 'Ce message n\'a pas été accepté. Reste bienveillant et respectueux 🙏',
+  limite: 'Tu as beaucoup publié aujourd\'hui. Reviens demain 🙏',
+  compte: 'Connecte-toi avec ton email pour publier.',
+  vide: 'Ton message est trop court.',
+  reseau: 'Pas de connexion internet.'
+};
+const ilYa = t => {
+  const s = Math.max(0, (Date.now() - t) / 1000);
+  if (s < 60) return 'à l\'instant';
+  if (s < 3600) return `il y a ${Math.floor(s / 60)} min`;
+  if (s < 86400) return `il y a ${Math.floor(s / 3600)} h`;
+  if (s < 604800) return `il y a ${Math.floor(s / 86400)} j`;
+  return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+};
+const couleurNom = n => `hsl(${[...(n || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) * 37 % 360} 62% 52%)`;
+const prie = () => (etat.commuPrie = etat.commuPrie || {});
+async function chargerCommu(silence = false) {
+  if (COM.charge) return; COM.charge = true;
+  const r = await serveur('commu_lire', { email: etat.email });
+  COM.charge = false;
+  if (r.ok) { COM.posts = r.posts || []; COM.reponses = r.reponses || []; COM.erreur = ''; }
+  else COM.erreur = r.erreur === 'reseau' ? 'reseau' : 'bientot';
+  if ($('#v-commu').classList.contains('active')) dessinerCommu();
+  else if (!silence) dessinerCommu();
+}
+function afficherCommu() {
+  document.querySelectorAll('#commuTypes button').forEach(b => b.classList.toggle('on', b.dataset.t === COM.type));
+  if (!COM.posts.length && !COM.erreur) $('#commuFil').replaceChildren(...[0, 1, 2].map(() => el('div', { class: 'commu-post squelette' }, el('i'), el('i'), el('i'))));
+  else dessinerCommu();
+  chargerCommu();
+  clearInterval(COM.minuteur);
+  COM.minuteur = setInterval(() => { if (document.visibilityState === 'visible') chargerCommu(true); }, 25000);
+}
+function dessinerCommu() {
+  const fil = $('#commuFil');
+  if (COM.erreur) {
+    fil.replaceChildren(el('div', { class: 'commu-vide' }, el('div', { class: 'commu-vide-ic' }, COM.erreur === 'reseau' ? '📡' : '🕊️'),
+      el('h3', {}, COM.erreur === 'reseau' ? 'Pas de connexion' : 'La communauté s\'ouvre bientôt'),
+      el('p', {}, COM.erreur === 'reseau' ? 'Vérifie ta connexion internet, puis réessaie.' : 'Encore un petit instant : la communauté Parolia se prépare.')));
+    return;
+  }
+  const caches = etat.commuCaches || [];
+  const liste = COM.posts.filter(p => (!COM.filtre || p.type === COM.filtre) && !caches.includes(p.id));
+  if (!liste.length) {
+    fil.replaceChildren(el('div', { class: 'commu-vide' }, el('div', { class: 'commu-vide-ic' }, '🌱'),
+      el('h3', {}, 'Sois le premier !'), el('p', {}, 'Partage une prière ou un témoignage pour commencer la communauté.')));
+    return;
+  }
+  fil.replaceChildren(...liste.map(carteCommu));
+}
+function avatarCommu(p) {
+  return el('span', { class: 'commu-av', style: `background:${couleurNom(p.prenom)}` }, (p.prenom || '?').trim().charAt(0).toUpperCase());
+}
+function carteCommu(p) {
+  const [ic, nomType] = TYPES_COM[p.type] || TYPES_COM.encouragement;
+  const reps = COM.reponses.filter(r => r.parent === p.id);
+  const dejaPrie = !!prie()[p.id];
+  const boutonPrier = el('button', { class: 'commu-act' + (dejaPrie ? ' on' : ''), onclick: async e => {
+    const b = e.currentTarget, annuler = !!prie()[p.id];
+    if (annuler) delete prie()[p.id]; else prie()[p.id] = 1;
+    p.prieres = Math.max(0, p.prieres + (annuler ? -1 : 1)); sauver();
+    b.classList.toggle('on', !annuler); b.querySelector('b').textContent = p.prieres || '';
+    if (!annuler) { vibrer(15); b.classList.add('pop'); setTimeout(() => b.classList.remove('pop'), 500); toast(p.type === 'priere' ? 'Merci de prier pour ce sujet 🙏' : 'Amen 🙏'); }
+    serveur('commu_prier', { id: p.id, annuler });
+  } }, p.type === 'priere' ? '🙏 Je prie' : '🙌 Amen', el('b', {}, p.prieres ? String(p.prieres) : ''));
+  const zoneRep = el('div', { class: 'commu-reponses' + (COM.ouverts[p.id] ? '' : ' cache') },
+    ...reps.map(r => el('div', { class: 'commu-rep' }, avatarCommu(r),
+      el('div', {}, el('p', { class: 'commu-rep-tete' }, el('b', {}, r.prenom), el('small', {}, ' · ' + ilYa(r.t))), el('p', {}, r.texte)))),
+    formReponse(p));
+  const plus = el('button', { class: 'commu-act commu-plus', 'aria-label': 'Plus', onclick: () => menuCommu(p) }, '⋯');
+  return el('article', { class: `commu-post t-${p.type}` },
+    el('div', { class: 'commu-tete' }, avatarCommu(p),
+      el('div', { class: 'commu-qui' }, el('b', {}, p.prenom + (p.moi ? ' (toi)' : '')), el('small', {}, ilYa(p.t))),
+      el('span', { class: 'commu-badge' }, `${ic} ${nomType}`)),
+    el('p', { class: 'commu-texte' }, p.texte),
+    el('div', { class: 'commu-actions' }, boutonPrier,
+      el('button', { class: 'commu-act', onclick: () => { COM.ouverts[p.id] = !COM.ouverts[p.id]; zoneRep.classList.toggle('cache'); if (COM.ouverts[p.id]) zoneRep.querySelector('input')?.focus(); } },
+        '💬 Répondre', el('b', {}, reps.length ? String(reps.length) : '')),
+      plus),
+    zoneRep);
+}
+function formReponse(p) {
+  const champ = el('input', { type: 'text', maxlength: '400', placeholder: `Répondre à ${p.prenom}…` });
+  const f = el('form', { class: 'commu-rep-form', onsubmit: async e => {
+    e.preventDefault(); const t = champ.value.trim(); if (!t) return;
+    if (!etat.email) { toast(ERREURS_COM.compte); return; }
+    const btn = f.querySelector('button'); btn.disabled = true;
+    const r = await serveur('commu_poster', { email: etat.email, prenom: etat.prenom, type: p.type, texte: t, parent: p.id });
+    btn.disabled = false;
+    if (r.ok) { champ.value = ''; COM.ouverts[p.id] = true; toast('Réponse publiée 💬'); chargerCommu(); }
+    else toast(ERREURS_COM[r.erreur] || 'Impossible de publier pour le moment');
+  } }, champ, el('button', { class: 'ia-envoyer', 'aria-label': 'Envoyer' }, '➤'));
+  return f;
+}
+function menuCommu(p) {
+  const f = el('div', { class: 'al-feuille' });
+  const fermer = () => f.remove();
+  const boite = el('div', { class: 'al-feuille-boite' }, el('h3', {}, `Message de ${p.prenom}`),
+    el('button', { class: 'btn large', onclick: () => { fermer(); partagerTexte(`${p.texte}\n\n— ${p.prenom}, communauté Parolia\n${LIEN_APP}`); } }, '📤 Partager'),
+    p.moi ? el('button', { class: 'btn large', onclick: async () => {
+      if (!confirm('Supprimer ton message ?')) return;
+      fermer(); const r = await serveur('commu_supprimer', { id: p.id, email: etat.email });
+      if (r.ok) { COM.posts = COM.posts.filter(x => x.id !== p.id); dessinerCommu(); toast('Message supprimé'); } else toast('Impossible de supprimer');
+    } }, '🗑️ Supprimer mon message')
+      : el('button', { class: 'btn large', onclick: async () => {
+        fermer(); etat.commuCaches = [...(etat.commuCaches || []), p.id]; sauver();
+        await serveur('commu_signaler', { id: p.id, email: etat.email });
+        COM.posts = COM.posts.filter(x => x.id !== p.id); dessinerCommu();
+        toast('Merci, le message est signalé et caché pour toi 🛡️');
+      } }, '🚩 Signaler ce message'),
+    el('button', { class: 'al-stop', onclick: fermer }, 'Fermer'));
+  f.append(boite); f.addEventListener('click', e => { if (e.target === f) fermer(); });
+  document.body.append(f);
+}
+function brancherCommu() {
+  if (!$('#commuPublier')) return;
+  document.querySelectorAll('#commuTypes button').forEach(b => b.onclick = () => {
+    COM.type = b.dataset.t; document.querySelectorAll('#commuTypes button').forEach(x => x.classList.toggle('on', x === b));
+    $('#commuTexte').placeholder = TYPES_COM[COM.type][2];
+  });
+  document.querySelectorAll('#commuFiltres button').forEach(b => b.onclick = () => {
+    COM.filtre = b.dataset.f; document.querySelectorAll('#commuFiltres button').forEach(x => x.classList.toggle('on', x === b)); dessinerCommu();
+  });
+  $('#commuTexte').oninput = e => { $('#commuCompte').textContent = `${e.target.value.length} / 600`; };
+  $('#commuRafraichir').onclick = () => { chargerCommu(); toast('Actualisé ✓'); };
+  $('#commuPublier').onclick = async () => {
+    const t = $('#commuTexte').value.trim();
+    if (t.length < 3) { toast('Écris d\'abord ton message ✍️'); return; }
+    if (!etat.email) { toast(ERREURS_COM.compte); return; }
+    const b = $('#commuPublier'); b.disabled = true; b.textContent = 'Vérification…';
+    const r = await serveur('commu_poster', { email: etat.email, prenom: etat.prenom, type: COM.type, texte: t });
+    b.disabled = false; b.textContent = 'Publier';
+    if (r.ok) { $('#commuTexte').value = ''; $('#commuCompte').textContent = '0 / 600'; fete(); toast('Publié dans la communauté 🎉'); chargerCommu(); }
+    else toast(r.erreur === 'action inconnue' ? 'La communauté s\'ouvre bientôt 🕊️' : (ERREURS_COM[r.erreur] || 'Impossible de publier pour le moment'));
+  };
+}

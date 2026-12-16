@@ -65,6 +65,16 @@ function doPost(e) {
       return reponse(visiter(d));
     if (d.action === 'ia')
       return reponse(demanderIA(d));
+    if (d.action === 'commu_lire')
+      return reponse(commuLire(d));
+    if (d.action === 'commu_poster')
+      return reponse(commuPoster(d));
+    if (d.action === 'commu_prier')
+      return reponse(commuPrier(d));
+    if (d.action === 'commu_signaler')
+      return reponse(commuSignaler(d));
+    if (d.action === 'commu_supprimer')
+      return reponse(commuSupprimer(d));
     return reponse({
       ok: false,
       erreur: 'action inconnue',
@@ -281,6 +291,240 @@ function compterQuestion(email) {
         (Number(f.getRange(l, 6).getValue()) || 0) + 1,
       );
   } catch (e) {}
+}
+
+/* ---------- Communauté ---------- */
+// Messages par personne et par jour
+const MESSAGES_PAR_JOUR = 15;
+// Après 3 signalements, le message est caché
+const SIGNALEMENTS_MAX = 3;
+const TYPES = [
+  'priere', 'temoignage',
+  'question', 'encouragement',
+];
+// Colonnes de la feuille « Communauté »
+// A id, B date, C email, D prénom, E type,
+// F texte, G prières, H statut,
+// I signalements, J parent
+function feuilleCommu() {
+  const ss = feuille().getParent();
+  let f = ss.getSheetByName('Communauté');
+  if (!f) {
+    f = ss.insertSheet('Communauté');
+    f.appendRow([
+      'Id', 'Date', 'Email', 'Prénom',
+      'Type', 'Texte', 'Prières',
+      'Statut', 'Signalements', 'Parent',
+    ]);
+    f.getRange('A1:J1')
+      .setFontWeight('bold')
+      .setBackground('#1f4fd1')
+      .setFontColor('#ffffff');
+    f.setFrozenRows(1);
+    f.setColumnWidth(6, 420);
+  }
+  return f;
+}
+function lignesCommu(f) {
+  const n = f.getLastRow();
+  if (n < 2) return [];
+  return f.getRange(2, 1, n - 1, 10)
+    .getValues();
+}
+function ligneDeId(f, id) {
+  const ids = f.getRange(
+    1, 1, Math.max(1, f.getLastRow()), 1,
+  ).getValues();
+  for (let i = 1; i < ids.length; i++)
+    if (String(ids[i][0]) === String(id))
+      return i + 1;
+  return 0;
+}
+function commuLire(d) {
+  const f = feuilleCommu();
+  const moi = String(d.email || '')
+    .trim().toLowerCase();
+  const toutes = lignesCommu(f)
+    .filter((r) => r[7] === 'ok');
+  const versObjet = (r) => ({
+    id: String(r[0]),
+    t: new Date(r[1]).getTime(),
+    prenom: String(r[3] || 'Anonyme'),
+    type: String(r[4]),
+    texte: String(r[5]),
+    prieres: Number(r[6]) || 0,
+    parent: String(r[9] || ''),
+    moi: !!moi &&
+      String(r[2]).toLowerCase() === moi,
+  });
+  const posts = toutes
+    .filter((r) => !r[9])
+    .slice(-80)
+    .map(versObjet);
+  const garde = {};
+  posts.forEach((p) => (garde[p.id] = 1));
+  const reponses = toutes
+    .filter((r) => r[9] && garde[r[9]])
+    .slice(-300)
+    .map(versObjet);
+  return {
+    ok: true,
+    posts: posts.reverse(),
+    reponses: reponses,
+  };
+}
+function texteInterdit(t) {
+  // liens, emails, numéros de téléphone
+  if (/https?:|www\.|\.(com|net|org|fr)\b/i
+    .test(t)) return 'lien';
+  if (/[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(t))
+    return 'contact';
+  if (/(\d[\s.\-]?){8,}/.test(t))
+    return 'contact';
+  return '';
+}
+function moderer(texte) {
+  // Gemini vérifie que le message est
+  // respectueux et sans danger.
+  if (!CLE_GEMINI ||
+    CLE_GEMINI === 'COLLE_TA_CLE_ICI')
+    return true;
+  const consigne =
+    'Tu modères une communauté chrétienne ' +
+    'où il y a des enfants. Réponds ' +
+    'seulement OK ou REFUS. REFUS si le ' +
+    'message contient : insulte, haine, ' +
+    'moquerie, contenu sexuel, violence, ' +
+    'harcèlement, arnaque, publicité, ' +
+    'demande de rencontre ou de contact ' +
+    'privé, informations personnelles ' +
+    '(adresse, école, téléphone). ' +
+    'Sinon OK.';
+  const corps = {
+    systemInstruction: {
+      parts: [{ text: consigne }],
+    },
+    contents: [{
+      role: 'user',
+      parts: [{ text: texte }],
+    }],
+    generationConfig: {
+      temperature: 0,
+      maxOutputTokens: 20,
+      thinkingConfig: { thinkingLevel: 'low' },
+    },
+  };
+  for (const modele of MODELES) {
+    const r = UrlFetchApp.fetch(
+      'https://generativelanguage' +
+        '.googleapis.com/v1beta/models/' +
+        modele + ':generateContent',
+      {
+        method: 'post',
+        contentType: 'application/json',
+        muteHttpExceptions: true,
+        headers: { 'x-goog-api-key': CLE_GEMINI },
+        payload: JSON.stringify(corps),
+      },
+    );
+    if (r.getResponseCode() === 200) {
+      const j = JSON.parse(r.getContentText());
+      const parts = ((((j.candidates || [])[0]
+        || {}).content) || {}).parts || [];
+      const rep = parts
+        .filter((p) => !p.thought)
+        .map((p) => p.text || '')
+        .join('').toUpperCase();
+      return rep.indexOf('REFUS') < 0;
+    }
+  }
+  // Gemini indisponible : on accepte,
+  // les signalements restent possibles.
+  return true;
+}
+function commuPoster(d) {
+  const email = String(d.email || '')
+    .trim().toLowerCase();
+  if (!emailValide(email))
+    return { ok: false, erreur: 'compte' };
+  if (!trouverLigne(feuille(), email))
+    return { ok: false, erreur: 'compte' };
+  const texte = String(d.texte || '')
+    .trim().slice(0, 600);
+  if (texte.length < 3)
+    return { ok: false, erreur: 'vide' };
+  const type = TYPES.indexOf(d.type) >= 0
+    ? d.type : 'encouragement';
+  const interdit = texteInterdit(texte);
+  if (interdit)
+    return { ok: false, erreur: interdit };
+  const cache = CacheService.getScriptCache();
+  const cle = 'c_' + Utilities.formatDate(
+    new Date(), 'GMT', 'yyyyMMdd',
+  ) + '_' + email;
+  const n = Number(cache.get(cle) || 0);
+  if (n >= MESSAGES_PAR_JOUR)
+    return { ok: false, erreur: 'limite' };
+  if (!moderer(texte))
+    return { ok: false, erreur: 'refuse' };
+  cache.put(cle, String(n + 1), 21600);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const f = feuilleCommu();
+    const id = Utilities.getUuid().slice(0, 8);
+    f.appendRow([
+      id, new Date(), email,
+      String(d.prenom || 'Anonyme')
+        .slice(0, 30),
+      type, texte, 0, 'ok', 0,
+      String(d.parent || ''),
+    ]);
+    return { ok: true, id: id };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function commuPrier(d) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const f = feuilleCommu();
+    const l = ligneDeId(f, d.id);
+    if (!l) return { ok: false };
+    const c = f.getRange(l, 7);
+    const n = (Number(c.getValue()) || 0) +
+      (d.annuler ? -1 : 1);
+    c.setValue(Math.max(0, n));
+    return { ok: true, prieres: Math.max(0, n) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function commuSignaler(d) {
+  const f = feuilleCommu();
+  const l = ligneDeId(f, d.id);
+  if (!l) return { ok: false };
+  const c = f.getRange(l, 9);
+  const n = (Number(c.getValue()) || 0) + 1;
+  c.setValue(n);
+  if (n >= SIGNALEMENTS_MAX)
+    f.getRange(l, 8).setValue('cache');
+  return { ok: true };
+}
+function commuSupprimer(d) {
+  const email = String(d.email || '')
+    .trim().toLowerCase();
+  const f = feuilleCommu();
+  const l = ligneDeId(f, d.id);
+  if (!l) return { ok: false };
+  const auteur = String(
+    f.getRange(l, 3).getValue(),
+  ).toLowerCase();
+  if (!email || auteur !== email)
+    return { ok: false, erreur: 'pas-a-toi' };
+  f.getRange(l, 8).setValue('supprime');
+  return { ok: true };
 }
 
 // Test : choisis test puis Executer

@@ -1083,3 +1083,54 @@ html[data-police=moderne]{--serif:'Jakarta',system-ui,sans-serif;--lecture-echel
 .texte-chapitre .v.ia-eclaire{background:color-mix(in srgb,var(--or) 30%,transparent);border-radius:6px;transition:background .6s}
 /* Pas de zoom avec les doigts : l'appli reste nette comme une vraie appli */
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+
+/* ===== Communauté (v5.12) ===== */
+.commu-intro{margin:-6px 4px 14px;color:var(--doux)}
+.commu-ecrire{display:grid;gap:10px}
+.commu-types,.commu-filtres{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.commu-types::-webkit-scrollbar,.commu-filtres::-webkit-scrollbar{display:none}
+.commu-types button,.commu-filtres button{flex:none;padding:8px 14px;border-radius:999px;background:var(--surface2);border:1.5px solid transparent;color:var(--texte);font-weight:600;font-size:14px;transition:.2s}
+.commu-types button.on,.commu-filtres button.on{background:var(--bouton);color:#fff;box-shadow:0 4px 12px color-mix(in srgb,var(--bleu) 35%,transparent)}
+html[data-theme=or] :is(.commu-types,.commu-filtres) button.on{color:#1d160c}
+.commu-bas{display:flex;align-items:center;justify-content:space-between}
+.commu-bas small{color:var(--doux)}
+.commu-regles{margin:0;font-size:12.5px}
+.commu-filtres{margin:16px 0 12px}
+.commu-post{background:var(--surface);border:1px solid var(--bord);border-radius:22px;padding:14px 16px;margin:0 0 12px;box-shadow:var(--ombre);animation:glisse .4s var(--ease) both;position:relative;overflow:hidden}
+.commu-post::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--bleu)}
+.commu-post.t-temoignage::before{background:var(--or)}
+.commu-post.t-question::before{background:#14a3a3}
+.commu-post.t-encouragement::before{background:#e0569a}
+.commu-tete{display:flex;align-items:center;gap:10px}
+.commu-av{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:#fff;font-weight:800;font-size:17px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+.commu-qui{flex:1;min-width:0;display:flex;flex-direction:column}
+.commu-qui b{font-size:15px}.commu-qui small{color:var(--doux);font-size:12.5px}
+.commu-badge{flex:none;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--surface2);color:var(--texte)}
+.commu-texte{margin:10px 0 10px;font-size:16px;line-height:1.55;white-space:pre-wrap;word-wrap:break-word}
+.commu-actions{display:flex;gap:6px;align-items:center;border-top:1px solid var(--bord);padding-top:8px}
+.commu-act{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;color:var(--doux);font-weight:700;font-size:14px;transition:.2s}
+.commu-act b{color:var(--bleu);min-width:0}
+.commu-act.on{background:color-mix(in srgb,var(--bleu) 12%,transparent);color:var(--bleu)}
+.commu-act.pop{animation:popPrie .5s var(--ease)}
+@keyframes popPrie{40%{transform:scale(1.18)}}
+.commu-plus{margin-left:auto;font-size:20px;padding:4px 10px}
+.commu-reponses{margin-top:10px;display:grid;gap:10px}
+.commu-rep{display:flex;gap:8px;align-items:flex-start}
+.commu-rep .commu-av{width:30px;height:30px;font-size:13px}
+.commu-rep>div{background:var(--surface2);border-radius:4px 16px 16px 16px;padding:8px 12px;flex:1;min-width:0}
+.commu-rep p{margin:0;font-size:14.5px;line-height:1.45;word-wrap:break-word}
+.commu-rep-tete small{color:var(--doux)}
+.commu-rep-form{display:flex;gap:8px;align-items:center}
+.commu-rep-form input{flex:1;min-width:0;padding:11px 14px;border-radius:999px;border:1.5px solid var(--bord);background:var(--surface2);color:var(--texte);font:inherit;font-size:15px}
+.commu-rep-form .ia-envoyer{width:40px;height:40px;font-size:15px}
+.commu-vide{text-align:center;padding:30px 16px;color:var(--doux)}
+.commu-vide-ic{font-size:48px;margin-bottom:8px}
+.commu-vide h3{font-family:var(--titre);color:var(--texte);margin:0 0 6px;font-size:22px}
+.commu-post.squelette{height:120px;display:grid;gap:10px;align-content:center}
+.commu-post.squelette i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--surface2),var(--bord),var(--surface2));background-size:200% 100%;animation:squel 1.2s linear infinite}
+.commu-post.squelette i:nth-child(2){width:80%}.commu-post.squelette i:nth-child(3){width:55%}
+@keyframes squel{to{background-position:-200% 0}}
+/* 8 onglets : libellés un peu plus petits sur téléphone */
+@media(max-width:520px){.menu-liens button span{font-size:9.5px;letter-spacing:-.2px}}
+.menu-liens{grid-template-columns:repeat(8,1fr)}.indic{width:calc(100% / 8)}@media(min-width:860px){.indic{width:88px}}
+@media(max-width:430px){.menu-liens button[data-vue=commu] span{font-size:8.4px;letter-spacing:-.4px}}#commuRafraichir{font-size:22px;font-weight:700}
