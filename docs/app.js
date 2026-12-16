@@ -1970,7 +1970,7 @@ function dicter(champ, bouton, puce) {
       };
       try { reco.start(); } catch (e) {}
     };
-    const arreter = async () => {
+    const arreter = async (garder = true) => {
       if (!actif) return;
       actif = false;
       try { reco && reco.stop(); } catch (e) {}
@@ -1981,7 +1981,7 @@ function dicter(champ, bouton, puce) {
       if (faux) faux.stop();
       if (enreg) {
         const v = await enreg.arreter();
-        if (v.blob.size > 1500 && v.sec > 0.8) {
+        if (garder && v.blob.size > 1500 && v.sec > 0.8) {
           voixAttente[champ.id] = v;
           toast('Ta voix est enregistrée 🎧');
         }
@@ -1999,7 +1999,8 @@ function dicter(champ, bouton, puce) {
     // Sur Android, la dictée et l'enregistrement ne peuvent pas
     // utiliser le micro en même temps : on garde la dictée (le texte)
     // et des vagues animées.
-    const android = /android/i.test(navigator.userAgent);
+    // (même en « Version ordinateur » : on regarde l'écran tactile)
+    const android = /android/i.test(navigator.userAgent) || navigator.maxTouchPoints > 0;
     if (R && android) { faux = ondeFausse(onde); lancerReco(); return; }
     try { enreg = await demarrerEnreg(onde); }
     catch (e) {
@@ -2147,8 +2148,12 @@ async function serveur(action, donnees = {}) {
   if (!SERVEUR) return { ok: false, erreur: 'pas-de-serveur' };
   try {
     const r = await fetch(SERVEUR, { method: 'POST', body: JSON.stringify({ action, ...donnees }) });
-    return await r.json();
-  } catch (e) { return { ok: false, erreur: 'reseau' }; }
+    const t = await r.text();
+    try { return JSON.parse(t); } catch (e) {
+      console.warn('Serveur : réponse non JSON', r.status, t.slice(0, 120));
+      return { ok: false, erreur: 'serveur' };
+    }
+  } catch (e) { return { ok: false, erreur: navigator.onLine === false ? 'reseau' : 'serveur' }; }
 }
 function visiteDuJour() {
   if (!etat.email || etat.visite === jourCle()) return;
@@ -2259,6 +2264,7 @@ function afficherIA() {
 let iaOccupe = false;
 async function envoyerIA(texte) {
   texte = (texte || '').trim(); if (!texte || iaOccupe) return;
+  if (dicteEnCours) dicteEnCours.arreter(false); // on envoie : la dictée s'arrête
   if (!SERVEUR) { toast('Le cerveau IA sera branché très bientôt ✨'); return; }
   if ($('#v-ia').classList.contains('active') === false) allerVue('ia');
   if (!etat.ia.length) $('#iaFil').replaceChildren();
@@ -2273,9 +2279,11 @@ async function envoyerIA(texte) {
   const ecrit = el('div', { class: 'ia-msg ia ia-ecrit' }, el('img', { src: 'icons/app.png', alt: '' }), el('span', {}, 'Parolia réfléchit'), el('i'), el('i'), el('i')); $('#iaFil').append(ecrit);
   ecrit.scrollIntoView({ behavior: 'smooth', block: 'end' });
   iaOccupe = true; $('#iaEnvoyer').disabled = true;
-  const r = await serveur('ia', { email: etat.email, prenom: etat.prenom, messages: etat.ia.slice(-12).map(x => ({ role: x.role, text: x.text })) });
+  const r = await Promise.race([
+    serveur('ia', { email: etat.email, prenom: etat.prenom, messages: etat.ia.slice(-12).map(x => ({ role: x.role, text: x.text })) }),
+    new Promise(ok => setTimeout(() => ok({ ok: false, erreur: 'lent' }), 45000))]);
   iaOccupe = false; $('#iaEnvoyer').disabled = false; ecrit.remove();
-  const erreurs = { limite: 'Tu as posé beaucoup de questions aujourd\'hui 🙏 Reviens demain pour continuer.', occupe: 'Je suis très demandé en ce moment. Réessaie dans une minute 🙏', reseau: 'Pas de connexion internet. Vérifie ta connexion et réessaie.', cle: 'Le cerveau IA n\'est pas encore activé sur le serveur.' };
+  const erreurs = { limite: 'Tu as posé beaucoup de questions aujourd\'hui 🙏 Reviens demain pour continuer.', occupe: 'Je suis très demandé en ce moment. Réessaie dans une minute 🙏', reseau: 'Pas de connexion internet. Vérifie ta connexion et réessaie.', cle: 'Le cerveau IA n\'est pas encore activé sur le serveur.', lent: 'Le serveur met trop de temps à répondre. Réessaie 🙏', serveur: 'Le serveur Parolia ne répond pas pour le moment. Ton internet marche, réessaie un peu plus tard 🙏' };
   const rep = r.ok && r.texte ? { role: 'ia', text: r.texte } : { role: 'ia', err: true, reessayer: texte, text: erreurs[r.erreur] || 'Oups, je n\'ai pas pu répondre. Réessaie dans un instant 🙏' };
   if (!rep.err) { etat.ia.push(rep); etat.ia = etat.ia.slice(-30); sauver(); } else etat.ia.pop();
   const b = bulleIA(rep, !rep.err); $('#iaFil').append(b); b.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2595,7 +2603,8 @@ const ERREURS_COM = {
   limite: 'Tu as beaucoup publié aujourd\'hui. Reviens demain 🙏',
   compte: 'Connecte-toi avec ton email pour publier.',
   vide: 'Ton message est trop court.',
-  reseau: 'Pas de connexion internet.'
+  reseau: 'Pas de connexion internet.',
+  serveur: 'Le serveur Parolia ne répond pas. Réessaie plus tard 🙏'
 };
 const ilYa = t => {
   const s = Math.max(0, (Date.now() - t) / 1000);
@@ -2630,8 +2639,8 @@ function dessinerCommu() {
   const fil = $('#commuFil');
   if (COM.erreur) {
     fil.replaceChildren(el('div', { class: 'commu-vide' }, el('div', { class: 'commu-vide-ic' }, COM.erreur === 'reseau' ? '📡' : '🕊️'),
-      el('h3', {}, COM.erreur === 'reseau' ? 'Pas de connexion' : 'La communauté s\'ouvre bientôt'),
-      el('p', {}, COM.erreur === 'reseau' ? 'Vérifie ta connexion internet, puis réessaie.' : 'Encore un petit instant : la communauté Parolia se prépare.')));
+      el('h3', {}, COM.erreur === 'reseau' ? 'Pas de connexion' : COM.erreur === 'serveur' ? 'Le serveur ne répond pas' : 'La communauté s\'ouvre bientôt'),
+      el('p', {}, COM.erreur === 'reseau' ? 'Vérifie ta connexion internet, puis réessaie.' : COM.erreur === 'serveur' ? 'Ce n\'est pas ton internet : le serveur Parolia est en réglage. Réessaie un peu plus tard.' : 'Encore un petit instant : la communauté Parolia se prépare.')));
     return;
   }
   const caches = etat.commuCaches || [];
@@ -3013,7 +3022,7 @@ async function choisirJoueur() {
   boite.append(champ, liste, el('button', { class: 'al-stop', onclick: () => f.remove() }, 'Fermer'));
   f.append(boite); f.addEventListener('click', e => { if (e.target === f) f.remove(); });
   document.body.append(f);
-  if (!DEFI.joueurs) { const r = await serveur('defi_joueurs', { email: etat.email }); DEFI.joueurs = r.ok ? r.joueurs || [] : null; if (!r.ok) { liste.replaceChildren(el('p', { class: 'petit' }, r.erreur === 'reseau' ? 'Pas de connexion internet 📡' : 'Les défis s\'ouvrent bientôt 🕊️')); return; } }
+  if (!DEFI.joueurs) { const r = await serveur('defi_joueurs', { email: etat.email }); DEFI.joueurs = r.ok ? r.joueurs || [] : null; if (!r.ok) { liste.replaceChildren(el('p', { class: 'petit' }, r.erreur === 'reseau' ? 'Pas de connexion internet 📡' : r.erreur === 'serveur' ? 'Le serveur ne répond pas, réessaie plus tard 🕊️' : 'Les défis s\'ouvrent bientôt 🕊️')); return; } }
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const remplir = () => {
     const q = norm(champ.value.trim());
