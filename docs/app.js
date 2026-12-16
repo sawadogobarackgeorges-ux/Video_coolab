@@ -2050,39 +2050,103 @@ function visiteDuJour() {
 
 /* ================= Parolia IA ================= */
 const SUGGESTIONS = [
-  () => `Explique-moi le verset du jour : ${versetDuJour().ref}`,
-  () => 'Donne-moi 3 versets quand j\'ai peur',
-  () => 'Crée-moi un quiz de 5 questions sur Moïse',
-  () => 'Prie avec moi pour ma famille',
-  () => 'Résume le livre de Ruth en quelques lignes',
-  () => 'Comment commencer à lire la Bible ?',
+  () => ['📖', 'Comprendre', `Explique-moi le verset du jour : ${versetDuJour().ref}`],
+  () => ['🕊️', 'Réconfort', 'Donne-moi 3 versets quand j\'ai peur'],
+  () => ['🙏', 'Prière', 'Prie avec moi pour ma famille'],
+  () => ['🧠', 'Quiz', 'Crée-moi un quiz de 5 questions sur Moïse'],
+  () => ['📜', 'Résumé', 'Résume le livre de Ruth en quelques lignes'],
+  () => ['🌱', 'Débuter', 'Comment commencer à lire la Bible ?'],
 ];
+/* Références bibliques cliquables : « Jean 3:16 », « Psaume 23 », « 1 Corinthiens 13:4-7 » */
+let regexRefs = null;
+function trouverRefs() {
+  if (regexRefs || !LIVRES.length) return regexRefs;
+  const noms = [];
+  LIVRES.forEach(l => { noms.push([l.name, l.n]); if (l.name === 'Psaumes') noms.push(['Psaume', l.n]); });
+  noms.sort((a, b) => b[0].length - a[0].length);
+  const echap = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  regexRefs = { carte: Object.fromEntries(noms.map(([n, i]) => [n.toLowerCase(), i])),
+    re: new RegExp(`(${noms.map(x => echap(x[0])).join('|')})\\s+(\\d{1,3})(?:[:.,]\\s?(\\d{1,3})(?:\\s?[-–]\\s?(\\d{1,3}))?)?`, 'g') };
+  return regexRefs;
+}
+function inlineRiche(t) {
+  t = t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[\s(])[*_]([^*_\n]+?)[*_](?=[\s.,;:!?)]|$)/g, '$1<i>$2</i>');
+  const R = trouverRefs();
+  if (R) t = t.replace(R.re, (m, nom, c, v, v2) => {
+    const n = R.carte[nom.toLowerCase()], L = livre(n);
+    if (!n || +c < 1 || +c > (L.chapters || 0)) return m;
+    return `<a class="ia-ref" data-b="${n}" data-c="${c}" data-v="${v || ''}">${m}</a>`;
+  });
+  return t;
+}
 function texteRiche(t) {
   const esc = t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return esc.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^\s*[\*\-]\s+/gm, '• ').replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>');
+  const out = []; let liste = null;
+  const fermer = () => { if (liste) { out.push(`</${liste}>`); liste = null; } };
+  esc.split('\n').forEach(l => {
+    const ligne = l.trim(); let m;
+    if (!ligne) { fermer(); return; }
+    if ((m = ligne.match(/^#{1,4}\s*(.+)$/))) { fermer(); out.push(`<h4>${inlineRiche(m[1])}</h4>`); return; }
+    if ((m = ligne.match(/^&gt;\s?(.*)$/))) { fermer(); out.push(`<blockquote>${inlineRiche(m[1])}</blockquote>`); return; }
+    if ((m = ligne.match(/^(\d+)[.)]\s+(.+)$/))) { if (liste !== 'ol') { fermer(); out.push('<ol>'); liste = 'ol'; } out.push(`<li>${inlineRiche(m[2])}</li>`); return; }
+    if ((m = ligne.match(/^[*\-•]\s+(.+)$/))) { if (liste !== 'ul') { fermer(); out.push('<ul>'); liste = 'ul'; } out.push(`<li>${inlineRiche(m[1])}</li>`); return; }
+    fermer(); out.push(`<p>${inlineRiche(ligne)}</p>`);
+  });
+  fermer(); return out.join('');
 }
-function bulleIA(m) {
-  const b = el('div', { class: `ia-msg ${m.role}` });
-  if (m.role === 'ia') {
-    b.innerHTML = texteRiche(m.text);
-    b.append(el('div', { class: 'ia-outils' },
-      el('button', { onclick: () => ecouterSeul({ ref: 'Parolia IA', text: m.text.replace(/\*\*/g, '') }) }, '🔊 Écouter'),
-      el('button', { onclick: async () => { try { await navigator.clipboard.writeText(m.text.replace(/\*\*/g, '')); toast('Copié'); } catch (e) {} } }, '📋 Copier'),
-      el('button', { onclick: () => partagerTexte(`${m.text.replace(/\*\*/g, '')}\n\n✨ Parolia IA : ${LIEN_APP}`) }, '📤 Partager')));
-  } else {
-    b.textContent = m.text;
+async function ouvrirRef(a) {
+  const b = +a.dataset.b, c = +a.dataset.c, v = +a.dataset.v;
+  await ouvrirChapitre(b, c);
+  if (v) setTimeout(() => {
+    const s = document.querySelectorAll('#lireContenu .texte-chapitre .v')[v - 1];
+    if (s) { s.scrollIntoView({ behavior: 'smooth', block: 'center' }); s.classList.add('ia-eclaire'); setTimeout(() => s.classList.remove('ia-eclaire'), 2600); }
+  }, 350);
+}
+const texteSimple = t => t.replace(/\*\*/g, '').replace(/^#{1,4}\s*/gm, '');
+function bulleIA(m, animer = false) {
+  if (m.role !== 'ia') {
+    const b = el('div', { class: 'ia-msg moi' }); b.textContent = m.text;
     if (m.a) b.append(el('button', { class: 'voix-jouer', onclick: e => jouerVoix(m.a, e.currentTarget) }, `▶ Ma voix · ${duree(m.s || 0)}`));
+    return b;
   }
+  const corps = el('div', { class: 'ia-corps' });
+  const outils = el('div', { class: 'ia-outils' },
+    el('button', { onclick: () => ecouterSeul({ ref: 'Parolia IA', text: texteSimple(m.text) }) }, '🔊 Écouter'),
+    el('button', { onclick: async () => { try { await navigator.clipboard.writeText(texteSimple(m.text)); toast('Copié ✓'); } catch (e) {} } }, '📋 Copier'),
+    el('button', { onclick: () => partagerTexte(`${texteSimple(m.text)}\n\n✨ Parolia IA : ${LIEN_APP}`) }, '📤 Partager'));
+  const b = el('div', { class: 'ia-msg ia' + (m.err ? ' erreur' : '') },
+    el('div', { class: 'ia-tete' }, el('img', { src: 'icons/app.png', alt: '' }), el('b', {}, 'Parolia IA')), corps);
+  corps.addEventListener('click', e => { const a = e.target.closest('.ia-ref'); if (a) { e.preventDefault(); ouvrirRef(a); } });
+  if (m.err) {
+    corps.innerHTML = texteRiche(m.text);
+    if (m.reessayer) b.append(el('div', { class: 'ia-outils' }, el('button', { onclick: () => { b.remove(); envoyerIA(m.reessayer); } }, '↻ Réessayer')));
+    return b;
+  }
+  if (!animer) { corps.innerHTML = texteRiche(m.text); b.append(outils); return b; }
+  // Effet « machine à écrire », comme les grandes IA
+  const mots = m.text.split(/(\s+)/); let k = 0;
+  corps.classList.add('ecrit');
+  const pas = () => {
+    k = Math.min(mots.length, k + Math.max(2, Math.round(mots.length / 120)));
+    corps.innerHTML = texteRiche(mots.slice(0, k).join(''));
+    const fil = $('#iaFil'); if (fil && b.getBoundingClientRect().bottom > innerHeight - 160) scrollBy(0, 40);
+    if (k < mots.length) setTimeout(pas, 28); else { corps.classList.remove('ecrit'); b.append(outils); iconiserTout && iconiserTout(b); }
+  };
+  setTimeout(pas, 60);
   return b;
 }
 function afficherIA() {
   const fil = $('#iaFil');
   if (!etat.ia.length) {
-    fil.replaceChildren(el('div', { class: 'ia-bienvenue' }, el('div', { class: 'ia-orbe' }),
-      el('h3', {}, `${etat.prenom ? etat.prenom + ', p' : 'P'}ose-moi tes questions`),
-      el('p', {}, SERVEUR ? 'Je connais la Bible et je t\'aide à la comprendre, à prier et à méditer.' : 'Le cerveau IA arrive très bientôt dans Parolia ✨')));
-  } else fil.replaceChildren(...etat.ia.map(bulleIA));
-  $('#iaSugg').replaceChildren(...(etat.ia.length ? [] : SUGGESTIONS.map((s, i) => { const t = s(); return el('button', { style: `animation-delay:${i * .05}s`, onclick: () => envoyerIA(t) }, t); })));
+    fil.replaceChildren(el('div', { class: 'ia-bienvenue' }, el('div', { class: 'ia-orbe' }, el('img', { src: 'icons/app.png', alt: '' })),
+      el('h3', {}, `${etat.prenom ? etat.prenom + ', q' : 'Q'}ue veux-tu découvrir ?`),
+      el('p', {}, 'Je connais toute la Bible. Pose-moi une question, demande un verset, une prière ou une explication.')));
+  } else fil.replaceChildren(...etat.ia.map(m => bulleIA(m)));
+  $('#iaSugg').replaceChildren(...(etat.ia.length ? [] : SUGGESTIONS.map((s, i) => {
+    const [ic, cat, t] = s();
+    return el('button', { class: 'ia-carte', style: `animation-delay:${i * .06}s`, onclick: () => envoyerIA(t) },
+      el('span', { class: 'ia-carte-ic' }, ic), el('small', {}, cat), el('span', { class: 'ia-carte-t' }, t));
+  })));
   setTimeout(() => fil.lastElementChild && fil.lastElementChild.scrollIntoView({ block: 'end' }), 50);
 }
 let iaOccupe = false;
@@ -2099,16 +2163,16 @@ async function envoyerIA(texte) {
     try { const c = 'i' + Date.now(); await garderVoix(c, v.blob); m.a = c; m.s = Math.round(v.sec); } catch (e) {}
   }
   etat.ia.push(m); $('#iaFil').append(bulleIA(m));
-  const ecrit = el('div', { class: 'ia-msg ia ia-ecrit' }, el('i'), el('i'), el('i')); $('#iaFil').append(ecrit);
+  const ecrit = el('div', { class: 'ia-msg ia ia-ecrit' }, el('img', { src: 'icons/app.png', alt: '' }), el('span', {}, 'Parolia réfléchit'), el('i'), el('i'), el('i')); $('#iaFil').append(ecrit);
   ecrit.scrollIntoView({ behavior: 'smooth', block: 'end' });
   iaOccupe = true; $('#iaEnvoyer').disabled = true;
   const r = await serveur('ia', { email: etat.email, prenom: etat.prenom, messages: etat.ia.slice(-12).map(x => ({ role: x.role, text: x.text })) });
   iaOccupe = false; $('#iaEnvoyer').disabled = false; ecrit.remove();
   const erreurs = { limite: 'Tu as posé beaucoup de questions aujourd\'hui 🙏 Reviens demain pour continuer.', occupe: 'Je suis très demandé en ce moment. Réessaie dans une minute 🙏', reseau: 'Pas de connexion internet. Vérifie ta connexion et réessaie.', cle: 'Le cerveau IA n\'est pas encore activé sur le serveur.' };
-  const rep = r.ok ? { role: 'ia', text: r.texte } : { role: 'ia', text: erreurs[r.erreur] || 'Oups, je n\'ai pas pu répondre. Réessaie dans un instant 🙏' };
+  const rep = r.ok ? { role: 'ia', text: r.texte } : { role: 'ia', err: true, reessayer: texte, text: erreurs[r.erreur] || 'Oups, je n\'ai pas pu répondre. Réessaie dans un instant 🙏' };
   if (r.ok) { etat.ia.push(rep); etat.ia = etat.ia.slice(-30); sauver(); } else etat.ia.pop();
-  const b = bulleIA(rep); $('#iaFil').append(b); b.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  if (!r.ok) $('#iaTexte').value = texte;
+  const b = bulleIA(rep, r.ok); $('#iaFil').append(b); b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (r.ok) vibrer(8);
 }
 function ajusterSaisie() { const t = $('#iaTexte'); t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; }
 function brancherIA() {
@@ -2397,3 +2461,14 @@ function afficherPolices() {
       afficherPolices(); vibrer(10);
     } }, el('span', { style: `font-family:${p.f},serif` }, 'Aa'), el('small', {}, p.nom))));
 }
+
+/* Bloquer le zoom avec deux doigts et le double-tap (comme une vraie appli) */
+(() => {
+  const non = e => { e.preventDefault(); };
+  document.addEventListener('gesturestart', non, { passive: false });
+  document.addEventListener('gesturechange', non, { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+  // Rotation : on autorise toutes les orientations quand c'est possible
+  try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) {}
+})();
