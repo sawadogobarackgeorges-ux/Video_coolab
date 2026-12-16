@@ -511,7 +511,10 @@
     <!-- COMMUNAUTÉ -->
     <section id="v-commu" class="vue">
       <header class="entete"><h2>La <span class="degrade">communauté</span></h2><button class="rond" id="commuRafraichir" aria-label="Actualiser" title="Actualiser">↻</button></header>
-      <p class="commu-intro">Prières, témoignages et encouragements de toute la famille Parolia.</p>
+      <p class="commu-intro">Prières, témoignages, encouragements et défis de toute la famille Parolia.</p>
+      <div class="commu-onglets" id="commuOnglets"><button data-o="msg" class="on">💬 Messages</button><button data-o="defis">⚔️ Défis <b id="defiBadge" class="cache"></b></button></div>
+      <div id="commuDefis" class="cache"></div>
+      <div id="commuMsg">
       <article class="carte commu-ecrire">
         <div class="commu-types" id="commuTypes">
           <button type="button" data-t="priere" class="on">🙏 Prière</button>
@@ -527,6 +530,7 @@
         <button data-f="" class="on">Tout</button><button data-f="priere">Prières</button><button data-f="temoignage">Témoignages</button><button data-f="question">Questions</button><button data-f="encouragement">Encouragements</button>
       </div>
       <div id="commuFil"></div>
+      </div>
     </section>
 
     <!-- FAVORIS -->
@@ -591,7 +595,7 @@
         <button class="ligne" id="pDeconnexion"><span>🚪 Se déconnecter</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
         <button class="ligne danger" id="pEffacer"><span>Tout effacer</span></button>
       </div>
-      <p class="version">Parolia · version 5.17 · créée par Sawadogo Barack · <a href="confidentialite.html" target="_blank" style="color:inherit">Confidentialité</a></p>
+      <p class="version">Parolia · version 5.18 · créée par Sawadogo Barack · <a href="confidentialite.html" target="_blank" style="color:inherit">Confidentialité</a></p>
     </section>
   </main>
 </div>

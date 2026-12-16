@@ -75,6 +75,14 @@ function doPost(e) {
       return reponse(commuSignaler(d));
     if (d.action === 'commu_supprimer')
       return reponse(commuSupprimer(d));
+    if (d.action === 'defi_joueurs')
+      return reponse(defiJoueurs(d));
+    if (d.action === 'defi_envoyer')
+      return reponse(defiEnvoyer(d));
+    if (d.action === 'defi_lire')
+      return reponse(defiLire(d));
+    if (d.action === 'defi_repondre')
+      return reponse(defiRepondre(d));
     return reponse({
       ok: false,
       erreur: 'action inconnue',
@@ -528,6 +536,185 @@ function commuSupprimer(d) {
 }
 
 // Test : choisis test puis Executer
+/* ---------- Défis entre joueurs ---------- */
+// Pas de texte libre : seulement des quiz.
+// Les emails ne sont jamais envoyés à l'appli :
+// chaque joueur a un code secret (idDe).
+const DEFIS_PAR_JOUR = 15;
+function sel() {
+  const p = PropertiesService
+    .getScriptProperties();
+  let s = p.getProperty('SEL');
+  if (!s) {
+    s = Utilities.getUuid();
+    p.setProperty('SEL', s);
+  }
+  return s;
+}
+function idDe(email) {
+  const o = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    sel() + String(email).toLowerCase(),
+  );
+  return o.slice(0, 6).map(function (b) {
+    return ('0' + (b & 255).toString(16))
+      .slice(-2);
+  }).join('');
+}
+function moiDe(d) {
+  return String(d.email || '')
+    .trim().toLowerCase();
+}
+function defiJoueurs(d) {
+  const moi = moiDe(d);
+  if (!emailValide(moi)) return { ok: false };
+  const f = feuille(), n = f.getLastRow();
+  if (n < 2) return { ok: true, joueurs: [] };
+  const lignes = f.getRange(2, 1, n - 1, 5)
+    .getValues();
+  const mois = Date.now() - 45 * 864e5;
+  const j = lignes.filter(function (r) {
+    const e = String(r[2]).toLowerCase();
+    return e && e !== moi && r[1] &&
+      new Date(r[3]).getTime() > mois;
+  });
+  j.sort(function (a, b) {
+    return new Date(b[3]) - new Date(a[3]);
+  });
+  return {
+    ok: true,
+    joueurs: j.slice(0, 150).map(function (r) {
+      return {
+        id: idDe(r[2]),
+        prenom: String(r[1]).slice(0, 20),
+      };
+    }),
+  };
+}
+function feuilleDefis() {
+  const ss = feuille().getParent();
+  let f = ss.getSheetByName('Défis');
+  if (!f) {
+    f = ss.insertSheet('Défis');
+    f.appendRow([
+      'Id', 'Date', 'De (email)', 'De',
+      'A (email)', 'A', 'Questions',
+      'Score de', 'Score a', 'Statut',
+    ]);
+    f.getRange('A1:J1')
+      .setFontWeight('bold')
+      .setBackground('#e0a800')
+      .setFontColor('#ffffff');
+    f.setFrozenRows(1);
+  }
+  return f;
+}
+function emailDeId(id) {
+  const f = feuille(), n = f.getLastRow();
+  if (n < 2) return null;
+  const l = f.getRange(2, 2, n - 1, 2)
+    .getValues();
+  for (let i = 0; i < l.length; i++)
+    if (idDe(l[i][1]) === id)
+      return {
+        email: String(l[i][1]).toLowerCase(),
+        prenom: String(l[i][0]).slice(0, 20),
+      };
+  return null;
+}
+function defiEnvoyer(d) {
+  const moi = moiDe(d);
+  if (!emailValide(moi))
+    return { ok: false, erreur: 'email' };
+  const q = (d.q || []).map(Number)
+    .filter(function (x) {
+      return x >= 0 && x < 1000;
+    }).slice(0, 10);
+  if (q.length < 3)
+    return { ok: false, erreur: 'questions' };
+  const dest = emailDeId(String(d.a || ''));
+  if (!dest || dest.email === moi)
+    return { ok: false, erreur: 'joueur' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const f = feuilleDefis(), n = f.getLastRow();
+    const auj = new Date().toDateString();
+    let deja = 0;
+    if (n > 1)
+      f.getRange(2, 2, n - 1, 2).getValues()
+        .forEach(function (r) {
+          if (String(r[1]).toLowerCase() === moi &&
+            new Date(r[0]).toDateString() === auj)
+            deja++;
+        });
+    if (deja >= DEFIS_PAR_JOUR)
+      return { ok: false, erreur: 'limite' };
+    const id = Utilities.getUuid().slice(0, 8);
+    f.appendRow([
+      id, new Date(), moi,
+      String(d.prenom || '').slice(0, 20),
+      dest.email, dest.prenom,
+      q.join(','),
+      Math.max(0, Math.min(10, +d.score || 0)),
+      '', 'attente',
+    ]);
+    return { ok: true, id: id };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function defiLire(d) {
+  const moi = moiDe(d);
+  if (!emailValide(moi)) return { ok: false };
+  const f = feuilleDefis(), n = f.getLastRow();
+  if (n < 2) return { ok: true, defis: [] };
+  const l = f.getRange(2, 1, n - 1, 10)
+    .getValues();
+  const miens = l.filter(function (r) {
+    return String(r[2]).toLowerCase() === moi ||
+      String(r[4]).toLowerCase() === moi;
+  }).slice(-60).reverse();
+  return {
+    ok: true,
+    defis: miens.map(function (r) {
+      const recu =
+        String(r[4]).toLowerCase() === moi;
+      return {
+        id: String(r[0]),
+        t: new Date(r[1]).getTime(),
+        recu: recu,
+        de: String(r[3] || 'Un joueur'),
+        a: String(r[5] || 'Un joueur'),
+        q: String(r[6]).split(',').map(Number),
+        scoreDe: Number(r[7]) || 0,
+        scoreA: r[8] === '' ? null : Number(r[8]),
+        statut: String(r[9]),
+      };
+    }),
+  };
+}
+function defiRepondre(d) {
+  const moi = moiDe(d);
+  const f = feuilleDefis();
+  const l = ligneDeId(f, d.id);
+  if (!l) return { ok: false };
+  const r = f.getRange(l, 1, 1, 10)
+    .getValues()[0];
+  if (String(r[4]).toLowerCase() !== moi)
+    return { ok: false };
+  if (r[9] !== 'attente') return { ok: true };
+  if (d.refuse) {
+    f.getRange(l, 10).setValue('refuse');
+    return { ok: true };
+  }
+  f.getRange(l, 9).setValue(
+    Math.max(0, Math.min(10, +d.score || 0)),
+  );
+  f.getRange(l, 10).setValue('fini');
+  return { ok: true };
+}
+
 function test() {
   Logger.log(
     JSON.stringify(

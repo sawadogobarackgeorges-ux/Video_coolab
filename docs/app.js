@@ -930,6 +930,8 @@ async function demarrer() {
     if (h === '#prier') { allerVue('mediter'); setTimeout(() => $('#priereTexte')?.scrollIntoView({ block: 'center' }), 300); }
     if (h === '#installer') { if (!window.giVu) { window.giVu = 1; setTimeout(() => guideInstallation(), 400); } }
     else setTimeout(() => { if (!$('.tour:not(.cache),.fete,.gi-fond,#bienvenue:not(.cache)')) banniereInstallation(); }, 9000);
+    if (h.startsWith('#defi=')) setTimeout(() => defiDepuisLien(h), 600);
+    setTimeout(chargerDefis, 3000);
     if (h.startsWith('#partager')) partagerTexte(texteVerset(versetDuJour()));
   };
   const finIntro = () => {
@@ -2545,6 +2547,8 @@ async function chargerCommu(silence = false) {
   else if (!silence) dessinerCommu();
 }
 function afficherCommu() {
+  if (DEFI.onglet === 'defis') dessinerDefis();
+  chargerDefis();
   document.querySelectorAll('#commuTypes button').forEach(b => b.classList.toggle('on', b.dataset.t === COM.type));
   if (!COM.posts.length && !COM.erreur) $('#commuFil').replaceChildren(...[0, 1, 2].map(() => el('div', { class: 'commu-post squelette' }, el('i'), el('i'), el('i'))));
   else dessinerCommu();
@@ -2635,6 +2639,7 @@ function menuCommu(p) {
 }
 function brancherCommu() {
   if (!$('#commuPublier')) return;
+  document.querySelectorAll('#commuOnglets button').forEach(b => b.onclick = () => ongletCommu(b.dataset.o));
   document.querySelectorAll('#commuTypes button').forEach(b => b.onclick = () => {
     COM.type = b.dataset.t; document.querySelectorAll('#commuTypes button').forEach(x => x.classList.toggle('on', x === b));
     $('#commuTexte').placeholder = TYPES_COM[COM.type][2];
@@ -2832,4 +2837,196 @@ function banniereInstallation() {
     el('button', { class: 'gi-voir', onclick: () => { b.remove(); guideInstallation(); } }, 'Voir comment'),
     el('button', { class: 'gi-x', 'aria-label': 'Fermer', onclick: () => { etat.banInst = 1; sauver(); b.remove(); } }, '✕'));
   document.body.append(b);
+}
+
+/* ================= Défis entre joueurs (v5.18) ================= */
+// Sécurité : aucun texte libre entre joueurs, seulement des quiz.
+const DEFI = { joueurs: null, defis: [], onglet: 'msg', charge: false };
+const LIEN_WHATSAPP = ''; // lien d'invitation du groupe WhatsApp Parolia (à remplir)
+const DEFI_N = 5, DEFI_TEMPS = 15;
+
+async function questionsDefi(ids) {
+  const Q = await chargerQuiz();
+  if (!ids) ids = melanger([...Q.keys()]).slice(0, DEFI_N);
+  return { ids, qs: ids.map(i => Q[i]).filter(Boolean) };
+}
+
+// Joue un défi : renvoie le score (0..5) quand c'est fini, ou null si abandon
+function jouerDefi(qs, info = {}) {
+  return new Promise(fin => {
+    let i = 0, score = 0, minuteur = null;
+    const f = el('div', { class: 'df-jeu' });
+    const quitter = () => { clearInterval(minuteur); f.remove(); fin(null); };
+    const tete = el('div', { class: 'df-tete' },
+      el('button', { class: 'df-quitter', 'aria-label': 'Quitter', onclick: quitter }, '✕'),
+      el('b', {}, info.contre ? '⚔️ Défi contre ' + info.contre : '⚔️ Ton défi'),
+      el('span', { class: 'df-score' }, '0 pt'));
+    const barre = el('div', { class: 'df-barre' }, ...qs.map(() => el('i')));
+    const zone = el('div', { class: 'df-zone' });
+    f.append(tete, barre, zone); document.body.append(f);
+    const question = () => {
+      const q = qs[i], bonne = q.r[0];
+      let reste = DEFI_TEMPS;
+      const anneau = el('div', { class: 'df-temps' }, el('span', {}, String(reste)));
+      const reps = el('div', { class: 'df-reps' });
+      const repondre = btn => {
+        clearInterval(minuteur);
+        reps.querySelectorAll('button').forEach(b => { b.disabled = true; if (b.dataset.bonne) b.classList.add('juste'); });
+        const juste = btn && btn.dataset.bonne;
+        if (btn && !juste) btn.classList.add('faux');
+        if (juste) { score++; vibrer(15); } else vibrer([40, 40, 40]);
+        barre.children[i].classList.add(juste ? 'ok' : 'ko');
+        tete.querySelector('.df-score').textContent = score + ' pt' + (score > 1 ? 's' : '');
+        setTimeout(() => { i++; i < qs.length ? question() : resultat(); }, 1300);
+      };
+      melanger([...q.r]).forEach(r => reps.append(el('button', { class: 'df-rep', 'data-bonne': r === bonne ? '1' : '', onclick: e => repondre(e.currentTarget) }, r)));
+      zone.replaceChildren(el('p', { class: 'df-num' }, 'Question ' + (i + 1) + ' / ' + qs.length), anneau,
+        el('h3', { class: 'df-q' }, q.q), reps);
+      anneau.style.setProperty('--p', 1);
+      minuteur = setInterval(() => {
+        reste--; anneau.querySelector('span').textContent = reste;
+        anneau.style.setProperty('--p', reste / DEFI_TEMPS);
+        if (reste <= 0) repondre(null);
+      }, 1000);
+    };
+    const resultat = () => {
+      const n = qs.length; let titre = 'Bravo ! 🎉', cls = 'gagne';
+      if (info.scoreDe != null) {
+        if (score > info.scoreDe) titre = 'Tu as gagné ! 🏆';
+        else if (score === info.scoreDe) { titre = 'Égalité ! 🤝'; cls = 'egal'; }
+        else { titre = info.contre + ' a gagné 💪'; cls = 'perdu'; }
+      }
+      if (cls !== 'perdu') fete();
+      zone.replaceChildren(el('div', { class: 'df-resultat ' + cls },
+        el('div', { class: 'df-coupe' }, cls === 'perdu' ? '💪' : cls === 'egal' ? '🤝' : '🏆'),
+        el('h2', {}, titre),
+        el('p', { class: 'df-gros' }, score + ' / ' + n),
+        info.scoreDe != null ? el('p', {}, info.contre + ' avait fait ' + info.scoreDe + ' / ' + n) : '',
+        el('button', { class: 'btn principal', onclick: () => { f.remove(); fin(score); } }, info.bouton || 'Continuer')));
+    };
+    question();
+  });
+}
+
+async function chargerDefis() {
+  if (!etat.email || DEFI.charge) return;
+  DEFI.charge = true;
+  const r = await serveur('defi_lire', { email: etat.email });
+  DEFI.charge = false;
+  if (r.ok) DEFI.defis = r.defis || [];
+  DEFI.erreur = r.ok ? '' : (r.erreur === 'reseau' ? 'reseau' : 'bientot');
+  const attente = DEFI.defis.filter(d => d.recu && d.statut === 'attente').length;
+  const b = $('#defiBadge'); if (b) { b.textContent = attente || ''; b.classList.toggle('cache', !attente); }
+  const m = document.querySelector('.menu-liens [data-vue="commu"]');
+  if (m) m.classList.toggle('a-defi', attente > 0);
+  if (DEFI.onglet === 'defis' && $('#v-commu').classList.contains('active')) dessinerDefis();
+}
+
+function texteDefiWhatsApp(ids, score) {
+  const lien = LIEN_APP + '#defi=' + ids.join('.') + '~' + score + '~' + encodeURIComponent((etat.prenom || '').slice(0, 20));
+  return '⚔️ Je te lance un défi biblique sur Parolia !\nJ\'ai fait ' + score + '/' + ids.length + ' au quiz. Tu peux me battre ? 😏\n👉 ' + lien;
+}
+
+async function defiWhatsApp() {
+  const { ids, qs } = await questionsDefi();
+  const s = await jouerDefi(qs, { bouton: 'Envoyer mon défi sur WhatsApp' });
+  if (s == null) return;
+  const t = texteDefiWhatsApp(ids, s);
+  location.href = 'https://wa.me/?text=' + encodeURIComponent(t);
+}
+
+async function choisirJoueur() {
+  const f = el('div', { class: 'al-feuille' });
+  const boite = el('div', { class: 'al-feuille-boite df-choix' }, el('h3', {}, '⚔️ Qui veux-tu défier ?'));
+  const champ = el('input', { class: 'recherche', type: 'search', placeholder: '🔎  Cherche un prénom' });
+  const liste = el('div', { class: 'df-joueurs' }, el('p', { class: 'petit' }, 'Chargement des joueurs…'));
+  boite.append(champ, liste, el('button', { class: 'al-stop', onclick: () => f.remove() }, 'Fermer'));
+  f.append(boite); f.addEventListener('click', e => { if (e.target === f) f.remove(); });
+  document.body.append(f);
+  if (!DEFI.joueurs) { const r = await serveur('defi_joueurs', { email: etat.email }); DEFI.joueurs = r.ok ? r.joueurs || [] : null; if (!r.ok) { liste.replaceChildren(el('p', { class: 'petit' }, r.erreur === 'reseau' ? 'Pas de connexion internet 📡' : 'Les défis s\'ouvrent bientôt 🕊️')); return; } }
+  const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const remplir = () => {
+    const q = norm(champ.value.trim());
+    const j = DEFI.joueurs.filter(x => !q || norm(x.prenom).includes(q)).slice(0, 60);
+    if (!j.length) { liste.replaceChildren(el('p', { class: 'petit' }, DEFI.joueurs.length ? 'Personne avec ce prénom.' : 'Pas encore d\'autres joueurs. Invite tes amis !')); return; }
+    liste.replaceChildren(...j.map(x => el('button', { class: 'df-joueur', onclick: () => { f.remove(); lancerDefi(x); } },
+      avatarCommu({ prenom: x.prenom }), el('b', {}, x.prenom), el('span', {}, 'Défier ⚔️'))));
+  };
+  champ.oninput = remplir; remplir();
+}
+
+async function lancerDefi(joueur) {
+  const { ids, qs } = await questionsDefi();
+  const s = await jouerDefi(qs, { bouton: 'Envoyer le défi à ' + joueur.prenom });
+  if (s == null) return;
+  const r = await serveur('defi_envoyer', { email: etat.email, prenom: etat.prenom, a: joueur.id, q: ids, score: s });
+  if (r.ok) { toast('Défi envoyé à ' + joueur.prenom + ' ⚔️'); chargerDefis(); }
+  else toast(r.erreur === 'limite' ? 'Tu as envoyé beaucoup de défis aujourd\'hui. Reviens demain 🙏' : 'Impossible d\'envoyer le défi pour le moment');
+}
+
+async function releverDefi(d) {
+  const { qs } = await questionsDefi(d.q);
+  const s = await jouerDefi(qs, { contre: d.de, scoreDe: d.scoreDe, bouton: 'Terminer' });
+  if (s == null) return;
+  d.statut = 'fini'; d.scoreA = s; dessinerDefis();
+  await serveur('defi_repondre', { email: etat.email, id: d.id, score: s });
+  chargerDefis();
+}
+
+function carteDefi(d) {
+  const n = (d.q || []).length || DEFI_N;
+  const autre = d.recu ? d.de : d.a;
+  let etatTxt, actions = [];
+  if (d.statut === 'attente' && d.recu) {
+    etatTxt = d.de + ' te défie ! Score à battre : ' + d.scoreDe + ' / ' + n;
+    actions = [el('button', { class: 'btn principal petit-btn', onclick: () => releverDefi(d) }, 'Relever le défi ⚔️'),
+      el('button', { class: 'df-refus', onclick: async () => { d.statut = 'refuse'; dessinerDefis(); await serveur('defi_repondre', { email: etat.email, id: d.id, refuse: true }); chargerDefis(); } }, 'Non merci')];
+  } else if (d.statut === 'attente') etatTxt = 'En attente de ' + d.a + '… (ton score : ' + d.scoreDe + ' / ' + n + ')';
+  else if (d.statut === 'refuse') etatTxt = d.recu ? 'Tu as passé ce défi' : d.a + ' a passé ton défi';
+  else {
+    const moi = d.recu ? d.scoreA : d.scoreDe, lui = d.recu ? d.scoreDe : d.scoreA;
+    etatTxt = (moi > lui ? '🏆 Tu as gagné ' : moi === lui ? '🤝 Égalité ' : '💪 ' + autre + ' a gagné ') + moi + ' – ' + lui;
+  }
+  return el('article', { class: 'carte df-carte' + (d.statut === 'attente' && d.recu ? ' nouveau' : '') },
+    el('div', { class: 'df-ligne' }, avatarCommu({ prenom: autre }),
+      el('div', {}, el('b', {}, (d.recu ? 'De ' : 'À ') + autre), el('small', {}, ilYa(d.t)))),
+    el('p', {}, etatTxt), actions.length ? el('div', { class: 'df-actions' }, ...actions) : '');
+}
+
+function dessinerDefis() {
+  const z = $('#commuDefis'); if (!z) return;
+  const lancer = el('article', { class: 'carte df-lancer' },
+    el('div', { class: 'df-lancer-ic' }, '⚔️'),
+    el('h3', {}, 'Défie un autre joueur'),
+    el('p', {}, DEFI_N + ' questions sur la Bible. Fais ton meilleur score, puis ton ami essaie de te battre !'),
+    el('button', { class: 'btn principal', onclick: choisirJoueur }, 'Choisir un joueur'),
+    el('button', { class: 'df-wa', onclick: defiWhatsApp }, '💬 Défier un ami sur WhatsApp'),
+    LIEN_WHATSAPP ? el('a', { class: 'df-wa groupe', href: LIEN_WHATSAPP, target: '_blank', rel: 'noopener' }, '👥 Rejoindre le groupe WhatsApp Parolia') : '');
+  const recus = DEFI.defis.filter(d => d.recu && d.statut === 'attente');
+  const autres = DEFI.defis.filter(d => !(d.recu && d.statut === 'attente')).slice(0, 30);
+  const parts = [lancer];
+  if (DEFI.erreur === 'bientot' && !DEFI.defis.length) parts.push(el('p', { class: 'petit df-info' }, 'Les défis entre joueurs s\'ouvrent bientôt. En attendant, défie tes amis sur WhatsApp !'));
+  if (recus.length) parts.push(el('p', { class: 'groupe-titre' }, 'Défis reçus'), ...recus.map(carteDefi));
+  if (autres.length) parts.push(el('p', { class: 'groupe-titre' }, 'Mes défis'), ...autres.map(carteDefi));
+  z.replaceChildren(...parts);
+}
+
+function ongletCommu(o) {
+  DEFI.onglet = o;
+  document.querySelectorAll('#commuOnglets button').forEach(b => b.classList.toggle('on', b.dataset.o === o));
+  $('#commuMsg').classList.toggle('cache', o !== 'msg');
+  $('#commuDefis').classList.toggle('cache', o !== 'defis');
+  if (o === 'defis') { dessinerDefis(); chargerDefis(); }
+}
+
+// Lien WhatsApp « #defi=1.2.3.4.5~3~Marie » : on joue le même défi
+async function defiDepuisLien(h) {
+  const [q, sc, pr] = h.slice(6).split('~');
+  const ids = (q || '').split('.').map(Number).filter(x => x >= 0);
+  if (ids.length < 3) return;
+  const prenom = decodeURIComponent(pr || '') || 'Ton ami';
+  const { qs } = await questionsDefi(ids);
+  const s = await jouerDefi(qs, { contre: prenom, scoreDe: +sc || 0, bouton: 'Continuer' });
+  if (s == null) return;
+  if (confirm('Renvoyer le défi à ' + prenom + ' sur WhatsApp avec ton score ?')) location.href = 'https://wa.me/?text=' + encodeURIComponent(texteDefiWhatsApp(ids, s));
 }
