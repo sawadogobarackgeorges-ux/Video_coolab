@@ -2909,7 +2909,25 @@ function guideInstallation(os) {
   document.body.append(f);
 }
 
+// Lien ouvert dans WhatsApp, Facebook, Instagram, TikTok… : ces navigateurs intégrés ne peuvent pas installer
+const navInterne = () => !estInstallee() && /FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|BytedanceWebview|Snapchat|Line\/|WhatsApp|; wv\)/i.test(navigator.userAgent);
+function ouvrirDansNavigateur() {
+  const u = location.href.replace(/#.*$/, '') + '#installer';
+  if (/android/i.test(navigator.userAgent)) location.href = 'intent://' + u.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+  else toast('Touche ⋯ ou ⬆️ en bas, puis « Ouvrir dans Safari »', 6000);
+}
+function banniereNavInterne() {
+  if (!navInterne() || $('.gi-banniere.interne')) return;
+  const b = el('div', { class: 'gi-banniere interne' },
+    el('img', { src: 'icons/app.png', alt: '' }),
+    el('div', {}, el('b', {}, 'Ouvre Parolia dans ' + (/android/i.test(navigator.userAgent) ? 'Chrome' : 'Safari')), el('small', {}, 'Ici, l\'appli ne peut pas s\'installer')),
+    el('button', { class: 'gi-voir', onclick: ouvrirDansNavigateur }, 'Ouvrir'),
+    el('button', { class: 'gi-x', 'aria-label': 'Fermer', onclick: () => b.remove() }, '✕'));
+  document.body.append(b);
+}
+setTimeout(banniereNavInterne, 2500);
 function banniereInstallation() {
+  if (navInterne()) return banniereNavInterne();
   if (estInstallee() || etat.banInst || $('.gi-banniere')) return;
   const b = el('div', { class: 'gi-banniere' },
     el('img', { src: 'icons/app.png', alt: '' }),
