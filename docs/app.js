@@ -2111,7 +2111,7 @@ function brancherPhoto() {
   };
 }
 
-const SERVEUR = 'https://script.google.com/macros/s/AKfycbwHD0bEtzfmt8w-SGIe0Q3Y_iFp_qOOr2j3U0WaotMn30EQr6jCXDGUXgCeIYqE-O-Q/exec';
+const SERVEUR = 'https://script.google.com/macros/s/AKfycby1Vch9BJmNJOhyP8Hd3rvduk9IGM7dHsYYK7aJyptCCv3M9yM8HcbQTWcYObSRsKxPOA/exec';
 async function serveur(action, donnees = {}) {
   if (!SERVEUR) return { ok: false, erreur: 'pas-de-serveur' };
   try {
