@@ -1437,3 +1437,6 @@ html[data-theme] .profil .champ-nu.email,html .profil .champ-nu.email{background
   .menu-liens button{padding:6px 4px;font-size:10px;gap:1px}
   .menu-liens svg{width:20px;height:20px}
 }
+/* Générique : si la vidéo ne peut pas jouer, l'image de Jésus descend doucement (v5.25) */
+.intro.sans-lecture .ap-video{animation:descendPoster 13s ease-out forwards}
+@keyframes descendPoster{from{transform:scale(1.15) translateY(-4%)}to{transform:scale(1) translateY(0)}}

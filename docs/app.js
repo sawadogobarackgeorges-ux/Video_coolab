@@ -1203,9 +1203,12 @@ function generique(intro, fin) {
   const partir = () => {
     if (partie || !intro.isConnected || intro.classList.contains('fin')) return; partie = true;
     vid.addEventListener('playing', () => { intro.classList.add('video'); if (vidF && innerWidth > innerHeight) vidF.play().catch(() => {}); lancerFilm(); }, { once: true });
-    vid.play().catch(() => {});
-    setTimeout(lancerFilm, 2500);
+    // lecture bloquée (économie d'énergie…) : on garde l'image de Jésus au lieu d'un écran noir
+    vid.play().catch(() => { intro.classList.add('video', 'sans-lecture'); lancerFilm(); setTimeout(() => { vid.poster = 'video/jesus_milieu.jpg'; if (vidF) vidF.poster = vid.poster; }, 3500); });
+    setTimeout(() => { intro.classList.add('video'); lancerFilm(); }, 2500);
   };
+  // pendant le chargement, on montre déjà la première image (jamais d'écran noir)
+  setTimeout(() => { if (intro.isConnected) intro.classList.add('video'); }, 1200);
   if (vid) {
     if (vid.readyState >= 4) partir();
     else {
