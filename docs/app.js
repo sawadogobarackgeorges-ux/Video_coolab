@@ -928,13 +928,14 @@ async function demarrer() {
     if (h === '#lire-jour') lireAujourdhui();
     if (h === '#quiz') allerVue('quiz');
     if (h === '#prier') { allerVue('mediter'); setTimeout(() => $('#priereTexte')?.scrollIntoView({ block: 'center' }), 300); }
-    if (h === '#installer') setTimeout(() => guideInstallation(), 400);
+    if (h === '#installer') { if (!window.giVu) { window.giVu = 1; setTimeout(() => guideInstallation(), 400); } }
     else setTimeout(() => { if (!$('.tour:not(.cache),.fete,.gi-fond,#bienvenue:not(.cache)')) banniereInstallation(); }, 9000);
     if (h.startsWith('#partager')) partagerTexte(texteVerset(versetDuJour()));
   };
   const finIntro = () => {
     if (intro.classList.contains('fin')) return;
     intro.classList.add('fin'); setTimeout(() => intro.remove(), 900);
+    if (location.hash === '#installer' && !estInstallee() && !window.giVu) { window.giVu = 1; setTimeout(() => guideInstallation(), 1000); }
     const suite = () => { if (!etat.dejaVu || !etat.email) { $('#bvPrenom').value = etat.prenom || ''; $('#bienvenue').classList.remove('cache'); } else entrerApp(); };
     if (!etat.tourVu || etat.tourVu !== 2) presentation(() => { etat.tourVu = 2; sauver(); suite(); }); else suite();
   };
