@@ -2,6 +2,10 @@
   "appId": "com.parolia.app",
   "appName": "Parolia",
   "webDir": "www",
+  "server": {
+    "url": "https://sawadogobarackgeorges-ux.github.io/Video_coolab/",
+    "errorPath": "index.html"
+  },
   "android": {
     "backgroundColor": "#f4f7fc"
   }
