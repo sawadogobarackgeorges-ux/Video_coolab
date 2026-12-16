@@ -1363,3 +1363,36 @@ html[data-theme=or] :is(.commu-types,.commu-filtres) button.on{color:#1d160c}
 .ia-onde{flex:1;min-width:40px;height:28px}
 .ia-enreg .ia-glisse{flex:none;font-size:12px}
 .micro-onde{display:block;width:100%;height:46px;margin-top:8px;border-radius:14px;background:var(--surface2)}
+
+/* ===== v5.20 Profil plus joli + effet lumineux qui tourne (façon Gemini) ===== */
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes tourne{to{--ang:360deg}}
+.profil.carte{position:relative;isolation:isolate;border:none;padding:20px 18px;background:var(--surface);overflow:visible}
+.profil.carte::before{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:2px;z-index:-1;
+  background:conic-gradient(from var(--ang),#4f8bff,#9b7bff,#ff6fb5,#ffd76a,#3ddc84,#4f8bff);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:tourne 6s linear infinite}
+.profil.carte::after{content:"";position:absolute;inset:6px;border-radius:inherit;z-index:-2;filter:blur(18px);opacity:.35;
+  background:conic-gradient(from var(--ang),#4f8bff,#9b7bff,#ff6fb5,#ffd76a,#3ddc84,#4f8bff);animation:tourne 6s linear infinite}
+.profil .champ-nu,html .profil .champ-nu,html[data-theme] .profil .champ-nu{background:none!important;border:none!important;box-shadow:none;padding:2px 0;border-radius:0}
+.profil .champ-nu:not(.email){font-family:var(--titre);font-size:26px;letter-spacing:-.3px}
+.profil .champ-nu:not(.email):focus{background:linear-gradient(90deg,#4f8bff,#ff6fb5) no-repeat left bottom/100% 2px!important}
+.profil .champ-nu.email{display:inline-block;width:auto;max-width:100%;font-size:13.5px;margin:6px 0 4px;padding:6px 30px 6px 12px!important;border-radius:99px;background-color:var(--surface2)!important;color:var(--doux);text-overflow:ellipsis}
+.profil .champ-nu.email.verrouille{background-position:right 10px center!important;background-size:13px!important}
+.profil .photo-zone .avatar.grand{position:relative;box-shadow:0 0 0 3px var(--surface),0 0 0 6px transparent}
+.profil .photo-zone{position:relative}
+.profil .photo-choix{position:relative;overflow:visible}
+.profil .photo-choix::before{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(from var(--ang),#4f8bff,#ff6fb5,#ffd76a,#4f8bff);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));animation:tourne 3s linear infinite;pointer-events:none}
+#pStats{margin:0;opacity:.85}
+/* Parolia réfléchit : bulle qui brille et tourne */
+.ia-ecrit{position:relative;isolation:isolate;border:none!important}
+.ia-ecrit::before{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:2px;z-index:-1;background:conic-gradient(from var(--ang),#4f8bff,#9b7bff,#ff6fb5,#4f8bff);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:tourne 2s linear infinite}
+.ia-ecrit::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-2;box-shadow:0 0 24px 2px rgba(79,139,255,.45);animation:tourne 2s linear infinite}
+/* micro qui écoute : anneau lumineux qui tourne */
+.micro.ecoute{position:relative;isolation:isolate}
+.micro.ecoute::before{content:"";position:absolute;inset:-5px;border-radius:50%;z-index:-1;background:conic-gradient(from var(--ang),#ff6fb5,#ffd76a,#4f8bff,#ff6fb5);animation:tourne 1.4s linear infinite;filter:blur(1px)}
+.micro-onde.ia{display:block;width:100%;height:34px;margin:0 0 6px;border-radius:12px;background:var(--surface2)}
+html[data-theme] .profil .champ-nu.email,html .profil .champ-nu.email{background-color:var(--surface2)!important}
+.micro-onde.ia{position:absolute;left:14px;right:14px;bottom:calc(100% + 8px);width:auto;margin:0;height:36px;z-index:3;box-shadow:0 8px 22px rgba(0,0,0,.15)}
+.micro-onde.ia{width:calc(100% - 28px);background:var(--surface)}

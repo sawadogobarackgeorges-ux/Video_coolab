@@ -1669,6 +1669,32 @@ async function jouerVoix(cle, bouton) {
 }
 const duree = s => Math.floor(s / 60) + ':'
   + String(Math.round(s % 60)).padStart(2, '0');
+// Vagues animées quand on ne peut pas lire le micro (Android + dictée)
+function ondeFausse(cv) {
+  let fin = false, energie = .25, dernier = 0;
+  const niveaux = [];
+  const coul = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() || '#1f4fd1';
+  const boucle = t => {
+    if (fin) return;
+    const r = window.devicePixelRatio || 1, W = cv.clientWidth * r, H = cv.clientHeight * r;
+    if (cv.width !== W) { cv.width = W; cv.height = H; }
+    if (t - dernier > 70) {
+      dernier = t; energie = Math.max(.12, energie * .9);
+      niveaux.push(Math.min(1, energie * (.4 + Math.random() * .9)));
+    }
+    const x = cv.getContext('2d'); x.clearRect(0, 0, W, H);
+    const pas = 6 * r, n = Math.floor(W / pas);
+    while (niveaux.length > n) niveaux.shift();
+    x.fillStyle = coul;
+    niveaux.forEach((v, i) => {
+      const h = Math.max(3 * r, v * H * .95), px = W - (niveaux.length - i) * pas;
+      x.globalAlpha = .45 + v * .55; x.fillRect(px, (H - h) / 2, 3.2 * r, h);
+    });
+    requestAnimationFrame(boucle);
+  };
+  requestAnimationFrame(boucle);
+  return { stop: () => { fin = true; }, pulse: () => { energie = 1; } };
+}
 // Petites vagues qui bougent avec la voix (comme WhatsApp)
 function ondeVoix(flux, cv) {
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -1905,7 +1931,7 @@ function dicter(champ, bouton, puce) {
     if (dicteEnCours) {
       dicteEnCours.arreter(); return;
     }
-    let actif = true, reco = null, enreg = null;
+    let actif = true, reco = null, enreg = null, faux = null;
     const avant = champ.value.trim();
     let base = avant ? avant + ' ' : '';
     let enCours = '';
@@ -1926,7 +1952,7 @@ function dicter(champ, bouton, puce) {
           else prov += x[0].transcript;
         }
         enCours = fini + prov;
-        ecrire();
+        ecrire(); if (faux) faux.pulse();
       };
       reco.onerror = e => {
         if (e.error === 'not-allowed' && !enreg) {
@@ -1951,8 +1977,8 @@ function dicter(champ, bouton, puce) {
       bouton.classList.remove('ecoute');
       if (long) bouton.innerHTML = texteBouton;
       dicteEnCours = null;
-      const onde = bouton.nextElementSibling;
-      if (onde && onde.classList.contains('micro-onde')) onde.remove();
+      document.querySelectorAll('.micro-onde').forEach(o => o.remove());
+      if (faux) faux.stop();
       if (enreg) {
         const v = await enreg.arreter();
         if (v.blob.size > 1500 && v.sec > 0.8) {
@@ -1968,8 +1994,13 @@ function dicter(champ, bouton, puce) {
       bouton.textContent = '⏹ J\'écoute… touche pour arrêter';
     }
     vibrer(15);
-    const onde = el('canvas', { class: 'micro-onde' });
-    bouton.after(onde);
+    const onde = el('canvas', { class: 'micro-onde' + (long ? '' : ' ia') });
+    if (long) bouton.after(onde); else $('#iaForm').prepend(onde);
+    // Sur Android, la dictée et l'enregistrement ne peuvent pas
+    // utiliser le micro en même temps : on garde la dictée (le texte)
+    // et des vagues animées.
+    const android = /android/i.test(navigator.userAgent);
+    if (R && android) { faux = ondeFausse(onde); lancerReco(); return; }
     try { enreg = await demarrerEnreg(onde); }
     catch (e) {
       if (!R) {
@@ -2254,7 +2285,7 @@ function ajusterSaisie() { const t = $('#iaTexte'); t.style.height = 'auto'; t.s
 function brancherIA() {
   $('#iaForm').onsubmit = e => { e.preventDefault(); envoyerIA($('#iaTexte').value); };
   $('#iaTexte').addEventListener('input', ajusterSaisie);
-  micMaintenir();
+  dicter($('#iaTexte'), $('#iaMicro'), $('#iaVoix'));
   dicter($('#priereTexte'), $('#priereMicro'), $('#priereVoix'));
   $('#iaTexte').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(min-width:860px)').matches) { e.preventDefault(); envoyerIA($('#iaTexte').value); } });
   $('#iaEffacer').onclick = () => { etat.ia.forEach(x => x.a && effacerVoix(x.a)); etat.ia = []; sauver(); afficherIA(); };
