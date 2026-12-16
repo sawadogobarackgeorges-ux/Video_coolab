@@ -970,7 +970,7 @@ async function demarrer() {
   $('#hautCloche').onclick = () => { allerVue('param'); setTimeout(() => $('#titreRappels').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); };
   $('#btnPartager').onclick = () => partagerTexte(texteVerset(versetDuJour()));
   $('#btnCopier').onclick = () => copier(versetDuJour());
-  $('#btnImage').onclick = () => imageVerset(versetDuJour(), numJour() + etat.decalage);
+  $('#btnImage').onclick = () => studioPhoto(versetDuJour(), numJour() + etat.decalage);
   $('#btnFavori').onclick = e => { majCoeur(e.currentTarget, basculerFavori(versetDuJour())); afficherFavorisAccueil(); };
   $('#btnLireJour').onclick = lireAujourdhui;
   $('#banniereQuiz').onclick = () => allerVue('quiz');
@@ -995,7 +995,7 @@ async function demarrer() {
   $('#feuille').onclick = e => { if (e.target.id === 'feuille') fermerFeuille(); };
   $('#fFavori').onclick = () => { const oui = basculerFavori(versetFeuille); majCoeur($('#fFavori'), oui); if (spanFeuille) spanFeuille.classList.toggle('fav', oui); afficherFavorisAccueil(); if ($('#v-favoris').classList.contains('active')) afficherFavoris(); };
   $('#fCopier').onclick = () => { copier(versetFeuille); fermerFeuille(); };
-  $('#fImage').onclick = () => { imageVerset(versetFeuille, versetFeuille.ref.length * 13); fermerFeuille(); };
+  $('#fImage').onclick = () => { const v = versetFeuille; fermerFeuille(); studioPhoto(v, v.ref.length * 13); };
   $('#fPartager').onclick = () => { partagerTexte(texteVerset(versetFeuille)); fermerFeuille(); };
 
   $('#pEmail').onclick = e => { if (etat.email) toast('Ton email est lié à ton compte : il ne peut pas être changé 🔒'); };
@@ -1669,11 +1669,45 @@ async function jouerVoix(cle, bouton) {
 }
 const duree = s => Math.floor(s / 60) + ':'
   + String(Math.round(s % 60)).padStart(2, '0');
-async function demarrerEnreg() {
+// Petites vagues qui bougent avec la voix (comme WhatsApp)
+function ondeVoix(flux, cv) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC || !cv) return () => {};
+  let ctx; try { ctx = new AC(); } catch (e) { return () => {}; }
+  const an = ctx.createAnalyser(); an.fftSize = 512;
+  ctx.createMediaStreamSource(flux).connect(an);
+  const d = new Uint8Array(an.fftSize), niveaux = [];
+  let fin = false, dernier = 0;
+  const coul = getComputedStyle(document.documentElement).getPropertyValue('--acc').trim() || '#1f4fd1';
+  const boucle = t => {
+    if (fin) return;
+    const r = window.devicePixelRatio || 1, W = cv.clientWidth * r, H = cv.clientHeight * r;
+    if (cv.width !== W) { cv.width = W; cv.height = H; }
+    if (t - dernier > 55) {
+      dernier = t; an.getByteTimeDomainData(d);
+      let m = 0; for (const v of d) m = Math.max(m, Math.abs(v - 128));
+      niveaux.push(Math.min(1, m / 70));
+    }
+    const x = cv.getContext('2d'); x.clearRect(0, 0, W, H);
+    const pas = 6 * r, n = Math.floor(W / pas);
+    while (niveaux.length > n) niveaux.shift();
+    x.fillStyle = coul; x.lineCap = 'round';
+    niveaux.forEach((v, i) => {
+      const h = Math.max(3 * r, v * H * .95), px = W - (niveaux.length - i) * pas;
+      x.globalAlpha = .45 + v * .55;
+      x.beginPath(); x.roundRect ? x.roundRect(px, (H - h) / 2, 3.2 * r, h, 2 * r) : x.rect(px, (H - h) / 2, 3.2 * r, h); x.fill();
+    });
+    requestAnimationFrame(boucle);
+  };
+  requestAnimationFrame(boucle);
+  return () => { fin = true; ctx.close().catch(() => {}); };
+}
+async function demarrerEnreg(cv) {
   if (!navigator.mediaDevices
     || !window.MediaRecorder) return null;
   const flux = await navigator.mediaDevices
     .getUserMedia({ audio: true });
+  const stopOnde = ondeVoix(flux, cv);
   const mr = new MediaRecorder(flux);
   const morceaux = [];
   const t0 = Date.now();
@@ -1684,6 +1718,7 @@ async function demarrerEnreg() {
   return {
     arreter: () => new Promise(ok => {
       mr.onstop = () => {
+        stopOnde();
         flux.getTracks().forEach(t => t.stop());
         ok({
           blob: new Blob(morceaux,
@@ -1748,7 +1783,7 @@ function micMaintenir() {
     vibrer(25);
     try { btn.setPointerCapture(ev.pointerId); }
     catch (er) {}
-    try { moi.enreg = await demarrerEnreg(); }
+    try { moi.enreg = await demarrerEnreg($('#iaOnde')); }
     catch (er) {
       if (!R) {
         toast('Autorise le micro pour Parolia');
@@ -1916,6 +1951,8 @@ function dicter(champ, bouton, puce) {
       bouton.classList.remove('ecoute');
       if (long) bouton.innerHTML = texteBouton;
       dicteEnCours = null;
+      const onde = bouton.nextElementSibling;
+      if (onde && onde.classList.contains('micro-onde')) onde.remove();
       if (enreg) {
         const v = await enreg.arreter();
         if (v.blob.size > 1500 && v.sec > 0.8) {
@@ -1931,7 +1968,9 @@ function dicter(champ, bouton, puce) {
       bouton.textContent = '⏹ J\'écoute… touche pour arrêter';
     }
     vibrer(15);
-    try { enreg = await demarrerEnreg(); }
+    const onde = el('canvas', { class: 'micro-onde' });
+    bouton.after(onde);
+    try { enreg = await demarrerEnreg(onde); }
     catch (e) {
       if (!R) {
         toast('Autorise le micro pour Parolia');
@@ -3029,4 +3068,94 @@ async function defiDepuisLien(h) {
   const s = await jouerDefi(qs, { contre: prenom, scoreDe: +sc || 0, bouton: 'Continuer' });
   if (s == null) return;
   if (confirm('Renvoyer le défi à ' + prenom + ' sur WhatsApp avec ton score ?')) location.href = 'https://wa.me/?text=' + encodeURIComponent(texteDefiWhatsApp(ids, s));
+}
+
+/* ================= Mode photo : ton verset sur ta photo (v5.19) ================= */
+const FORMATS_PHOTO = { story: [1080, 1920, 'Story'], portrait: [1080, 1350, 'Portrait'], carre: [1080, 1080, 'Carré'] };
+const POLICES_PHOTO = [['Lora', 'italic 500', 'Lora'], ['Playfair Display', 'italic 600', 'Playfair'], ['EB Garamond', 'italic 500', 'Garamond'], ['Jakarta', '800', 'Moderne']];
+const FONDS_COULEUR = [['#0f2a6b', '#2b5cff'], ['#3a1c71', '#d76d77'], ['#0b3d2e', '#3ddc84'], ['#1a1a1a', '#4a4a4a'], ['#7a4b00', '#ffb000']];
+
+async function dessinerPhoto(c, v, o) {
+  const [W, H] = FORMATS_PHOTO[o.format]; c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  if (o.img) { // photo en mode « cover »
+    const im = o.img, r = Math.max(W / im.width, H / im.height), w = im.width * r, h = im.height * r;
+    x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+  } else if (o.couleur) {
+    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, o.couleur[0]); g.addColorStop(1, o.couleur[1]); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  } else x.drawImage(await chargerImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(paysage(o.graine, W, H))), 0, 0, W, H);
+  // voile sombre réglable pour que le texte se lise
+  x.fillStyle = 'rgba(8,10,25,' + o.voile + ')'; x.fillRect(0, 0, W, H);
+  const pos = o.position, zoneH = H * .5;
+  const grad = x.createLinearGradient(0, pos === 'haut' ? 0 : pos === 'bas' ? H : H / 2, 0, pos === 'haut' ? zoneH : pos === 'bas' ? H - zoneH : H / 2 + 1);
+  grad.addColorStop(0, 'rgba(8,10,25,' + Math.min(.6, o.voile + .25) + ')'); grad.addColorStop(1, 'rgba(8,10,25,0)');
+  if (pos !== 'centre') { x.fillStyle = grad; x.fillRect(0, 0, W, H); }
+  const [fam, poids] = POLICES_PHOTO[o.police];
+  x.textAlign = 'center';
+  let taille = W > 1000 && H > 1500 ? 72 : 64, lignes;
+  const maxH = H * .42;
+  do { x.font = poids + ' ' + taille + 'px "' + fam + '", Georgia, serif'; lignes = decouperLignes(x, '« ' + v.text + ' »', W - 160); taille -= 2; } while (lignes.length * taille * 1.38 > maxH && taille > 30);
+  taille += 2;
+  const hl = taille * 1.38, bloc = lignes.length * hl + 110;
+  const y0 = pos === 'haut' ? H * .12 : pos === 'bas' ? H - bloc - H * .1 : (H - bloc) / 2;
+  x.shadowColor = 'rgba(0,0,0,.65)'; x.shadowBlur = 26; x.fillStyle = '#fffdf7';
+  lignes.forEach((l, i) => x.fillText(l, W / 2, y0 + i * hl + taille));
+  x.shadowBlur = 14;
+  x.font = '800 44px Jakarta, system-ui, sans-serif'; x.fillStyle = '#ffd76a';
+  x.fillText(v.ref, W / 2, y0 + lignes.length * hl + 70);
+  x.shadowBlur = 0;
+  try { const logo = await chargerImage('icons/app.png'); x.drawImage(logo, W / 2 - 110, H - 96, 44, 44); } catch (e) {}
+  x.font = '700 26px Jakarta, system-ui, sans-serif'; x.fillStyle = 'rgba(255,255,255,.85)'; x.textAlign = 'left';
+  x.fillText('Parolia', W / 2 - 54, H - 64);
+}
+
+function studioPhoto(v, graine = 1) {
+  const o = { format: 'portrait', police: 0, position: 'centre', voile: .35, graine, img: null, couleur: null };
+  const f = el('div', { class: 'ph-fond' });
+  const c = el('canvas', { class: 'ph-canvas' });
+  let attente = null;
+  const redessiner = () => { clearTimeout(attente); attente = setTimeout(() => dessinerPhoto(c, v, o), 60); };
+  const choixFichier = capture => {
+    const i = el('input', { type: 'file', accept: 'image/*' }); if (capture) i.setAttribute('capture', capture);
+    i.onchange = () => {
+      const fi = i.files && i.files[0]; if (!fi) return;
+      const im = new Image(); im.onload = () => { o.img = im; o.couleur = null; o.voile = Math.max(o.voile, .3); voile.value = String(o.voile); marquer(); redessiner(); };
+      im.src = URL.createObjectURL(fi);
+    };
+    i.click();
+  };
+  const ligne = (titre, ...enfants) => el('div', { class: 'ph-ligne' }, el('small', {}, titre), el('div', { class: 'ph-choix' }, ...enfants));
+  const fonds = ligne('Fond',
+    el('button', { class: 'ph-btn grand', onclick: () => choixFichier('environment') }, '📷 Photo'),
+    el('button', { class: 'ph-btn grand', onclick: () => choixFichier('user') }, '🤳 Selfie'),
+    el('button', { class: 'ph-btn grand', onclick: () => choixFichier(null) }, '🖼 Galerie'),
+    el('button', { class: 'ph-btn ph-pays', 'data-k': 'pays', onclick: () => { o.img = null; o.couleur = null; o.graine = Math.floor(Math.random() * 999); marquer(); redessiner(); } }, '🏞'),
+    ...FONDS_COULEUR.map((cl, k) => el('button', { class: 'ph-btn ph-coul', 'data-k': 'c' + k, style: 'background:linear-gradient(135deg,' + cl[0] + ',' + cl[1] + ')', onclick: () => { o.img = null; o.couleur = cl; marquer(); redessiner(); } })));
+  const marquer = () => f.querySelectorAll('.ph-pays,.ph-coul').forEach(b => b.classList.toggle('on', !o.img && (b.dataset.k === 'pays' ? !o.couleur : o.couleur === FONDS_COULEUR[+b.dataset.k.slice(1)])));
+  const groupe = (cle, liste) => liste.map(([val, nom]) => el('button', { class: 'ph-btn' + (o[cle] === val ? ' on' : ''), onclick: e => {
+    o[cle] = val; e.currentTarget.parentNode.querySelectorAll('.ph-btn').forEach(b => b.classList.toggle('on', b === e.currentTarget)); redessiner(); } }, nom));
+  const voile = el('input', { type: 'range', class: 'ph-voile', min: '0', max: '0.8', step: '0.05', value: String(o.voile) });
+  voile.oninput = () => { o.voile = +voile.value; redessiner(); };
+  const exporter = async partager => {
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .92));
+    const fichier = new File([blob], 'verset-parolia.jpg', { type: 'image/jpeg' });
+    if (partager && navigator.canShare && navigator.canShare({ files: [fichier] })) {
+      try { await navigator.share({ files: [fichier], text: v.ref + ' · Parolia ' + LIEN_APP }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    telecharger(blob, 'verset-parolia.jpg'); toast('Image enregistrée dans tes téléchargements 📥');
+  };
+  const boite = el('div', { class: 'ph-boite' },
+    el('div', { class: 'ph-tete' }, el('button', { class: 'gi-fermer', 'aria-label': 'Fermer', onclick: () => f.remove() }, '✕'), el('h3', {}, '📸 Mode photo')),
+    el('div', { class: 'ph-apercu' }, c),
+    el('div', { class: 'ph-outils' },
+      fonds,
+      ligne('Format', ...groupe('format', Object.entries(FORMATS_PHOTO).map(([k, [, , n]]) => [k, n]))),
+      ligne('Écriture', ...groupe('police', POLICES_PHOTO.map((p, i) => [i, p[2]]))),
+      ligne('Texte', ...groupe('position', [['haut', 'En haut'], ['centre', 'Au milieu'], ['bas', 'En bas']])),
+      ligne('Assombrir', voile),
+      el('div', { class: 'ph-actions' },
+        el('button', { class: 'btn', onclick: () => exporter(false) }, '📥 Enregistrer'),
+        el('button', { class: 'btn principal', onclick: () => exporter(true) }, '📤 Partager'))));
+  f.append(boite); document.body.append(f);
+  marquer(); document.fonts.ready.then(() => dessinerPhoto(c, v, o));
 }

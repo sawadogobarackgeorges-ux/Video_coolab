@@ -1334,3 +1334,32 @@ html[data-theme=or] :is(.commu-types,.commu-filtres) button.on{color:#1d160c}
 .df-gros{font-size:3rem;font-weight:900;margin:0;color:#ffd76a}
 .df-resultat .btn{min-width:260px;background:#fff;color:#1f4fd1}
 @media (orientation:landscape) and (min-width:900px){.df-reps{grid-template-columns:1fr 1fr}}
+
+/* ===== v5.19 Mode photo ===== */
+.ph-fond{position:fixed;inset:0;z-index:9996;background:rgba(5,8,20,.82);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:10px;animation:apparait .25s}
+.ph-boite{background:var(--surface);color:var(--texte);width:100%;max-width:520px;max-height:96vh;overflow:auto;border-radius:26px;padding:14px;display:grid;gap:10px}
+.ph-tete{display:flex;align-items:center;justify-content:center;position:relative}
+.ph-tete h3{margin:0;font-family:var(--titre)}
+.ph-tete .gi-fermer{top:-2px;right:0}
+.ph-apercu{display:flex;justify-content:center;background:repeating-conic-gradient(var(--surface2) 0 25%,transparent 0 50%) 0 0/20px 20px;border-radius:18px;padding:8px}
+.ph-canvas{max-width:100%;max-height:46vh;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.ph-outils{display:grid;gap:8px}
+.ph-ligne{display:grid;gap:5px}
+.ph-ligne small{font-weight:800;color:var(--doux);text-transform:uppercase;letter-spacing:1px;font-size:11px}
+.ph-choix{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;align-items:center}
+.ph-btn{flex:none;padding:8px 12px;border-radius:99px;background:var(--surface2);font-weight:700;font-size:13px;border:2px solid transparent}
+.ph-btn.on{border-color:var(--acc,#1f4fd1);color:var(--acc,#1f4fd1)}
+.ph-btn.grand{background:var(--acc,#1f4fd1);color:#fff}
+.ph-coul,.ph-pays{width:38px;height:38px;padding:0;border-radius:50%;font-size:18px}
+.ph-voile{width:100%}
+.ph-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+@media (orientation:landscape) and (min-width:820px){.ph-boite{max-width:980px;grid-template-columns:1fr 1fr;align-items:start}.ph-tete{grid-column:1/3}.ph-canvas{max-height:76vh}}
+.ph-btn{white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.ph-btn svg{width:16px;height:16px}
+.ph-canvas{max-height:40vh}
+@media (orientation:landscape) and (min-width:820px){.ph-canvas{max-height:78vh}}
+
+/* ===== v5.19 vagues du micro ===== */
+.ia-onde{flex:1;min-width:40px;height:28px}
+.ia-enreg .ia-glisse{flex:none;font-size:12px}
+.micro-onde{display:block;width:100%;height:46px;margin-top:8px;border-radius:14px;background:var(--surface2)}
