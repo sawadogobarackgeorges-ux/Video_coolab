@@ -866,8 +866,8 @@ function placerIndic(nom) {
   const i = ORDRE.indexOf(nom), ind = $('#indic'); ind.style.opacity = i < 0 ? 0 : 1; if (i < 0) return;
   if (matchMedia('(min-width:860px)').matches) {
     const b = document.querySelectorAll('.menu-liens button')[i];
-    ind.style.transform = `translateY(${b.offsetTop}px)`;
-  } else ind.style.transform = `translateX(${i * 100}%)`;
+    ind.style.transform = `translateY(${b.offsetTop}px)`; ind.style.height = b.offsetHeight + 'px';
+  } else { ind.style.transform = `translateX(${i * 100}%)`; ind.style.height = ''; }
 }
 function allerVue(nom, rafraichir = true) {
   if (nom !== 'lire' && typeof V !== 'undefined' && V.actif) arreterVoix();
@@ -2282,7 +2282,7 @@ async function envoyerIA(texte) {
   iaOccupe = true; $('#iaEnvoyer').disabled = true;
   const r = await Promise.race([
     serveur('ia', { email: etat.email, prenom: etat.prenom, messages: etat.ia.slice(-12).map(x => ({ role: x.role, text: x.text })) }),
-    new Promise(ok => setTimeout(() => ok({ ok: false, erreur: 'lent' }), 45000))]);
+    new Promise(ok => setTimeout(() => ok({ ok: false, erreur: 'lent' }), 90000))]);
   iaOccupe = false; $('#iaEnvoyer').disabled = false; ecrit.remove();
   const erreurs = { limite: 'Tu as posé beaucoup de questions aujourd\'hui 🙏 Reviens demain pour continuer.', occupe: 'Je suis très demandé en ce moment. Réessaie dans une minute 🙏', reseau: 'Pas de connexion internet. Vérifie ta connexion et réessaie.', cle: 'Le cerveau IA n\'est pas encore activé sur le serveur.', lent: 'Le serveur met trop de temps à répondre. Réessaie 🙏', serveur: 'Le serveur Parolia ne répond pas pour le moment. Ton internet marche, réessaie un peu plus tard 🙏' };
   const rep = r.ok && r.texte ? { role: 'ia', text: r.texte } : { role: 'ia', err: true, reessayer: texte, text: erreurs[r.erreur] || 'Oups, je n\'ai pas pu répondre. Réessaie dans un instant 🙏' };

@@ -4,11 +4,32 @@ const CLE_GEMINI = 'COLLE_TA_CLE_ICI';
 
 // Modeles gratuits, dans l'ordre
 const MODELES = [
-  'gemini-3.5-flash-lite',
-  'gemini-3.8-flash',
-  'gemini-flash-latest',
   'gemini-3.1-flash-lite',
+  'gemini-3.5-flash-lite',
+  'gemini-flash-latest',
+  'gemini-3.8-flash',
 ];
+// Le dernier modele qui a marche passe
+// en premier ; un modele surcharge (503)
+// est saute pendant 2 minutes.
+function modelesDispo() {
+  const c = CacheService.getScriptCache();
+  const bon = c.get('modele_bon');
+  const l = MODELES.filter(function (m) {
+    return !c.get('ko_' + m);
+  });
+  if (bon && l.indexOf(bon) > 0) {
+    l.splice(l.indexOf(bon), 1);
+    l.unshift(bon);
+  }
+  return l.length ? l : MODELES.slice();
+}
+function noterModele(m, code) {
+  const c = CacheService.getScriptCache();
+  if (code === 200) c.put('modele_bon', m, 3600);
+  else if (code === 503 || code === 429)
+    c.put('ko_' + m, '1', 120);
+}
 // limite par personne et par jour
 const QUESTIONS_PAR_JOUR = 40;
 
@@ -252,7 +273,7 @@ function demanderIA(d) {
   };
 
   let derniere = '';
-  for (const modele of MODELES) {
+  for (const modele of modelesDispo()) {
     const r = UrlFetchApp.fetch(
       'https://generativelanguage' +
         '.googleapis.com/v1beta/models/' +
@@ -267,6 +288,7 @@ function demanderIA(d) {
       },
     );
     const code = r.getResponseCode();
+    noterModele(modele, code);
     if (code === 200) {
       const j = JSON.parse(r.getContentText());
       const texte = (
@@ -430,7 +452,8 @@ function moderer(texte) {
       thinkingConfig: { thinkingLevel: 'low' },
     },
   };
-  for (const modele of MODELES) {
+  for (const modele of modelesDispo()
+    .slice(0, 2)) {
     const r = UrlFetchApp.fetch(
       'https://generativelanguage' +
         '.googleapis.com/v1beta/models/' +
@@ -443,6 +466,7 @@ function moderer(texte) {
         payload: JSON.stringify(corps),
       },
     );
+    noterModele(modele, r.getResponseCode());
     if (r.getResponseCode() === 200) {
       const j = JSON.parse(r.getContentText());
       const parts = ((((j.candidates || [])[0]
