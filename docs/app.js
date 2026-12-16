@@ -1162,7 +1162,6 @@ function generique(intro, fin) {
   // ---------- le film ----------
   // film : sa 1re vidéo (lumière dorée, ralentie) + trompette 2 + voix A
   const film = [
-    [.2, () => { const v = $('#introVideo'), vf = $('#introVideoFond'); if (v) { v.play().catch(() => {}); intro.classList.add('video'); } if (vf && innerWidth > innerHeight) vf.play().catch(() => {}); }],
     [VOIX_A + .1, () => dire('Car le Seigneur lui-même…')],
     [VOIX_A + 2.0, () => dire("à la voix d'un archange…")],
     [VOIX_A + 3.7, () => dire('et au son de la trompette de Dieu…')],
@@ -1170,13 +1169,23 @@ function generique(intro, fin) {
     [9.0, () => taire()],
     [10.1, () => dire('Prépare-toi à la rencontre de ton Dieu !', true)],
     [13.3, () => { taire(); intro.classList.add('titre'); }],
-    [DUREE, fin]
+    [DUREE, () => { // attend la fin réelle de la vidéo si elle a pris du retard
+      const v = $('#introVideo');
+      if (!v || v.ended || v.paused || !v.duration || v.currentTime >= v.duration - .4) return fin();
+      const reste = Math.min(6, v.duration - v.currentTime + 1.2);
+      v.addEventListener('ended', () => setTimeout(fin, 1200), { once: true });
+      setTimeout(fin, reste * 1000);
+    }]
   ];
-  const debut = performance.now();
-  film.forEach(([sec, f]) => setTimeout(() => { if (intro.isConnected && !intro.classList.contains('fin')) f(); }, sec * 1000));
-  const ecoule = () => (performance.now() - debut) / 1000;
-  if (ctx) {
-    prets.then(() => {
+  // Le film (sous-titres + son) démarre quand la vidéo joue VRAIMENT :
+  // sur un réseau lent, tout reste synchronisé. Secours après 4 s.
+  let debut = null;
+  const ecoule = () => debut === null ? 0 : (performance.now() - debut) / 1000;
+  const lancerFilm = () => {
+    if (debut !== null || !intro.isConnected || intro.classList.contains('fin')) return;
+    debut = performance.now() - 200;
+    film.forEach(([sec, f]) => setTimeout(() => { if (intro.isConnected && !intro.classList.contains('fin')) f(); }, Math.max(0, sec * 1000 - 200)));
+    if (ctx) prets.then(() => {
       ctx.resume().then(() => { if (ctx.state === 'running') lancerSon(ecoule()); }).catch(() => {});
       setTimeout(() => {
         if (sonLance || !intro.isConnected) return;
@@ -1184,6 +1193,26 @@ function generique(intro, fin) {
         b.onclick = e => { e.stopPropagation(); b.classList.add('cache'); ctx.resume().then(() => lancerSon(ecoule())); };
       }, 400);
     });
+  };
+  // On attend que la vidéo soit assez chargée pour jouer sans coupure
+  // (réseau lent), au plus 7 s ; ensuite on démarre quand même.
+  let partie = false;
+  const partir = () => {
+    if (partie || !intro.isConnected || intro.classList.contains('fin')) return; partie = true;
+    vid.addEventListener('playing', () => { intro.classList.add('video'); if (vidF && innerWidth > innerHeight) vidF.play().catch(() => {}); lancerFilm(); }, { once: true });
+    vid.play().catch(() => {});
+    setTimeout(lancerFilm, 2500);
+  };
+  if (vid) {
+    if (vid.readyState >= 4) partir();
+    else {
+      vid.addEventListener('canplaythrough', partir, { once: true }); setTimeout(partir, 7000);
+      // pas de connexion : la vidéo ne viendra pas, on lance le film tout de suite
+      const src = vid.querySelector('source:last-of-type');
+      if (src) src.addEventListener('error', () => { partie = true; lancerFilm(); }, { once: true });
+    }
+  } else lancerFilm();
+  if (ctx) {
     const couper = new MutationObserver(() => {
       if (!intro.classList.contains('fin')) return; couper.disconnect();
       try { maitre && maitre.gain.setTargetAtTime(0, ctx.currentTime, .3); } catch (e) {}
@@ -2175,9 +2204,9 @@ async function envoyerIA(texte) {
   const r = await serveur('ia', { email: etat.email, prenom: etat.prenom, messages: etat.ia.slice(-12).map(x => ({ role: x.role, text: x.text })) });
   iaOccupe = false; $('#iaEnvoyer').disabled = false; ecrit.remove();
   const erreurs = { limite: 'Tu as posé beaucoup de questions aujourd\'hui 🙏 Reviens demain pour continuer.', occupe: 'Je suis très demandé en ce moment. Réessaie dans une minute 🙏', reseau: 'Pas de connexion internet. Vérifie ta connexion et réessaie.', cle: 'Le cerveau IA n\'est pas encore activé sur le serveur.' };
-  const rep = r.ok ? { role: 'ia', text: r.texte } : { role: 'ia', err: true, reessayer: texte, text: erreurs[r.erreur] || 'Oups, je n\'ai pas pu répondre. Réessaie dans un instant 🙏' };
-  if (r.ok) { etat.ia.push(rep); etat.ia = etat.ia.slice(-30); sauver(); } else etat.ia.pop();
-  const b = bulleIA(rep, r.ok); $('#iaFil').append(b); b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const rep = r.ok && r.texte ? { role: 'ia', text: r.texte } : { role: 'ia', err: true, reessayer: texte, text: erreurs[r.erreur] || 'Oups, je n\'ai pas pu répondre. Réessaie dans un instant 🙏' };
+  if (!rep.err) { etat.ia.push(rep); etat.ia = etat.ia.slice(-30); sauver(); } else etat.ia.pop();
+  const b = bulleIA(rep, !rep.err); $('#iaFil').append(b); b.scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (r.ok) vibrer(8);
 }
 function ajusterSaisie() { const t = $('#iaTexte'); t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; }
