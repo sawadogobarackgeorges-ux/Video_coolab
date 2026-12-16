@@ -1175,3 +1175,76 @@ html[data-theme=or] :is(.commu-types,.commu-filtres) button.on{color:#1d160c}
 .fete-go{position:relative;max-width:380px;width:100%;opacity:0;transform:translateY(16px);transition:.7s var(--ease)}
 .fete-go.vu{opacity:1;transform:none;animation:pulseGo 1.8s 1s ease-in-out infinite}
 @keyframes pulseGo{50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 0 #173c9e,0 0 34px rgba(255,217,138,.6)}}
+
+/* ===== v5.16 Guide d'installation en images ===== */
+.gi-fond{position:fixed;inset:0;z-index:9997;background:rgba(10,20,45,.55);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:12px;animation:apparait .25s forwards}
+.gi-boite{position:relative;background:var(--surface);color:var(--texte);width:100%;max-width:460px;max-height:96vh;overflow:auto;border-radius:28px;padding:18px 18px 16px;display:grid;gap:10px;justify-items:center;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:alMonte .35s ease-out}
+.gi-boite h3{margin:0;font-size:1.35rem}
+.gi-fermer{position:absolute;top:10px;right:12px;width:36px;height:36px;border-radius:50%;background:var(--surface2);font-size:16px}
+.gi-onglets{display:flex;gap:6px;background:var(--surface2);padding:4px;border-radius:99px}
+.gi-onglets button{padding:7px 16px;border-radius:99px;font-weight:700;font-size:14px;color:var(--doux)}
+.gi-onglets button.on{background:var(--acc,#1f4fd1);color:#fff}
+.gi-deja{margin:0;font-size:13px;text-align:center;color:var(--doux)}
+.gi-scene{width:100%;display:flex;justify-content:center;padding:6px 0;background:radial-gradient(circle at 50% 40%,rgba(31,79,209,.16),transparent 65%)}
+.gi-tel{position:relative;width:200px;height:380px;border-radius:30px;background:#f4f6fb;border:8px solid #111827;box-shadow:0 16px 40px rgba(0,0,0,.3),inset 0 0 0 1px #333;overflow:hidden;font-family:system-ui,sans-serif;color:#1d2433;animation:giEntre .4s ease-out}
+@keyframes giEntre{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+.gi-tel::before{content:"";position:absolute;top:6px;left:50%;width:56px;height:14px;margin-left:-28px;border-radius:9px;background:#111827;z-index:3}
+.gi-barre{display:flex;align-items:center;gap:6px;padding:26px 8px 8px;background:#fff;border-bottom:1px solid #e3e7ef}
+.gi-barre.bas{position:absolute;left:0;right:0;bottom:34px;padding:8px;border:0;border-top:1px solid #e3e7ef}
+.gi-adr{flex:1;background:#eef1f6;border-radius:99px;padding:6px 9px;font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gi-pts{font-size:20px;font-weight:900;width:26px;text-align:center;border-radius:50%}
+.gi-page{display:grid;justify-items:center;gap:4px;padding:34px 10px;text-align:center}
+.gi-iphone .gi-page{padding-top:56px}
+.gi-page img{width:70px;height:70px;border-radius:18px;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.gi-page b{font-size:20px;font-family:var(--titre)}
+.gi-page i{font-size:11px;color:#667}
+.gi-menu{position:absolute;top:58px;right:8px;width:150px;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px 0;font-size:11px;z-index:2;animation:giEntre .35s ease-out}
+.gi-menu.ios{top:auto;bottom:74px;left:10px;right:10px;width:auto}
+.gi-menu div{padding:8px 12px}
+.gi-dialogue{position:absolute;left:12px;right:12px;top:110px;background:#fff;border-radius:16px;padding:14px;box-shadow:0 14px 40px rgba(0,0,0,.35);z-index:2;font-size:12px}
+.gi-dialogue p{margin:0 0 10px;font-weight:700;font-size:13px}
+.gi-mini{display:flex;align-items:center;gap:8px;font-weight:700;font-size:12px}
+.gi-mini img{width:30px;height:30px;border-radius:8px}
+.gi-btns{display:flex;justify-content:flex-end;gap:12px;margin-top:14px;font-weight:700;color:#1f4fd1}
+.gi-ok{background:#1f4fd1;color:#fff;padding:5px 12px;border-radius:99px}
+.gi-ios-ajout{position:absolute;inset:26px 0 auto;background:#fff;border-radius:14px 14px 0 0;padding:10px;z-index:2;box-shadow:0 -4px 20px rgba(0,0,0,.15);display:grid;gap:12px;font-size:11px;min-height:60%}
+.gi-ios-tete{display:flex;justify-content:space-between;align-items:center;color:#1f7cf6}
+.gi-ios-tete b{color:#111;font-size:11px}
+.gi-ios-tete .gi-ok{background:none;color:#1f7cf6;font-weight:800}
+.gi-ios-outils{position:absolute;left:0;right:0;bottom:0;height:34px;display:flex;justify-content:space-around;align-items:center;background:#f8f9fb;color:#1f7cf6;font-size:15px;border-top:1px solid #e3e7ef}
+.gi-ios-outils span{width:26px;text-align:center;border-radius:8px}
+.gi-heure{text-align:center;font-weight:800;font-size:28px;padding:34px 0 16px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.3)}
+.gi-tel:has(.gi-maison){background:linear-gradient(160deg,#5b8cff,#9b7bff 60%,#ff9a8b)}
+.gi-maison{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px;padding:0 10px}
+.gi-app{display:grid;justify-items:center;gap:3px}
+.gi-app span,.gi-app img{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.85);display:grid;place-items:center;font-size:18px}
+.gi-app small{font-size:8.5px;color:#fff;min-height:10px;font-weight:700}
+.gi-vise{position:relative;outline:3px solid #ffb800;outline-offset:2px;border-radius:8px;background:rgba(255,184,0,.18);animation:giVise 1.2s ease-in-out infinite}
+.gi-app.gi-vise{background:none;border-radius:12px}
+@keyframes giVise{50%{outline-color:#ff7a00;box-shadow:0 0 0 7px rgba(255,170,0,.28)}}
+.gi-vise::after{content:"👆";position:absolute;right:-6px;bottom:-22px;font-size:22px;animation:giDoigt 1.2s ease-in-out infinite;pointer-events:none;z-index:4;outline:0}
+@keyframes giDoigt{50%{transform:translate(-3px,-5px) scale(.92)}}
+.gi-texte{display:flex;gap:12px;align-items:flex-start;width:100%}
+.gi-num{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:19px;color:#fff;background:linear-gradient(135deg,#1f4fd1,#5b8cff);box-shadow:0 6px 16px rgba(31,79,209,.35)}
+.gi-texte b{font-size:1.1rem;font-family:var(--titre)}
+.gi-texte p{margin:3px 0 0;color:var(--doux);font-size:.95rem;line-height:1.4}
+.gi-points{display:flex;gap:7px}
+.gi-points i{width:9px;height:9px;border-radius:99px;background:var(--bord,#ccd);transition:.25s;cursor:pointer}
+.gi-points i.on{width:26px;background:var(--acc,#1f4fd1)}
+.gi-nav{display:flex;gap:10px;width:100%}
+.gi-nav button{flex:1;padding:13px;border-radius:16px;font-weight:800}
+.gi-prec{background:var(--surface2)}
+.gi-prec[disabled]{opacity:.4}
+.gi-suiv{background:linear-gradient(135deg,#1f4fd1,#4d7cff);color:#fff;box-shadow:0 8px 20px rgba(31,79,209,.35)}
+.gi-direct{width:100%;padding:12px;border-radius:16px;font-weight:800;background:linear-gradient(135deg,#ffcf4d,#ffb000);color:#3a2600}
+.gi-partage{background:none;color:var(--doux);font-weight:700;text-decoration:underline;padding:4px}
+.gi-banniere{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;width:min(94vw,440px);display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;border-radius:20px;background:var(--surface);color:var(--texte);box-shadow:0 14px 40px rgba(0,0,0,.25);border:1px solid var(--bord);animation:alMonte .4s ease-out}
+.gi-banniere img{width:42px;height:42px;border-radius:12px}
+.gi-banniere div{flex:1;display:grid;line-height:1.2}
+.gi-banniere small{color:var(--doux);font-size:12px}
+.gi-voir{background:#1f4fd1;color:#fff;font-weight:800;padding:9px 13px;border-radius:99px;font-size:13px}
+.gi-x{width:30px;height:30px;border-radius:50%;background:var(--surface2);font-size:12px}
+@media (orientation:landscape) and (max-height:600px){.gi-boite{max-width:720px;grid-template-columns:auto 1fr;align-items:center;column-gap:20px}.gi-boite>*{grid-column:2}.gi-scene{grid-column:1;grid-row:1/span 8}}
+.gi-dialogue .gi-ok.gi-vise{background:#1f4fd1;color:#fff}
+.gi-partage{display:inline-flex;align-items:center;gap:6px}
+.gi-direct{display:flex;align-items:center;justify-content:center;gap:8px}

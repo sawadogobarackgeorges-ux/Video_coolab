@@ -928,6 +928,8 @@ async function demarrer() {
     if (h === '#lire-jour') lireAujourdhui();
     if (h === '#quiz') allerVue('quiz');
     if (h === '#prier') { allerVue('mediter'); setTimeout(() => $('#priereTexte')?.scrollIntoView({ block: 'center' }), 300); }
+    if (h === '#installer') setTimeout(() => guideInstallation(), 400);
+    else setTimeout(() => { if (!$('.tour:not(.cache),.fete,.gi-fond,#bienvenue:not(.cache)')) banniereInstallation(); }, 9000);
     if (h.startsWith('#partager')) partagerTexte(texteVerset(versetDuJour()));
   };
   const finIntro = () => {
@@ -1008,6 +1010,7 @@ async function demarrer() {
   $('#pRevoirTour').onclick = () => presentation(() => {});
   $('#pPartagerApp').onclick = () => partagerTexte(`📖 Je lis la Bible chaque jour avec Parolia : un verset par jour et un rappel pour ne pas oublier. C'est gratuit !\n${LIEN_APP}`);
   $('#pInstaller').onclick = async () => { if (invite) { invite.prompt(); await invite.userChoice; invite = null; $('#pInstaller').classList.add('cache'); } };
+  $('#pGuideInst').onclick = () => guideInstallation();
   $('#pDeconnexion').onclick = () => {
     if (!confirm('Se déconnecter de Parolia sur cet appareil ?')) return;
     try { window.google && google.accounts && google.accounts.id.disableAutoSelect(); } catch (e) {}
@@ -2692,4 +2695,109 @@ function feteBienvenue() {
     actif = false; removeEventListener('resize', taille);
     o.classList.add('fin'); setTimeout(() => o.remove(), 600); fete && fete();
   };
+}
+
+/* ================= Guide d'installation en images (v5.16) ================= */
+const GUIDE_INST = {
+  android: [
+    { t: 'Ouvre Chrome', d: 'Ouvre l’application Chrome et tape l’adresse de Parolia en haut (pas dans Google).', e: 'adresse' },
+    { t: 'Touche les 3 points ⋮', d: 'En haut à droite de Chrome, touche les trois petits points.', e: 'points' },
+    { t: '« Installer l’application »', d: 'Dans le menu, touche « Installer l’application » (ou « Ajouter à l’écran d’accueil »).', e: 'menu' },
+    { t: 'Touche « Installer »', d: 'Une petite fenêtre s’ouvre : confirme en touchant « Installer ».', e: 'confirmer' },
+    { t: 'C’est prêt ! 🎉', d: 'L’icône Parolia apparaît sur ton écran d’accueil. Ouvre-la comme une vraie appli.', e: 'accueil' }
+  ],
+  iphone: [
+    { t: 'Ouvre Safari', d: 'Sur iPhone, ouvre Safari (la boussole bleue) et tape l’adresse de Parolia.', e: 'adresse' },
+    { t: 'Touche « Partager »', d: 'En bas de l’écran, touche le carré avec une flèche vers le haut.', e: 'partager' },
+    { t: '« Sur l’écran d’accueil »', d: 'Fais défiler un peu et touche « Sur l’écran d’accueil ».', e: 'menuIos' },
+    { t: 'Touche « Ajouter »', d: 'En haut à droite, touche « Ajouter ».', e: 'ajouter' },
+    { t: 'C’est prêt ! 🎉', d: 'L’icône Parolia apparaît sur ton écran d’accueil.', e: 'accueil' }
+  ]
+};
+
+function ecranGuide(e, os) {
+  const adr = LIEN_APP.replace(/^https?:\/\//, '');
+  const t = el('div', { class: 'gi-tel gi-' + os });
+  const barre = el('div', { class: 'gi-barre' + (os === 'iphone' ? ' bas' : '') },
+    el('span', { class: 'gi-adr' + (e === 'adresse' ? ' gi-vise' : '') }, '🔒 ' + adr),
+    os === 'android' ? el('span', { class: 'gi-pts' + (e === 'points' ? ' gi-vise' : '') }, '⋮') : '');
+  const page = el('div', { class: 'gi-page' },
+    el('img', { src: 'icons/app.png', alt: '' }), el('b', {}, 'Parolia'), el('i', {}, 'La Bible chaque jour'));
+  if (e === 'accueil') {
+    const apps = ['📷', '💬', '🎵', '📞', '⚙️', '🗓️', '🧭', ''];
+    const grille = el('div', { class: 'gi-maison' });
+    apps.forEach((a, i) => grille.append(i === 5
+      ? el('div', { class: 'gi-app gi-vise' }, el('img', { src: 'icons/app.png', alt: '' }), el('small', {}, 'Parolia'))
+      : el('div', { class: 'gi-app' }, el('span', {}, a), el('small', {}, ''))));
+    t.append(el('div', { class: 'gi-heure' }, '9:41'), grille);
+    return t;
+  }
+  t.append(os === 'iphone' ? page : barre, os === 'iphone' ? '' : page);
+  if (e === 'menu') t.append(el('div', { class: 'gi-menu' },
+    el('div', {}, '⭐  Favoris'), el('div', {}, '⬇️  Téléchargements'), el('div', {}, '🕘  Historique'),
+    el('div', { class: 'gi-vise' }, '📲  Installer l’application'), el('div', {}, '⚙️  Paramètres')));
+  if (e === 'confirmer') t.append(el('div', { class: 'gi-dialogue' },
+    el('p', {}, 'Installer l’application ?'), el('div', { class: 'gi-mini' }, el('img', { src: 'icons/app.png', alt: '' }), 'Parolia'),
+    el('div', { class: 'gi-btns' }, el('span', {}, 'Annuler'), el('span', { class: 'gi-vise gi-ok' }, 'Installer'))));
+  if (os === 'iphone') {
+    if (e === 'menuIos') t.append(el('div', { class: 'gi-menu ios' },
+      el('div', {}, '📋  Copier'), el('div', {}, '📖  Ajouter un signet'), el('div', {}, '⭐  Ajouter aux favoris'),
+      el('div', { class: 'gi-vise' }, '➕  Sur l’écran d’accueil'), el('div', {}, '🖨️  Imprimer')));
+    if (e === 'ajouter') t.append(el('div', { class: 'gi-ios-ajout' },
+      el('div', { class: 'gi-ios-tete' }, el('span', {}, 'Annuler'), el('b', {}, 'Ajouter à l’écran'), el('span', { class: 'gi-vise gi-ok' }, 'Ajouter')),
+      el('div', { class: 'gi-mini' }, el('img', { src: 'icons/app.png', alt: '' }), 'Parolia')));
+    t.append(barre, el('div', { class: 'gi-ios-outils' }, el('span', {}, '‹'), el('span', {}, '›'),
+      el('span', { class: e === 'partager' ? 'gi-vise' : '' }, '⬆'), el('span', {}, '📖'), el('span', {}, '⧉')));
+  }
+  return t;
+}
+
+function guideInstallation(os) {
+  $('.gi-fond')?.remove();
+  os = os || (/iphone|ipad|ipod/i.test(navigator.userAgent) ? 'iphone' : 'android');
+  let n = 0;
+  const f = el('div', { class: 'gi-fond' });
+  const boite = el('div', { class: 'gi-boite' });
+  const dessiner = () => {
+    const etapes = GUIDE_INST[os], s = etapes[n];
+    boite.innerHTML = '';
+    boite.append(
+      el('button', { class: 'gi-fermer', 'aria-label': 'Fermer', onclick: () => f.remove() }, '✕'),
+      el('h3', {}, 'Installer Parolia'),
+      el('div', { class: 'gi-onglets' }, ...['android', 'iphone'].map(o => el('button', {
+        class: o === os ? 'on' : '', onclick: () => { os = o; n = 0; dessiner(); } }, o === 'android' ? '🤖 Android' : '📱 iPhone'))),
+      estInstallee() ? el('p', { class: 'gi-deja' }, '✅ Parolia est déjà installée sur cet appareil. Montre ce guide à tes amis !') : '',
+      el('div', { class: 'gi-scene' }, ecranGuide(s.e, os)),
+      el('div', { class: 'gi-texte' }, el('span', { class: 'gi-num' }, n + 1), el('div', {}, el('b', {}, s.t), el('p', {}, s.d))),
+      el('div', { class: 'gi-points' }, ...etapes.map((_, i) => el('i', { class: i === n ? 'on' : '', onclick: () => { n = i; dessiner(); } }))),
+      el('div', { class: 'gi-nav' },
+        el('button', { class: 'gi-prec', ...(n === 0 ? { disabled: '' } : {}), onclick: () => { n--; dessiner(); } }, '‹ Retour'),
+        n < etapes.length - 1
+          ? el('button', { class: 'gi-suiv', onclick: () => { n++; dessiner(); } }, 'Suivant ›')
+          : el('button', { class: 'gi-suiv', onclick: () => f.remove() }, 'J’ai compris ✓')),
+      invite && os === 'android' ? el('button', { class: 'gi-direct', onclick: async () => {
+        invite.prompt(); await invite.userChoice; invite = null; f.remove(); } }, '⬇️ Installer maintenant en 1 touche') : '',
+      el('button', { class: 'gi-partage', onclick: () => partagerTexte(
+        '📲 Installe Parolia, la Bible gratuite :\n' + LIEN_APP + '#installer') }, '📤 Envoyer ce guide à un ami'));
+  };
+  let x0 = null;
+  boite.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  boite.addEventListener('touchend', e => {
+    if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    const max = GUIDE_INST[os].length - 1;
+    if (dx < -50 && n < max) { n++; dessiner(); } else if (dx > 50 && n > 0) { n--; dessiner(); }
+  });
+  dessiner();
+  f.append(boite); f.addEventListener('click', e => { if (e.target === f) f.remove(); });
+  document.body.append(f);
+}
+
+function banniereInstallation() {
+  if (estInstallee() || etat.banInst || $('.gi-banniere')) return;
+  const b = el('div', { class: 'gi-banniere' },
+    el('img', { src: 'icons/app.png', alt: '' }),
+    el('div', {}, el('b', {}, 'Installe Parolia'), el('small', {}, 'Comme une vraie appli, en 1 minute')),
+    el('button', { class: 'gi-voir', onclick: () => { b.remove(); guideInstallation(); } }, 'Voir comment'),
+    el('button', { class: 'gi-x', 'aria-label': 'Fermer', onclick: () => { etat.banInst = 1; sauver(); b.remove(); } }, '✕'));
+  document.body.append(b);
 }
