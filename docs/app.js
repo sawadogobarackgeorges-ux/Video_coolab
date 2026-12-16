@@ -953,7 +953,8 @@ async function demarrer() {
   $('#bvEmail').addEventListener('keydown', e => { if (e.key === 'Enter') $('#bvSuivant').click(); });
   $('#bvPrenom').addEventListener('keydown', e => { if (e.key === 'Enter') $('#bvEmail').focus(); });
   document.querySelectorAll('#bvChoix button').forEach(b => b.onclick = () => { document.querySelectorAll('#bvChoix button').forEach(x => x.classList.toggle('on', x === b)); $('#bvHeure').value = b.dataset.h; vibrer(8); });
-  const fin = () => { etat.dejaVu = true; etat.heures = [$('#bvHeure').value || '06:00']; sauver(); $('#bienvenue').classList.add('cache'); entrerApp(); };
+  const fin = () => { etat.dejaVu = true; etat.heures = [$('#bvHeure').value || '06:00']; sauver(); $('#bienvenue').classList.add('cache'); entrerApp();
+    if (etat.feteVue !== etat.email) { etat.feteVue = etat.email; sauver(); setTimeout(feteBienvenue, 350); } };
   $('#bvValider').onclick = async () => { fin(); await activerNotif(true); };
   $('#bvPlusTard').onclick = fin;
 
@@ -2619,5 +2620,76 @@ function brancherCommu() {
     b.disabled = false; b.textContent = 'Publier';
     if (r.ok) { $('#commuTexte').value = ''; $('#commuCompte').textContent = '0 / 600'; fete(); toast('Publié dans la communauté 🎉'); chargerCommu(); }
     else toast(r.erreur === 'action inconnue' ? 'La communauté s\'ouvre bientôt 🕊️' : (ERREURS_COM[r.erreur] || 'Impossible de publier pour le moment'));
+  };
+}
+
+
+/* ================= Fête de bienvenue (1re connexion) ================= */
+function feteBienvenue() {
+  const prenom = etat.prenom || 'toi';
+  const lignes = [
+    ['grand', `Bienvenue, ${prenom} ✨`],
+    ['', 'Tu fais maintenant partie de la grande famille Parolia.'],
+    ['verset', '« Car je connais les projets que j\'ai formés sur vous, dit l\'Éternel, projets de paix et non de malheur, afin de vous donner un avenir et de l\'espérance. »'],
+    ['ref', 'Jérémie 29:11'],
+    ['', 'Chaque jour, Dieu a une parole pour toi. Ne lâche rien : ta foi va grandir. 🌱'],
+    ['doux', 'Nous espérons de tout cœur que tu ne seras pas déçu, et que Parolia t\'aidera à marcher avec Dieu. 🙏']
+  ];
+  const cv = el('canvas', { class: 'fete-ciel' });
+  const boite = el('div', { class: 'fete-boite' },
+    el('img', { class: 'fete-logo', src: 'icons/app.png', alt: '' }),
+    ...lignes.map(([c, t]) => el('p', { class: 'fete-l ' + c }, t)));
+  const bouton = el('button', { class: 'btn principal large fete-go' }, 'Commencer mon aventure 🚀');
+  const o = el('div', { class: 'fete' }, cv, boite, bouton);
+  document.body.append(o);
+  // Paillettes dorées et bleues
+  const ctx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+  const taille = () => { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; };
+  taille(); addEventListener('resize', taille);
+  const couleurs = ['#ffd98a', '#ffffff', '#e8b452', '#8fb2ff', '#ffe9b8', '#4a7ff2', '#f7c6ff'];
+  const P = [];
+  const jet = (x, y, n, force) => { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = force * (0.3 + Math.random());
+    P.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - force * .5, r: 1.5 + Math.random() * 3.5, c: couleurs[i % couleurs.length], vie: 1, rot: Math.random() * 6, f: Math.random() < .5 }); } };
+  let actif = true;
+  const W = () => cv.width, H = () => cv.height;
+  jet(W() * .5, H() * .38, 260, 10 * dpr);
+  [700, 2600, 4800, 7000].forEach((d, k) => setTimeout(() => { if (!actif) return; jet(W() * (k % 2 ? .82 : .18), H() * .32, 90, 7 * dpr); jet(W() * (k % 2 ? .18 : .82), H() * .5, 60, 6 * dpr); }, d));
+  const boucle = t => {
+    if (!actif) return;
+    ctx.clearRect(0, 0, W(), H());
+    if (Math.random() < .35) P.push({ x: Math.random() * W(), y: -10, vx: (Math.random() - .5) * dpr, vy: (1 + Math.random() * 1.5) * dpr, r: 1 + Math.random() * 2.5, c: couleurs[(Math.random() * couleurs.length) | 0], vie: 1, rot: 0, f: Math.random() < .5, pluie: 1 });
+    for (let i = P.length - 1; i >= 0; i--) {
+      const p = P[i];
+      p.x += p.vx; p.y += p.vy; p.vy += p.pluie ? 0 : .12 * dpr; p.vx *= .99; p.rot += .1;
+      if (!p.pluie) p.vie -= .006;
+      if (p.vie <= 0 || p.y > H() + 20) { P.splice(i, 1); continue; }
+      const sc = .6 + .4 * Math.sin(t / 120 + i);
+      ctx.globalAlpha = Math.max(0, p.vie) * (p.pluie ? .8 : 1);
+      ctx.fillStyle = p.c;
+      if (p.f) { // étoile scintillante
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.beginPath();
+        const r = p.r * dpr * 1.6 * sc;
+        for (let k = 0; k < 4; k++) { ctx.lineTo(0, -r); ctx.rotate(Math.PI / 4); ctx.lineTo(0, -r * .3); ctx.rotate(Math.PI / 4); }
+        ctx.fill(); ctx.restore();
+      } else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r * dpr * sc, 0, 7); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(boucle);
+  };
+  requestAnimationFrame(boucle);
+  // Petite mélodie de fête
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    [523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => cloche(ac, f, ac.currentTime + 0.1 + i * 0.16, 0.18));
+    setTimeout(() => ac.close(), 4000);
+  } catch (e) {}
+  vibrer([30, 40, 30, 40, 80]);
+  // Les phrases apparaissent une à une
+  const ps = [...boite.querySelectorAll('.fete-l')];
+  ps.forEach((p, i) => setTimeout(() => p.classList.add('vu'), 600 + i * 1300));
+  setTimeout(() => bouton.classList.add('vu'), 600 + ps.length * 1300);
+  bouton.onclick = () => {
+    actif = false; removeEventListener('resize', taille);
+    o.classList.add('fin'); setTimeout(() => o.remove(), 600); fete && fete();
   };
 }

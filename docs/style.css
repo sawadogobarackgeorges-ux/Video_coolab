@@ -1157,3 +1157,21 @@ html[data-theme=or] :is(.commu-types,.commu-filtres) button.on{color:#1d160c}
 .tour .degrade{background:linear-gradient(100deg,#ffd98a 0%,#fff6dd 45%,#8fb2ff 60%,#ffd98a 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
 .tour .ts-quiz,.tour .ts-commu i,.tour .ts-chat .ia{color:#13203b;background:#fff}
 .tour .ts-quiz i{background:#eef3fb}
+
+/* ===== Fête de bienvenue ===== */
+.fete{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:28px 24px calc(28px + env(safe-area-inset-bottom));text-align:center;color:#fff;
+  background:radial-gradient(circle at 50% 30%,#2a4fc4 0%,#152a73 45%,#070d2b 100%);animation:alEntre .6s ease-out;overflow:hidden}
+.fete.fin{opacity:0;transform:scale(1.04);transition:.55s}
+.fete-ciel{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fete-boite{position:relative;max-width:520px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.fete-logo{width:92px;height:92px;border-radius:26px;box-shadow:0 0 0 6px rgba(255,217,138,.18),0 0 60px rgba(255,217,138,.55);animation:feteLogo 2.4s ease-in-out infinite}
+@keyframes feteLogo{50%{transform:translateY(-6px) scale(1.04);box-shadow:0 0 0 10px rgba(255,217,138,.12),0 0 80px rgba(255,217,138,.75)}}
+.fete-l{margin:0;opacity:0;transform:translateY(16px);filter:blur(6px);transition:opacity .9s,transform .9s var(--ease),filter .9s;font-size:17px;line-height:1.5;color:rgba(255,255,255,.9)}
+.fete-l.vu{opacity:1;transform:none;filter:none}
+.fete-l.grand{font-family:var(--titre);font-size:34px;font-weight:700;color:#fff;background:linear-gradient(100deg,#ffd98a,#fff6dd 45%,#ffd98a 60%,#e8b452);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:brille 4s ease-in-out infinite}
+.fete-l.verset{font-family:var(--serif);font-style:italic;font-size:20px;color:#fff6dd;margin-top:6px}
+.fete-l.ref{font-family:var(--royal);font-weight:700;letter-spacing:2px;color:#ffd98a;font-size:14px;margin-top:-6px}
+.fete-l.doux{font-size:15.5px;color:rgba(255,255,255,.75);font-style:italic}
+.fete-go{position:relative;max-width:380px;width:100%;opacity:0;transform:translateY(16px);transition:.7s var(--ease)}
+.fete-go.vu{opacity:1;transform:none;animation:pulseGo 1.8s 1s ease-in-out infinite}
+@keyframes pulseGo{50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 0 #173c9e,0 0 34px rgba(255,217,138,.6)}}
