@@ -1248,3 +1248,29 @@ html[data-theme=or] :is(.commu-types,.commu-filtres) button.on{color:#1d160c}
 .gi-dialogue .gi-ok.gi-vise{background:#1f4fd1;color:#fff}
 .gi-partage{display:inline-flex;align-items:center;gap:6px}
 .gi-direct{display:flex;align-items:center;justify-content:center;gap:8px}
+/* v5.16b maquettes plus réalistes */
+.gi-etat{display:flex;justify-content:space-between;padding:6px 14px 2px;font-size:9px;font-weight:700;background:#fff;color:#1d1d1f;position:relative;z-index:2}
+.gi-tel:has(.gi-maison) .gi-etat{background:none;color:#fff}
+.gi-chrome{display:flex;align-items:center;gap:5px;padding:6px 6px 7px;background:#fff;border-bottom:1px solid #e6e6ea;position:relative;z-index:2}
+.gi-ch-ic{font-size:15px;color:#444;width:18px;text-align:center}
+.gi-chrome .gi-adr{display:flex;align-items:center;gap:4px;background:#eef0f4;font-size:9px;padding:6px 8px;color:#1d1d1f}
+.gi-chrome .gi-adr i{font-style:normal;color:#555}
+.gi-onglet{width:15px;height:15px;border:1.6px solid #333;border-radius:4px;font-size:8px;font-weight:800;display:grid;place-items:center}
+.gi-chrome .gi-pts{font-size:17px;width:18px}
+.gi-page{padding:0;height:100%;display:block;overflow:hidden}
+.gi-page img{width:100%;height:auto;border-radius:0;box-shadow:none;display:block}
+.gi-iphone .gi-page{padding:0}
+.gi-menu{top:30px;right:4px;width:150px;border-radius:10px;padding:4px 0;font-size:8.6px;max-height:300px}
+.gi-menu div{padding:5px 11px}
+.gi-menu-ics{display:flex;justify-content:space-between;font-size:12px;border-bottom:1px solid #eee;padding:6px 11px!important}
+.gi-voile{position:absolute;inset:0;background:rgba(0,0,0,.42);z-index:1}
+.gi-dialogue{top:120px;border-radius:22px;padding:16px 14px 12px;font-size:11px}
+.gi-dialogue p{font-size:14px;font-weight:600}
+.gi-mini small{display:block;font-weight:500;color:#667;font-size:8.5px}
+.gi-btns{color:#0b57d0}
+.gi-ok{background:#0b57d0}
+.gi-dialogue .gi-ok.gi-vise{background:#0b57d0}
+.gi-menu.ios{bottom:76px;left:8px;right:8px;border-radius:14px;font-size:10px}
+.gi-menu.ios .gi-mini{padding:8px 11px;border-bottom:1px solid #eee}
+.gi-barre.bas .gi-adr{text-align:center;font-size:8.5px;padding:7px}
+.gi-ios-ajout{z-index:2;inset:40px 0 auto}

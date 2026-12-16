@@ -2703,8 +2703,8 @@ const GUIDE_INST = {
   android: [
     { t: 'Ouvre Chrome', d: 'Ouvre l’application Chrome et tape l’adresse de Parolia en haut (pas dans Google).', e: 'adresse' },
     { t: 'Touche les 3 points ⋮', d: 'En haut à droite de Chrome, touche les trois petits points.', e: 'points' },
-    { t: '« Installer l’application »', d: 'Dans le menu, touche « Installer l’application » (ou « Ajouter à l’écran d’accueil »).', e: 'menu' },
-    { t: 'Touche « Installer »', d: 'Une petite fenêtre s’ouvre : confirme en touchant « Installer ».', e: 'confirmer' },
+    { t: '« Ajouter à l’écran d’accueil »', d: 'Fais défiler le menu et touche « Ajouter à l’écran d’accueil » (parfois écrit « Installer l’application »).', e: 'menu' },
+    { t: 'Touche « Installer »', d: 'Une fenêtre s’ouvre : touche « Installer ». Si on te propose « Installer » ou « Créer un raccourci », choisis « Installer ».', e: 'confirmer' },
     { t: 'C’est prêt ! 🎉', d: 'L’icône Parolia apparaît sur ton écran d’accueil. Ouvre-la comme une vraie appli.', e: 'accueil' }
   ],
   iphone: [
@@ -2717,39 +2717,49 @@ const GUIDE_INST = {
 };
 
 function ecranGuide(e, os) {
-  const adr = LIEN_APP.replace(/^https?:\/\//, '');
+  const dom = LIEN_APP.replace(/^https?:\/\//, '').split('/')[0];
   const t = el('div', { class: 'gi-tel gi-' + os });
-  const barre = el('div', { class: 'gi-barre' + (os === 'iphone' ? ' bas' : '') },
-    el('span', { class: 'gi-adr' + (e === 'adresse' ? ' gi-vise' : '') }, '🔒 ' + adr),
-    os === 'android' ? el('span', { class: 'gi-pts' + (e === 'points' ? ' gi-vise' : '') }, '⋮') : '');
-  const page = el('div', { class: 'gi-page' },
-    el('img', { src: 'icons/app.png', alt: '' }), el('b', {}, 'Parolia'), el('i', {}, 'La Bible chaque jour'));
+  const etat_ = el('div', { class: 'gi-etat' }, el('span', {}, '9:41'), el('span', {}, '▾ ◢ ▮'));
   if (e === 'accueil') {
     const apps = ['📷', '💬', '🎵', '📞', '⚙️', '🗓️', '🧭', ''];
     const grille = el('div', { class: 'gi-maison' });
     apps.forEach((a, i) => grille.append(i === 5
       ? el('div', { class: 'gi-app gi-vise' }, el('img', { src: 'icons/app.png', alt: '' }), el('small', {}, 'Parolia'))
       : el('div', { class: 'gi-app' }, el('span', {}, a), el('small', {}, ''))));
-    t.append(el('div', { class: 'gi-heure' }, '9:41'), grille);
+    t.append(etat_, el('div', { class: 'gi-heure' }, '9:41'), grille);
     return t;
   }
-  t.append(os === 'iphone' ? page : barre, os === 'iphone' ? '' : page);
-  if (e === 'menu') t.append(el('div', { class: 'gi-menu' },
-    el('div', {}, '⭐  Favoris'), el('div', {}, '⬇️  Téléchargements'), el('div', {}, '🕘  Historique'),
-    el('div', { class: 'gi-vise' }, '📲  Installer l’application'), el('div', {}, '⚙️  Paramètres')));
-  if (e === 'confirmer') t.append(el('div', { class: 'gi-dialogue' },
-    el('p', {}, 'Installer l’application ?'), el('div', { class: 'gi-mini' }, el('img', { src: 'icons/app.png', alt: '' }), 'Parolia'),
-    el('div', { class: 'gi-btns' }, el('span', {}, 'Annuler'), el('span', { class: 'gi-vise gi-ok' }, 'Installer'))));
-  if (os === 'iphone') {
-    if (e === 'menuIos') t.append(el('div', { class: 'gi-menu ios' },
-      el('div', {}, '📋  Copier'), el('div', {}, '📖  Ajouter un signet'), el('div', {}, '⭐  Ajouter aux favoris'),
-      el('div', { class: 'gi-vise' }, '➕  Sur l’écran d’accueil'), el('div', {}, '🖨️  Imprimer')));
-    if (e === 'ajouter') t.append(el('div', { class: 'gi-ios-ajout' },
-      el('div', { class: 'gi-ios-tete' }, el('span', {}, 'Annuler'), el('b', {}, 'Ajouter à l’écran'), el('span', { class: 'gi-vise gi-ok' }, 'Ajouter')),
-      el('div', { class: 'gi-mini' }, el('img', { src: 'icons/app.png', alt: '' }), 'Parolia')));
-    t.append(barre, el('div', { class: 'gi-ios-outils' }, el('span', {}, '‹'), el('span', {}, '›'),
-      el('span', { class: e === 'partager' ? 'gi-vise' : '' }, '⬆'), el('span', {}, '📖'), el('span', {}, '⧉')));
+  const page = el('div', { class: 'gi-page' }, el('img', { src: 'img/guide/page.webp', alt: '' }));
+  if (os === 'android') {
+    const barre = el('div', { class: 'gi-chrome' },
+      el('span', { class: 'gi-ch-ic' }, '⌂'),
+      el('span', { class: 'gi-adr' + (e === 'adresse' ? ' gi-vise' : '') }, el('i', {}, '⚙'), dom),
+      el('span', { class: 'gi-onglet' }, '1'),
+      el('span', { class: 'gi-pts' + (e === 'points' ? ' gi-vise' : '') }, '⋮'));
+    t.append(etat_, barre, page);
+    if (e === 'menu') t.append(el('div', { class: 'gi-menu' },
+      el('div', { class: 'gi-menu-ics' }, el('span', {}, '→'), el('span', {}, '☆'), el('span', {}, '⤓'), el('span', {}, 'ⓘ'), el('span', {}, '↻')),
+      ...['Nouvel onglet', 'Nouvel onglet de navigation privée', 'Historique', 'Supprimer les données de navigation', 'Téléchargements', 'Favoris', 'Onglets récents', 'Partager…', 'Rechercher dans la page', 'Traduire…']
+        .map(x => el('div', {}, x)),
+      el('div', { class: 'gi-vise' }, 'Ajouter à l’écran d’accueil'),
+      el('div', {}, 'Version pour ordinateur'), el('div', {}, 'Paramètres')));
+    if (e === 'confirmer') t.append(el('div', { class: 'gi-voile' }), el('div', { class: 'gi-dialogue' },
+      el('p', {}, 'Installer l’application'),
+      el('div', { class: 'gi-mini' }, el('img', { src: 'icons/app.png', alt: '' }), el('div', {}, el('b', {}, 'Parolia'), el('small', {}, dom))),
+      el('div', { class: 'gi-btns' }, el('span', {}, 'Annuler'), el('span', { class: 'gi-vise gi-ok' }, 'Installer'))));
+    return t;
   }
+  t.append(etat_, page);
+  if (e === 'menuIos') t.append(el('div', { class: 'gi-voile' }), el('div', { class: 'gi-menu ios' },
+    el('div', { class: 'gi-mini' }, el('img', { src: 'icons/app.png', alt: '' }), el('div', {}, el('b', {}, 'Parolia'), el('small', {}, dom))),
+    el('div', {}, 'Copier'), el('div', {}, 'Ajouter à la liste de lecture'), el('div', {}, 'Ajouter un signet'), el('div', {}, 'Ajouter aux favoris'),
+    el('div', { class: 'gi-vise' }, 'Sur l’écran d’accueil  ⊞'), el('div', {}, 'Imprimer')));
+  if (e === 'ajouter') t.append(el('div', { class: 'gi-voile' }), el('div', { class: 'gi-ios-ajout' },
+    el('div', { class: 'gi-ios-tete' }, el('span', {}, 'Annuler'), el('b', {}, 'Ajouter à l’écran'), el('span', { class: 'gi-vise gi-ok' }, 'Ajouter')),
+    el('div', { class: 'gi-mini' }, el('img', { src: 'icons/app.png', alt: '' }), el('div', {}, el('b', {}, 'Parolia'), el('small', {}, dom)))));
+  t.append(el('div', { class: 'gi-barre bas' }, el('span', { class: 'gi-adr' + (e === 'adresse' ? ' gi-vise' : '') }, 'ᴀA  ' + dom + '  ↻')),
+    el('div', { class: 'gi-ios-outils' }, el('span', {}, '‹'), el('span', {}, '›'),
+      el('span', { class: e === 'partager' ? 'gi-vise' : '' }, '⬆'), el('span', {}, '📖'), el('span', {}, '⧉')));
   return t;
 }
 
