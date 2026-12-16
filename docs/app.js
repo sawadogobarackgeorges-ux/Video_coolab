@@ -4,7 +4,7 @@
 const CLE = 'parolia';
 const DEFAUT = {
   prenom: '', email: '', ia: [], visite: '', quiz: { record: 0, etoiles: {}, parties: 0, bonnes: 0, total: 0 }, heures: ['06:00'], notif: false, taille: 20,
-  plan: 'jean21', planJour: 0, lus: [], chapLus: {}, decalage: 0, dejaVu: false,
+  plan: 'jean21', planJour: 0, lus: [], chapLus: {}, chapDate: {}, joursLec: [], joursAct: {}, decalage: 0, dejaVu: false,
   favoris: [], dernier: null, recents: [], vitesse: 1, prieres: [], ytLiens: [], medMin: 10, medVolume: 60, medTotal: 0
 };
 let etat = Object.assign({}, DEFAUT, JSON.parse(localStorage.getItem(CLE) || '{}'));
@@ -310,7 +310,8 @@ function marquerLu() {
   if (etat.lus.includes(auj)) { toast('Déjà validé aujourd\'hui. Continue comme ça !'); return; }
   etat.lus.push(auj); faitEtape('lire');
   const jours = planJours(etat.plan);
-  if (etat.planJour < jours.length) { jours[etat.planJour].forEach(([b, c]) => etat.chapLus[`${b}:${c}`] = 1); etat.planJour++; }
+  if (etat.planJour < jours.length) { jours[etat.planJour].forEach(([b, c]) => { etat.chapLus[`${b}:${c}`] = 1; etat.chapDate[`${b}:${c}`] = Date.now(); }); etat.planJour++; }
+  setTimeout(() => synchroLectures(true), 1500);
   sauver(); afficherAccueil(); fete(); vibrer([20, 40, 20]);
   const s = serie();
   toast(s > 1 ? `Bravo ! ${s} jours d'affilée 🔥` : 'Bravo ! Lecture du jour validée 🙌');
@@ -446,7 +447,7 @@ async function ouvrirChapitre(b, c, suite = null) {
     texte.append(el('span', { class: `v${estFavori(ref) ? ' fav' : ''}`, 'data-t': t, onclick: e => { e.currentTarget.classList.add('choisi'); ouvrirFeuille({ ref, text: t }, e.currentTarget); } }, el('sup', {}, String(i + 1)), t + ' '));
   });
   const nav = el('div', { class: 'nav-chap' });
-  const marquer = () => { etat.chapLus[`${b}:${c}`] = 1; sauver(); majCompteurs(); };
+  const marquer = () => noterLecture(b, c);
   if (suite) {
     const i = suite.findIndex(([x, y]) => x === b && y === c);
     if (i > 0) nav.append(el('button', { class: 'btn', onclick: () => ouvrirChapitre(...suite[i - 1], suite) }, '‹ Précédent'));
@@ -455,7 +456,7 @@ async function ouvrirChapitre(b, c, suite = null) {
   } else {
     if (c > 1) nav.append(el('button', { class: 'btn', onclick: () => ouvrirChapitre(b, c - 1) }, `‹ ${c - 1}`));
     nav.append(el('button', { class: 'btn' + (etat.chapLus[`${b}:${c}`] ? ' fait' : ''), onclick: e => { marquer(); e.currentTarget.classList.add('fait'); e.currentTarget.textContent = '✓ Lu'; toast('Chapitre marqué comme lu ⚡'); } }, etat.chapLus[`${b}:${c}`] ? '✓ Lu' : 'Marquer lu'));
-    if (c < l.chapters) nav.append(el('button', { class: 'btn principal', onclick: () => ouvrirChapitre(b, c + 1) }, `${c + 1} ›`));
+    if (c < l.chapters) nav.append(el('button', { class: 'btn principal', onclick: () => { marquer(); ouvrirChapitre(b, c + 1); } }, `${c + 1} ›`));
   }
   zone.append(texte, nav, el('p', { class: 'aide' }, 'Touche un verset pour le garder, le copier ou le partager · glisse pour changer de chapitre'));
   window.scrollTo(0, 0); majProgression();
@@ -706,7 +707,7 @@ function demarrerMeditation() {
 }
 function finMeditation(min) {
   $('#medMinuteur').classList.add('cache'); cloche(); vibrer([100, 80, 100]);
-  etat.medTotal = (etat.medTotal || 0) + min; sauver(); majStatsMed();
+  etat.medTotal = (etat.medTotal || 0) + min; sauver(); majStatsMed(); noterJour('priere');
   toast('Amen 🙏 Que la paix de Dieu soit avec toi'); fete();
 }
 function majStatsMed() { const t = etat.medTotal || 0; $('#medStats').textContent = t ? `Tu as déjà passé ${t} minute${t > 1 ? 's' : ''} en prière avec Parolia 🕯️` : 'Choisis une durée, mets ta musique, et prie en paix.'; }
@@ -755,7 +756,7 @@ function brancherMediter() {
       $('#priereTexte').dispatchEvent(new Event('voix'));
     }
     faitEtape('prier');
-    etat.prieres = [...(etat.prieres || []), p]; sauver(); $('#priereTexte').value = ''; afficherPrieres(); toast('Prière gardée 🙏');
+    etat.prieres = [...(etat.prieres || []), p]; sauver(); noterJour('priere'); $('#priereTexte').value = ''; afficherPrieres(); toast('Prière gardée 🙏');
   };
 }
 
@@ -799,7 +800,7 @@ function lireVerset(i) {
   }, versionActuelle().lang);
 }
 async function finChapitreVoix() {
-  etat.chapLus[`${V.b}:${V.c}`] = 1; sauver(); majCompteurs();
+  noterLecture(V.b, V.c);
   const l = livre(V.b);
   let prochain = null;
   if (V.suite) { const k = V.suite.findIndex(([x, y]) => x === V.b && y === V.c); if (k < V.suite.length - 1) prochain = V.suite[k + 1]; }
@@ -1346,7 +1347,7 @@ function finQuiz() {
   $('#qfSuivant').classList.add('cache');
   const n = Z.qs.length, taux = Z.bonnes / n, et = taux >= .9 ? 3 : taux >= .6 ? 2 : taux >= .3 ? 1 : 0;
   const q = etat.quiz, cle = `${Z.theme}-${Z.niveau}`, record = Z.score > q.record;
-  q.parties++; q.bonnes += Z.bonnes; q.total += n; q.etoiles[cle] = Math.max(q.etoiles[cle] || 0, et); if (record) q.record = Z.score; sauver();
+  noterJour('quiz'); q.parties++; q.bonnes += Z.bonnes; q.total += n; q.etoiles[cle] = Math.max(q.etoiles[cle] || 0, et); if (record) q.record = Z.score; sauver();
   $('#quizJeu').classList.add('cache'); $('#quizFin').classList.remove('cache'); window.scrollTo(0, 0);
   const etoiles = [...$('#qfEtoiles').children]; etoiles.forEach((e, k) => { e.className = ''; if (k < et) setTimeout(() => { e.className = 'on'; sonQuiz('tic'); vibrer(12); }, 500 + k * 380); });
   $('#qfTitre').textContent = record ? '🎉 Nouveau record !' : ['Courage, continue !', 'Pas mal !', 'Très bien !', 'Excellent !'][et];
@@ -1496,7 +1497,7 @@ function finNiveau() {
   const n = Z.qs.length, taux = Z.bonnes / n, et = taux >= .99 ? 3 : taux >= .8 ? 2 : taux >= .5 ? 1 : 0;
   const q = etat.quiz; q.niv = q.niv || {};
   const avant = niveauActuel();
-  q.parties++; q.bonnes += Z.bonnes; q.total += n; if (Z.score > q.record) q.record = Z.score;
+  noterJour('quiz'); q.parties++; q.bonnes += Z.bonnes; q.total += n; if (Z.score > q.record) q.record = Z.score;
   if (et) q.niv[Z.lvl] = Math.max(q.niv[Z.lvl] || 0, et);
   sauver();
   $('#quizJeu').classList.add('cache'); $('#quizFin').classList.remove('cache'); window.scrollTo(0, 0);
@@ -2392,7 +2393,7 @@ function sonnerAlarme(a, test = false) {
     el('h2', {}, `${prenom}'est l'heure de prier 🙏`),
     el('p', { class: 'al-msg' }, a.note || 'Prends un moment avec Dieu. Il t\'attend.'),
     el('button', { class: 'btn principal large', onclick: () => {
-      arreterSonnerie(); faitEtape('prier'); allerVue('mediter');
+      arreterSonnerie(); faitEtape('prier'); noterJour('priere'); allerVue('mediter');
       setTimeout(() => { const t = $('#priereTexte'); if (t) { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (a.note && !t.value) t.value = a.note + ' : '; } }, 250);
     } }, '🙏 Je prie maintenant'),
     el('button', { class: 'btn large', onclick: () => {
@@ -2920,7 +2921,7 @@ function banniereInstallation() {
 
 /* ================= Défis entre joueurs (v5.18) ================= */
 // Sécurité : aucun texte libre entre joueurs, seulement des quiz.
-const DEFI = { joueurs: null, defis: [], onglet: 'msg', charge: false };
+const DEFI = { joueurs: null, defis: [], lectures: [], onglet: 'msg', charge: false };
 const LIEN_WHATSAPP = ''; // lien d'invitation du groupe WhatsApp Parolia (à remplir)
 const DEFI_N = 5, DEFI_TEMPS = 15;
 
@@ -2990,11 +2991,13 @@ function jouerDefi(qs, info = {}) {
 async function chargerDefis() {
   if (!etat.email || DEFI.charge) return;
   DEFI.charge = true;
-  const r = await serveur('defi_lire', { email: etat.email });
+  const [r, rl] = await Promise.all([serveur('defi_lire', { email: etat.email }), serveur('lec_lire', { email: etat.email })]);
   DEFI.charge = false;
   if (r.ok) DEFI.defis = r.defis || [];
+  if (rl.ok) DEFI.lectures = rl.lectures || [];
   DEFI.erreur = r.ok ? '' : (r.erreur === 'reseau' ? 'reseau' : 'bientot');
-  const attente = DEFI.defis.filter(d => d.recu && d.statut === 'attente').length;
+  if (rl.ok) synchroLectures(false);
+  const attente = DEFI.defis.filter(d => d.recu && d.statut === 'attente').length + DEFI.lectures.filter(L => L.recu && L.statut === 'attente').length;
   const b = $('#defiBadge'); if (b) { b.textContent = attente || ''; b.classList.toggle('cache', !attente); }
   const m = document.querySelector('.menu-liens [data-vue="commu"]');
   if (m) m.classList.toggle('a-defi', attente > 0);
@@ -3014,9 +3017,9 @@ async function defiWhatsApp() {
   location.href = 'https://wa.me/?text=' + encodeURIComponent(t);
 }
 
-async function choisirJoueur() {
+async function choisirJoueur(action = lancerDefi, titre = '⚔️ Qui veux-tu défier ?', verbe = 'Défier ⚔️') {
   const f = el('div', { class: 'al-feuille' });
-  const boite = el('div', { class: 'al-feuille-boite df-choix' }, el('h3', {}, '⚔️ Qui veux-tu défier ?'));
+  const boite = el('div', { class: 'al-feuille-boite df-choix' }, el('h3', {}, titre));
   const champ = el('input', { class: 'recherche', type: 'search', placeholder: '🔎  Cherche un prénom' });
   const liste = el('div', { class: 'df-joueurs' }, el('p', { class: 'petit' }, 'Chargement des joueurs…'));
   boite.append(champ, liste, el('button', { class: 'al-stop', onclick: () => f.remove() }, 'Fermer'));
@@ -3028,8 +3031,8 @@ async function choisirJoueur() {
     const q = norm(champ.value.trim());
     const j = DEFI.joueurs.filter(x => !q || norm(x.prenom).includes(q)).slice(0, 60);
     if (!j.length) { liste.replaceChildren(el('p', { class: 'petit' }, DEFI.joueurs.length ? 'Personne avec ce prénom.' : 'Pas encore d\'autres joueurs. Invite tes amis !')); return; }
-    liste.replaceChildren(...j.map(x => el('button', { class: 'df-joueur', onclick: () => { f.remove(); lancerDefi(x); } },
-      avatarCommu({ prenom: x.prenom }), el('b', {}, x.prenom), el('span', {}, 'Défier ⚔️'))));
+    liste.replaceChildren(...j.map(x => el('button', { class: 'df-joueur', onclick: () => { f.remove(); action(x); } },
+      avatarCommu({ prenom: x.prenom }), el('b', {}, x.prenom), el('span', {}, verbe))));
   };
   champ.oninput = remplir; remplir();
 }
@@ -3078,15 +3081,28 @@ function dessinerDefis() {
     el('div', { class: 'df-lancer-ic' }, '⚔️'),
     el('h3', {}, 'Défie un autre joueur'),
     el('p', {}, DEFI_N + ' questions sur la Bible. Fais ton meilleur score, puis ton ami essaie de te battre !'),
-    el('button', { class: 'btn principal', onclick: choisirJoueur }, 'Choisir un joueur'),
+    el('button', { class: 'btn principal', onclick: () => choisirJoueur() }, 'Choisir un joueur'),
     el('button', { class: 'df-wa', onclick: defiWhatsApp }, '💬 Défier un ami sur WhatsApp'),
     LIEN_WHATSAPP ? el('a', { class: 'df-wa groupe', href: LIEN_WHATSAPP, target: '_blank', rel: 'noopener' }, '👥 Rejoindre le groupe WhatsApp Parolia') : '');
+  const lecture = el('article', { class: 'carte df-lancer lec-lancer' },
+    el('div', { class: 'df-lancer-ic' }, '🎯'),
+    el('h3', {}, 'Défis à deux'),
+    el('p', {}, 'Lire chaque jour pendant un mois, finir un livre, course aux chapitres, prier chaque jour, un quiz par jour… Encouragez-vous et voyez vos progrès !'),
+    el('button', { class: 'btn principal', onclick: () => choisirJoueur(proposerLecture, '🎯 Avec qui ?', 'Inviter 🎯') }, 'Choisir un ami'));
+  const L = DEFI.lectures;
+  const lecRecus = L.filter(x => x.recu && x.statut === 'attente');
+  const lecCours = L.filter(lecActive);
+  const lecAutres = L.filter(x => !lecRecus.includes(x) && !lecCours.includes(x)).slice(0, 20);
   const recus = DEFI.defis.filter(d => d.recu && d.statut === 'attente');
   const autres = DEFI.defis.filter(d => !(d.recu && d.statut === 'attente')).slice(0, 30);
-  const parts = [lancer];
+  const parts = [lecture];
+  if (lecRecus.length) parts.push(el('p', { class: 'groupe-titre' }, 'Invitations reçues'), ...lecRecus.map(carteLecture));
+  if (lecCours.length) parts.push(el('p', { class: 'groupe-titre' }, 'Mes défis en cours'), ...lecCours.map(carteLecture));
+  parts.push(lancer);
   if (DEFI.erreur === 'bientot' && !DEFI.defis.length) parts.push(el('p', { class: 'petit df-info' }, 'Les défis entre joueurs s\'ouvrent bientôt. En attendant, défie tes amis sur WhatsApp !'));
   if (recus.length) parts.push(el('p', { class: 'groupe-titre' }, 'Défis reçus'), ...recus.map(carteDefi));
-  if (autres.length) parts.push(el('p', { class: 'groupe-titre' }, 'Mes défis'), ...autres.map(carteDefi));
+  if (autres.length) parts.push(el('p', { class: 'groupe-titre' }, 'Mes défis quiz'), ...autres.map(carteDefi));
+  if (lecAutres.length) parts.push(el('p', { class: 'groupe-titre' }, 'Défis terminés'), ...lecAutres.map(carteLecture));
   z.replaceChildren(...parts);
 }
 
@@ -3108,6 +3124,158 @@ async function defiDepuisLien(h) {
   const s = await jouerDefi(qs, { contre: prenom, scoreDe: +sc || 0, bouton: 'Continuer' });
   if (s == null) return;
   if (confirm('Renvoyer le défi à ' + prenom + ' sur WhatsApp avec ton score ?')) location.href = 'https://wa.me/?text=' + encodeURIComponent(texteDefiWhatsApp(ids, s));
+}
+
+/* ================= Défis de lecture à deux (v5.22) ================= */
+// « Lire chaque jour pendant 30 jours », « Finir Jean en 30 jours »… Aucun texte libre.
+const DUREES_LEC = [7, 14, 21, 30, 40, 60, 90];
+const CIBLES_LEC = [10, 20, 30, 50, 100, 150];
+const TYPES_LEC = {
+  jours: ['📅', 'Lire chaque jour', 'Au moins un chapitre par jour'],
+  livre: ['📘', 'Finir un livre', 'Lire tout un livre ensemble'],
+  chapitres: ['🔥', 'Course aux chapitres', 'Lire un nombre de chapitres'],
+  priere: ['🙏', 'Prier chaque jour', 'Carnet de prière ou minuteur'],
+  quiz: ['🧠', 'Un quiz par jour', 'Jouer au quiz chaque jour']
+};
+const totalLec = L => L.type === 'livre' ? (livre(L.livre).chapters || 1) : L.type === 'chapitres' ? (L.livre || 10) : L.jours;
+function noterJour(k) {
+  const a = etat.joursAct[k] || [], auj = jourCle();
+  if (a.includes(auj)) return;
+  etat.joursAct = { ...etat.joursAct, [k]: [...a.slice(-400), auj] }; sauver();
+  clearTimeout(DEFI.minuterieLec); DEFI.minuterieLec = setTimeout(() => synchroLectures(true), 1500);
+}
+const finLec = L => L.debut + L.jours * 864e5;
+const titreLec = L => L.type === 'livre' ? `Finir ${livre(L.livre).name || 'le livre'} en ${L.jours} jours`
+  : L.type === 'chapitres' ? `Lire ${L.livre} chapitres en ${L.jours} jours`
+  : L.type === 'priere' ? `Prier chaque jour pendant ${L.jours} jours`
+  : L.type === 'quiz' ? `Un quiz par jour pendant ${L.jours} jours`
+  : `Lire la Bible chaque jour pendant ${L.jours} jours`;
+function noterLecture(b, c) {
+  const k = `${b}:${c}`;
+  etat.chapLus[k] = 1; etat.chapDate[k] = Date.now();
+  const auj = jourCle(); if (!etat.joursLec.includes(auj)) etat.joursLec = [...etat.joursLec.slice(-400), auj];
+  sauver(); majCompteurs();
+  clearTimeout(DEFI.minuterieLec); DEFI.minuterieLec = setTimeout(() => synchroLectures(true), 1500);
+}
+function progLec(L) {
+  if (!L.debut) return 0;
+  const d0 = new Date(L.debut); d0.setHours(0, 0, 0, 0);
+  if (L.type === 'livre') {
+    const l = livre(L.livre); let n = 0;
+    for (let c = 1; c <= (l.chapters || 0); c++) { const t = etat.chapDate[`${L.livre}:${c}`]; if (t && t >= d0.getTime()) n++; }
+    return n;
+  }
+  if (L.type === 'chapitres') {
+    const fin = finLec(L) + 864e5;
+    return Object.values(etat.chapDate).filter(t => t >= d0.getTime() && t <= fin).length;
+  }
+  const jours = new Set(L.type === 'priere' || L.type === 'quiz' ? (etat.joursAct[L.type] || []) : [...etat.lus, ...etat.joursLec]); let n = 0; const maint = new Date();
+  for (let i = 0; i < L.jours; i++) { const d = new Date(d0); d.setDate(d.getDate() + i); if (d > maint) break; if (jours.has(jourCle(d))) n++; }
+  return n;
+}
+const monProg = L => L.recu ? L.progA : L.progDe;
+const sonProg = L => L.recu ? L.progDe : L.progA;
+const lecActive = L => L.statut === 'encours' && Date.now() < finLec(L) + 864e5;
+async function synchroLectures(annoncer) {
+  if (!etat.email) return;
+  for (const L of DEFI.lectures.filter(lecActive)) {
+    const p = progLec(L), avant = monProg(L);
+    if (p === avant) continue;
+    if (L.recu) L.progA = p; else L.progDe = p;
+    serveur('lec_progres', { email: etat.email, id: L.id, prog: p });
+    if (annoncer && p > avant) toast(`📖 Défi avec ${L.recu ? L.de : L.a} : ${Math.min(p, totalLec(L))} / ${totalLec(L)} ✨`);
+  }
+  if (DEFI.onglet === 'defis' && $('#v-commu').classList.contains('active')) dessinerDefis();
+}
+
+function proposerLecture(joueur) {
+  const f = el('div', { class: 'al-feuille' });
+  const ch = { type: 'jours', jours: 30, livre: 43, cible: 30 };
+  const boite = el('div', { class: 'al-feuille-boite lec-choix' });
+  const dessiner = () => {
+    const type = t => el('button', { class: 'lec-type' + (ch.type === t ? ' on' : ''), onclick: () => { ch.type = t; dessiner(); } },
+      el('span', { class: 'lec-ic' }, TYPES_LEC[t][0]), el('b', {}, TYPES_LEC[t][1]), el('small', {}, TYPES_LEC[t][2]));
+    const sel = el('select', { class: 'lec-livre', onchange: e => { ch.livre = +e.target.value; dessiner(); } },
+      ...LIVRES.map(l => { const o = el('option', { value: l.n }, `${l.name} (${l.chapters} ch.)`); if (l.n === ch.livre) o.selected = true; return o; }));
+    const parJour = ch.type === 'livre' ? Math.ceil((livre(ch.livre).chapters || 1) / ch.jours) : 0;
+    boite.replaceChildren(
+      el('h3', {}, `🎯 Défi avec ${joueur.prenom}`),
+      el('div', { class: 'lec-types' }, ...Object.keys(TYPES_LEC).map(type)),
+      ch.type === 'livre' ? el('label', { class: 'lec-label' }, 'Quel livre ?', sel) : '',
+      ch.type === 'chapitres' ? el('p', { class: 'lec-label' }, 'Combien de chapitres ?') : '',
+      ch.type === 'chapitres' ? el('div', { class: 'lec-durees' }, ...CIBLES_LEC.map(n => el('button', { class: ch.cible === n ? 'on' : '', onclick: () => { ch.cible = n; dessiner(); } }, `${n}`))) : '',
+      el('p', { class: 'lec-label' }, 'Pendant combien de temps ?'),
+      el('div', { class: 'lec-durees' }, ...DUREES_LEC.map(j => el('button', { class: ch.jours === j ? 'on' : '', onclick: () => { ch.jours = j; dessiner(); } }, j === 30 ? '1 mois' : j === 60 ? '2 mois' : j === 90 ? '3 mois' : `${j} jours`))),
+      el('p', { class: 'petit lec-resume' }, (ch.type === 'livre'
+        ? `${livre(ch.livre).name} en ${ch.jours} jours : environ ${parJour} chapitre${parJour > 1 ? 's' : ''} par jour. `
+        : ch.type === 'chapitres' ? `Le premier à lire ${ch.cible} chapitres gagne ! `
+        : ch.type === 'priere' ? 'Chaque jour où tu écris une prière dans ton carnet ou finis un temps de prière compte. '
+        : ch.type === 'quiz' ? 'Chaque jour où tu finis un quiz compte. '
+        : 'Chaque jour où tu lis un chapitre dans Parolia compte. ') + `Le défi commence quand ${joueur.prenom} accepte.`),
+      el('button', { class: 'btn principal', onclick: envoyer }, `Envoyer à ${joueur.prenom}`),
+      el('button', { class: 'al-stop', onclick: () => f.remove() }, 'Annuler'));
+  };
+  const envoyer = async () => {
+    const r = await serveur('lec_proposer', { email: etat.email, prenom: etat.prenom, a: joueur.id, type: ch.type, livre: ch.type === 'chapitres' ? ch.cible : ch.livre, jours: ch.jours });
+    if (r.ok) { f.remove(); fete(); toast(`Défi envoyé à ${joueur.prenom} 🎯`); chargerDefis(); }
+    else toast(r.erreur === 'limite' ? 'Tu as envoyé beaucoup de défis aujourd\'hui. Reviens demain 🙏'
+      : r.erreur === 'action inconnue' ? 'Les défis de lecture s\'ouvrent bientôt 🕊️' : 'Impossible d\'envoyer le défi pour le moment');
+  };
+  dessiner();
+  f.append(boite); f.addEventListener('click', e => { if (e.target === f) f.remove(); });
+  document.body.append(f);
+}
+
+function lireDefi(L) {
+  if (L.type === 'priere') { allerVue('mediter'); setTimeout(() => { const t = $('#priereTexte'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 250); return; }
+  if (L.type === 'quiz') { allerVue('quiz'); return; }
+  if (L.type === 'livre') {
+    const l = livre(L.livre), d0 = new Date(L.debut); d0.setHours(0, 0, 0, 0);
+    for (let c = 1; c <= l.chapters; c++) { const t = etat.chapDate[`${L.livre}:${c}`]; if (!t || t < d0.getTime()) return ouvrirChapitre(L.livre, c); }
+    return ouvrirChapitre(L.livre, 1);
+  }
+  const [b, c] = etat.dernier || [43, 1];
+  ouvrirChapitre(b, c);
+}
+
+async function repondreLec(L, choix) {
+  if (choix === 'abandon' && !confirm('Abandonner ce défi de lecture ?')) return;
+  L.statut = choix === 'accepte' ? 'encours' : choix === 'abandon' ? 'abandon' : 'refuse';
+  if (choix === 'accepte') { L.debut = Date.now(); fete(); toast('C\'est parti ! Que Dieu bénisse ta lecture 🙏'); }
+  dessinerDefis();
+  await serveur('lec_repondre', { email: etat.email, id: L.id, choix });
+  chargerDefis();
+}
+
+function carteLecture(L) {
+  const autre = L.recu ? L.de : L.a, tot = totalLec(L);
+  const moi = Math.min(tot, L.statut === 'encours' ? progLec(L) : monProg(L)), lui = Math.min(tot, sonProg(L));
+  const termine = L.statut === 'encours' && (Date.now() > finLec(L) || (moi >= tot && lui >= tot) || (L.type === 'chapitres' && (moi >= tot || lui >= tot)));
+  const barre = (nom, p) => el('div', { class: 'lec-prog' }, el('span', {}, nom), el('div', { class: 'lec-barre' }, el('i', { style: `width:${Math.round(p / tot * 100)}%` })), el('b', {}, `${p}/${tot}`));
+  let corps = [], actions = [];
+  if (L.statut === 'attente' && L.recu) {
+    corps = [el('p', {}, `${L.de} te propose ce défi. Vous lirez chacun de votre côté et vous verrez vos progrès.`)];
+    actions = [el('button', { class: 'btn principal petit-btn', onclick: () => repondreLec(L, 'accepte') }, 'J\'accepte 🙌'),
+      el('button', { class: 'df-refus', onclick: () => repondreLec(L, 'refuse') }, 'Non merci')];
+  } else if (L.statut === 'attente') corps = [el('p', {}, `En attente de ${L.a}…`)];
+  else if (L.statut === 'refuse') corps = [el('p', {}, L.recu ? 'Tu as passé ce défi' : `${L.a} a passé ce défi`)];
+  else if (L.statut === 'abandon') corps = [el('p', {}, 'Défi arrêté')];
+  else {
+    const jour = Math.min(L.jours, Math.floor((Date.now() - L.debut) / 864e5) + 1), reste = Math.max(0, L.jours - jour);
+    corps = [barre('Toi', moi), barre(autre, lui)];
+    if (termine) {
+      const t = L.type === 'chapitres' && (moi >= tot || lui >= tot) && moi !== lui ? (moi > lui ? '🏆 Tu as gagné la course !' : `💪 ${autre} a gagné la course !`) : moi >= tot && lui >= tot ? '🏆 Défi réussi tous les deux ! Gloire à Dieu' : moi >= tot ? '🏆 Tu as réussi ton défi !' : lui >= tot ? `💪 ${autre} a réussi. La prochaine fois, c'est toi !` : '⏳ Le temps est fini. Vous pouvez recommencer !';
+      corps.push(el('p', { class: 'lec-fin' }, t));
+    } else {
+      corps.push(el('p', { class: 'petit' }, `Jour ${jour} / ${L.jours} · ${reste ? `encore ${reste} jour${reste > 1 ? 's' : ''}` : 'dernier jour !'}`));
+      actions = [el('button', { class: 'btn principal petit-btn', onclick: () => lireDefi(L) }, L.type === 'priere' ? '🙏 Prier maintenant' : L.type === 'quiz' ? '🧠 Jouer maintenant' : '📖 Lire maintenant'),
+        el('button', { class: 'df-refus', onclick: () => repondreLec(L, 'abandon') }, 'Abandonner')];
+    }
+  }
+  return el('article', { class: 'carte df-carte lec-carte' + (L.statut === 'attente' && L.recu ? ' nouveau' : '') },
+    el('div', { class: 'df-ligne' }, avatarCommu({ prenom: autre }),
+      el('div', {}, el('b', {}, `${(TYPES_LEC[L.type] || TYPES_LEC.jours)[0]} ${titreLec(L)}`), el('small', {}, `Avec ${autre} · ${ilYa(L.t)}`))),
+    ...corps, actions.length ? el('div', { class: 'df-actions' }, ...actions) : '');
 }
 
 /* ================= Mode photo : ton verset sur ta photo (v5.19) ================= */

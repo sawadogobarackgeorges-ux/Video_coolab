@@ -83,6 +83,14 @@ function doPost(e) {
       return reponse(defiLire(d));
     if (d.action === 'defi_repondre')
       return reponse(defiRepondre(d));
+    if (d.action === 'lec_proposer')
+      return reponse(lecProposer(d));
+    if (d.action === 'lec_lire')
+      return reponse(lecLire(d));
+    if (d.action === 'lec_repondre')
+      return reponse(lecRepondre(d));
+    if (d.action === 'lec_progres')
+      return reponse(lecProgres(d));
     return reponse({
       ok: false,
       erreur: 'action inconnue',
@@ -712,6 +720,162 @@ function defiRepondre(d) {
     Math.max(0, Math.min(10, +d.score || 0)),
   );
   f.getRange(l, 10).setValue('fini');
+  return { ok: true };
+}
+
+// ===== Défis de lecture à deux (v5.22) =====
+// Aucun texte libre : seulement des choix.
+const LECTURES_PAR_JOUR = 10;
+const DUREES_LEC = [7, 14, 21, 30, 40, 60, 90];
+const TYPES_LEC = [
+  'jours', 'livre', 'chapitres',
+  'priere', 'quiz',
+];
+const CIBLES_LEC = [10, 20, 30, 50, 100, 150];
+function feuilleLectures() {
+  const ss = feuille().getParent();
+  let f = ss.getSheetByName('Lectures');
+  if (!f) {
+    f = ss.insertSheet('Lectures');
+    f.appendRow([
+      'Id', 'Date', 'De (email)', 'De',
+      'A (email)', 'A', 'Type', 'Livre',
+      'Jours', 'Debut', 'Statut',
+      'Prog de', 'Prog a',
+    ]);
+    f.getRange('A1:M1')
+      .setFontWeight('bold')
+      .setBackground('#1f4fd1')
+      .setFontColor('#ffffff');
+    f.setFrozenRows(1);
+  }
+  return f;
+}
+function lecProposer(d) {
+  const moi = moiDe(d);
+  if (!emailValide(moi))
+    return { ok: false, erreur: 'email' };
+  const type = TYPES_LEC.indexOf(d.type) >= 0
+    ? d.type : 'jours';
+  const jours = +d.jours;
+  if (DUREES_LEC.indexOf(jours) < 0)
+    return { ok: false, erreur: 'duree' };
+  let liv = 0;
+  if (type === 'livre') {
+    liv = Math.round(+d.livre);
+    if (!(liv >= 1 && liv <= 66))
+      return { ok: false, erreur: 'livre' };
+  }
+  if (type === 'chapitres') {
+    liv = Math.round(+d.livre);
+    if (CIBLES_LEC.indexOf(liv) < 0)
+      return { ok: false, erreur: 'cible' };
+  }
+  const dest = emailDeId(String(d.a || ''));
+  if (!dest || dest.email === moi)
+    return { ok: false, erreur: 'joueur' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const f = feuilleLectures();
+    const n = f.getLastRow();
+    const auj = new Date().toDateString();
+    let deja = 0;
+    if (n > 1)
+      f.getRange(2, 2, n - 1, 2).getValues()
+        .forEach(function (r) {
+          if (String(r[1]).toLowerCase() === moi &&
+            new Date(r[0]).toDateString() === auj)
+            deja++;
+        });
+    if (deja >= LECTURES_PAR_JOUR)
+      return { ok: false, erreur: 'limite' };
+    const id = Utilities.getUuid().slice(0, 8);
+    f.appendRow([
+      id, new Date(), moi,
+      String(d.prenom || '').slice(0, 20),
+      dest.email, dest.prenom,
+      type, liv, jours, '', 'attente', 0, 0,
+    ]);
+    return { ok: true, id: id };
+  } finally {
+    lock.releaseLock();
+  }
+}
+function lecLire(d) {
+  const moi = moiDe(d);
+  if (!emailValide(moi)) return { ok: false };
+  const f = feuilleLectures(), n = f.getLastRow();
+  if (n < 2) return { ok: true, lectures: [] };
+  const l = f.getRange(2, 1, n - 1, 13)
+    .getValues();
+  const miens = l.filter(function (r) {
+    return String(r[2]).toLowerCase() === moi ||
+      String(r[4]).toLowerCase() === moi;
+  }).slice(-40).reverse();
+  return {
+    ok: true,
+    lectures: miens.map(function (r) {
+      const recu =
+        String(r[4]).toLowerCase() === moi;
+      return {
+        id: String(r[0]),
+        t: new Date(r[1]).getTime(),
+        recu: recu,
+        de: String(r[3] || 'Un ami'),
+        a: String(r[5] || 'Un ami'),
+        type: String(r[6]),
+        livre: Number(r[7]) || 0,
+        jours: Number(r[8]) || 30,
+        debut: r[9] ? new Date(r[9]).getTime() : 0,
+        statut: String(r[10]),
+        progDe: Number(r[11]) || 0,
+        progA: Number(r[12]) || 0,
+      };
+    }),
+  };
+}
+function lecRepondre(d) {
+  const moi = moiDe(d);
+  const f = feuilleLectures();
+  const l = ligneDeId(f, d.id);
+  if (!l) return { ok: false };
+  const r = f.getRange(l, 1, 1, 13)
+    .getValues()[0];
+  const de = String(r[2]).toLowerCase();
+  const a = String(r[4]).toLowerCase();
+  if (moi !== de && moi !== a)
+    return { ok: false };
+  const st = String(r[10]);
+  if (d.choix === 'abandon') {
+    if (st === 'encours' || st === 'attente')
+      f.getRange(l, 11).setValue('abandon');
+    return { ok: true };
+  }
+  if (moi !== a || st !== 'attente')
+    return { ok: true };
+  if (d.choix === 'accepte') {
+    f.getRange(l, 10).setValue(new Date());
+    f.getRange(l, 11).setValue('encours');
+  } else f.getRange(l, 11).setValue('refuse');
+  return { ok: true };
+}
+function lecProgres(d) {
+  const moi = moiDe(d);
+  const f = feuilleLectures();
+  const l = ligneDeId(f, d.id);
+  if (!l) return { ok: false };
+  const r = f.getRange(l, 1, 1, 13)
+    .getValues()[0];
+  if (String(r[10]) !== 'encours')
+    return { ok: true };
+  const p = Math.max(0,
+    Math.min(200, Math.round(+d.prog || 0)));
+  if (String(r[2]).toLowerCase() === moi)
+    f.getRange(l, 12).setValue(p);
+  else if (String(r[4]).toLowerCase() === moi)
+    f.getRange(l, 13).setValue(p);
+  else return { ok: false };
   return { ok: true };
 }
 
