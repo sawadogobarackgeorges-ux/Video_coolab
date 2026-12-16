@@ -934,7 +934,7 @@ async function demarrer() {
     if (intro.classList.contains('fin')) return;
     intro.classList.add('fin'); setTimeout(() => intro.remove(), 900);
     const suite = () => { if (!etat.dejaVu || !etat.email) { $('#bvPrenom').value = etat.prenom || ''; $('#bienvenue').classList.remove('cache'); } else entrerApp(); };
-    if (!etat.tourVu) presentation(() => { etat.tourVu = true; sauver(); suite(); }); else suite();
+    if (!etat.tourVu || etat.tourVu !== 2) presentation(() => { etat.tourVu = 2; sauver(); suite(); }); else suite();
   };
   $('#passerIntro').onclick = finIntro;
   generique(intro, finIntro);

@@ -1134,3 +1134,26 @@ html[data-theme=or] :is(.commu-types,.commu-filtres) button.on{color:#1d160c}
 @media(max-width:520px){.menu-liens button span{font-size:9.5px;letter-spacing:-.2px}}
 .menu-liens{grid-template-columns:repeat(8,1fr)}.indic{width:calc(100% / 8)}@media(min-width:860px){.indic{width:88px}}
 @media(max-width:430px){.menu-liens button[data-vue=commu] span{font-size:8.4px;letter-spacing:-.4px}}#commuRafraichir{font-size:22px;font-weight:700}
+
+/* Présentation : nouvelles diapos (v5.13) */
+.ts-alarme{width:240px;padding:22px 18px;border-radius:28px;background:radial-gradient(circle at 50% 25%,#3b6ff0,#1f3f9e 55%,#0d1838);color:#fff;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 18px 40px rgba(13,24,56,.45)}
+.ts-cloche{font-size:52px;animation:alCloche .5s ease-in-out infinite alternate;transform-origin:50% 10%}
+.ts-alarme b{font-size:34px;font-weight:800}.ts-alarme small{font-size:15px;font-weight:700}.ts-alarme i{font-family:var(--serif);font-size:16px;opacity:.85}
+.ts-commu{width:290px;display:flex;flex-direction:column;gap:10px}
+.ts-commu i{display:flex;align-items:center;gap:8px;font-style:normal;text-align:left;font-size:13.5px;padding:10px 12px;border-radius:18px;background:var(--surface);border:1px solid var(--bord);box-shadow:var(--ombre);opacity:0;transform:translateY(14px)}
+.ts-commu span{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800}
+.ts-commu b{margin-right:2px}.ts-commu em{margin-left:auto;font-style:normal;font-weight:800;color:var(--bleu);flex:none}
+.tour-slide.vu .ts-commu i{animation:glisse .5s var(--ease) forwards}.tour-slide.vu .ts-commu i:nth-child(2){animation-delay:.6s}.tour-slide.vu .ts-commu i:nth-child(3){animation-delay:1.2s}
+.ts-themes{display:grid;grid-template-columns:repeat(3,56px);gap:14px}
+.ts-themes i{width:56px;height:56px;border-radius:50%;border:3px solid rgba(255,255,255,.8);box-shadow:0 8px 18px rgba(0,0,0,.25);transform:scale(0)}
+.tour-slide.vu .ts-themes i{animation:popTheme .45s var(--ease) forwards}
+.tour-slide.vu .ts-themes i:nth-child(2){animation-delay:.12s}.tour-slide.vu .ts-themes i:nth-child(3){animation-delay:.24s}.tour-slide.vu .ts-themes i:nth-child(4){animation-delay:.36s}.tour-slide.vu .ts-themes i:nth-child(5){animation-delay:.48s}.tour-slide.vu .ts-themes i:nth-child(6){animation-delay:.6s}
+@keyframes popTheme{to{transform:scale(1)}}
+.ts-aa{margin-top:14px;font-family:'Playfair Display',serif;font-style:italic;font-size:54px;font-weight:700;color:#fff;text-shadow:0 4px 16px rgba(0,0,0,.3)}
+/* Présentation toujours lisible (fond de nuit étoilée) */
+.tour{color:#fff}
+.tour .tour-slide h2{color:#fff;font-family:var(--titre)}
+.tour .tour-slide p{color:rgba(255,255,255,.78)}
+.tour .degrade{background:linear-gradient(100deg,#ffd98a 0%,#fff6dd 45%,#8fb2ff 60%,#ffd98a 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.tour .ts-quiz,.tour .ts-commu i,.tour .ts-chat .ia{color:#13203b;background:#fff}
+.tour .ts-quiz i{background:#eef3fb}
