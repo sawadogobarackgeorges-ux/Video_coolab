@@ -25,7 +25,10 @@
         android:textStyle="italic"
         android:text="« L'Eternel est mon berger: je ne manquerai de rien. »"
         android:textColor="#FFFFFF"
-        android:textSize="15sp" />
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="10sp"
+        android:autoSizeMaxTextSize="17sp"
+        android:autoSizeStepGranularity="1sp" />
 
     <TextView
         android:id="@+id/widget_ref"
