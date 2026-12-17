@@ -1,0 +1,72 @@
+name: APK Parolia 2 (Expo)
+
+# Construit la nouvelle Parolia tout-en-un (dossier parolia-app/) et publie l'APK
+# dans les « Releases » du dépôt. Le lien fixe donne toujours la dernière version :
+# https://github.com/sawadogobarackgeorges-ux/Video_coolab/releases/download/parolia2/parolia2.apk
+on:
+  push:
+    branches: [claude/parolia-app, main]
+    paths: ['parolia-app/**', '.github/workflows/parolia-app-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: parolia-app-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: parolia-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: parolia-app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Vérifier le code
+        run: |
+          echo '/// <reference types="expo/types" />' > expo-env.d.ts
+          npx tsc --noEmit
+          npx expo lint
+
+      - name: Générer le projet Android
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Compiler l'APK
+        working-directory: parolia-app/android
+        run: |
+          # Clé de test fixe : chaque nouvel APK s'installe par-dessus le précédent
+          cp ../parolia-test.keystore app/debug.keystore
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+
+      - name: Publier l'APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk parolia2.apk
+          gh release create "parolia2-test-${{ github.run_number }}" parolia2.apk \
+            --target "$GITHUB_SHA" \
+            --title "Parolia 2 (test ${{ github.run_number }})" \
+            --notes "Version de test construite depuis ${GITHUB_SHA::7}." \
+            --prerelease
+          gh release view parolia2 >/dev/null 2>&1 || gh release create parolia2 --title "Parolia 2 pour Android" --notes "Télécharge parolia2.apk pour installer la nouvelle Parolia. Ce lien donne toujours la dernière version." --prerelease
+          gh release upload parolia2 parolia2.apk --clobber
