@@ -1013,6 +1013,12 @@ async function demarrer() {
   $('#pNotif').onchange = e => activerNotif(e.target.checked);
   $('#pAjoutHeure').onclick = () => { etat.heures = [...new Set([...etat.heures, '21:00'])].sort(); sauver(); afficherParam(); };
   $('#pTestNotif').onclick = async () => {
+    if (NATIF) {
+      if (!(await permissionNatif())) return toast('Autorise les notifications de Parolia dans les réglages du téléphone');
+      const v = versetDuJour(), o = optionsNotif(v);
+      await NATIF.schedule({ notifications: [{ id: 9999, title: o.titre, body: o.body, largeBody: o.body, schedule: { at: new Date(Date.now() + 1500), allowWhileIdle: true }, extra: { type: 'lire' } }] });
+      return toast('Notification envoyée 🔔');
+    }
     if (!('Notification' in window)) return majEtatNotif();
     if (Notification.permission !== 'granted') { await activerNotif(true); if (Notification.permission !== 'granted') return; }
     await notifier(); toast('Notification envoyée 🔔');
@@ -3448,5 +3454,7 @@ function demarrerNatif() {
     if (t === 'lire') lireAujourdhui();
     if (t === 'prier') { allerVue('mediter'); setTimeout(() => $('#priereTexte')?.scrollIntoView({ block: 'center' }), 250); }
   });
-  planifierNatif();
+  // Rappels déjà activés avant l'appli : demander l'autorisation du téléphone une fois
+  if (etat.notif) permissionNatif().then(ok => { if (!ok) { etat.notif = false; sauver(); } planifierNatif(); });
+  else planifierNatif();
 }
