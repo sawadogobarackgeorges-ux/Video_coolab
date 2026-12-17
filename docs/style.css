@@ -1487,3 +1487,7 @@ html.lecture-pure .texte-chapitre{text-align:justify;hyphens:auto}
 .ligne-pure{display:flex;gap:10px;align-items:center;margin-top:10px;cursor:pointer}
 .ligne-pure input{width:22px;height:22px;accent-color:var(--bleu)}
 .ligne-pure small{display:block;color:var(--doux)}
+.tc-ctrl{align-items:center;flex-wrap:wrap;justify-content:center}
+.tc-pill{padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);font-weight:700}
+.tc-pill.on{background:rgba(255,215,106,.25);border-color:#ffd76a}
+.tc{background-color:#0b1030}

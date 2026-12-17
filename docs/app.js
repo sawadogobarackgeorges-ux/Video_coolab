@@ -3345,8 +3345,8 @@ async function tempsCalme() {
     const icone = el('div', { class: 'tc-ic' }), titre = el('h2', {}), texte = el('p', { class: 'tc-txt' }), ref = el('p', { class: 'tc-ref' });
     const extra = el('div', { class: 'tc-extra' });
     const bPause = el('button', { class: 'rond', 'aria-label': 'Pause', onclick: () => { pause = !pause; bPause.textContent = pause ? '▶' : '⏸'; if (pause) speechSynthesis.cancel(); } }, '⏸');
-    const bVoix = el('button', { class: 'rond on', 'aria-label': 'Voix', onclick: () => { voix = !voix; bVoix.classList.toggle('on', voix); if (!voix) speechSynthesis.cancel(); } }, '🗣️');
-    const bMus = el('button', { class: 'rond' + (A.mode !== 'aucune' ? ' on' : ''), 'aria-label': 'Musique', onclick: () => { const on = A.mode === 'aucune'; choisirAmbiance(on ? 'louange' : 'aucune'); musique = on || musique; bMus.classList.toggle('on', on); } }, '🎵');
+    const bVoix = el('button', { class: 'tc-pill on', 'aria-label': 'Voix', onclick: () => { voix = !voix; bVoix.classList.toggle('on', voix); if (!voix) speechSynthesis.cancel(); } }, '🗣️ Voix');
+    const bMus = el('button', { class: 'tc-pill' + (A.mode !== 'aucune' ? ' on' : ''), 'aria-label': 'Musique', onclick: () => { const on = A.mode === 'aucune'; choisirAmbiance(on ? 'louange' : 'aucune'); musique = on || musique; bMus.classList.toggle('on', on); } }, '🎵 Musique');
     boite.replaceChildren(anneau, icone, titre, texte, ref, extra,
       el('div', { class: 'tc-ctrl' }, bPause, bVoix, bMus, el('button', { class: 'rond', 'aria-label': 'Quitter', onclick: () => { if (confirm('Arrêter le temps calme ?')) fermer(); } }, '✕')));
     const montrer = (i, t) => {
