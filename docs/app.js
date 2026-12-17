@@ -512,7 +512,8 @@ function afficherParam() {
   });
   majEtatNotif();
 }
-const estInstallee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+// Dans l'appli Android (Capacitor), Parolia est déjà installée : pas de bannière « Ouvre dans Chrome » ni « Installe »
+const estInstallee = () => !!window.Capacitor?.isNativePlatform?.() || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 function majEtatNotif() {
   const p = $('#pNotifEtat');
   if (NATIF) { p.textContent = etat.notif ? `Tu recevras le verset du jour à ${etat.heures.map(h => h.replace(':', ' h ')).join(' et à ')}, même quand Parolia est fermée.` : 'Active-les pour recevoir le verset du jour en notification.'; return; }
