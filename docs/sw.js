@@ -1,0 +1,78 @@
+/* Parolia — service worker : hors ligne + rappels */
+const VERSION = 'parolia-v66';
+const COQUILLE = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/app.png', 'img/ui/feu.webp', 'img/ui/eclair.webp', 'img/ui/coeur.webp', 'icons/logo.svg', 'fonts/Lora-italic.woff2', 'fonts/Lora-normal.woff2', 'fonts/PlusJakartaSans-normal.woff2', 'icons/badge.png', 'data/books.json', 'data/versets.json', 'data/quiz.json', 'audio/generique.mp3'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(COQUILLE)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== 'lumi-config' && k !== 'parolia-bible').map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/video/')) return;
+  if (/\/data\/b\d\d\.json$/.test(url.pathname)) {
+    // Livres de la Bible : gardés pour la lecture hors ligne
+    e.respondWith(caches.open('parolia-bible').then(async c => (await c.match(e.request)) || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; })));
+    return;
+  }
+  // Le reste : réseau d'abord (pour les mises à jour), sinon la copie hors ligne
+  e.respondWith(fetch(e.request).then(r => { if (r.ok) caches.open(VERSION).then(c => c.put(e.request, r.clone())); return r; })
+    .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
+});
+
+const jourCle = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const numJour = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+
+async function rappels() {
+  const c = await caches.open('lumi-config'); const r = await c.match('config'); if (!r) return;
+  const conf = await r.json();
+  await alarmes(c, conf);
+  if (!conf.notif || !conf.versets || !conf.versets.length) return;
+  const auj = jourCle(), d = new Date();
+  const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const aEnvoyer = conf.heures.filter(h => hm >= h && !conf.envoyes[`${auj} ${h}`]);
+  if (!aEnvoyer.length) return;
+  aEnvoyer.forEach(h => conf.envoyes[`${auj} ${h}`] = 1);
+  for (const k of Object.keys(conf.envoyes)) if (!k.startsWith(auj)) delete conf.envoyes[k];
+  await c.put('config', new Response(JSON.stringify(conf), { headers: { 'Content-Type': 'application/json' } }));
+  const v = conf.versets[((numJour() * 7 + (conf.decalage || 0)) % conf.versets.length + conf.versets.length) % conf.versets.length];
+  const dejaLu = (conf.lus || []).includes(auj);
+  const suite = dejaLu ? 'Belle journée avec Dieu ✨' : (conf.prenom ? conf.prenom + ', c' : 'C') + "'est l'heure de ta lecture 🙏";
+  await self.registration.showNotification(`📖 ${v.r}`, {
+    body: `« ${v.t} »\n\n${suite}`, icon: 'icons/icon-192.png', badge: 'icons/badge.png', tag: 'parolia-verset', renotify: true, silent: false,
+    vibrate: [200, 100, 200, 100, 300], timestamp: Date.now(),
+    actions: [{ action: 'lire', title: '📖 Lire' }, { action: 'partager', title: '📤 Partager' }],
+    data: { url: './#lire-jour', ref: v.r, text: v.t }
+  });
+}
+/* Alarmes de prière : notification qui reste et vibre fort */
+async function alarmes(c, conf) {
+  const d = new Date(), auj = jourCle(), maint = d.getHours() * 60 + d.getMinutes();
+  conf.envoyes = conf.envoyes || {}; const faits = conf.alFaits || {};
+  let envoye = false;
+  for (const a of conf.alarmes || []) {
+    if (a.on === false || (a.j && a.j.length && !a.j.includes(d.getDay()))) continue;
+    const [h, m] = a.h.split(':').map(Number), ecart = maint - (h * 60 + m), cle = `${auj} ${a.id}`;
+    if (ecart < 0 || ecart > 60 || faits[cle] || conf.envoyes['al ' + cle]) continue;
+    conf.envoyes['al ' + cle] = 1; envoye = true;
+    await self.registration.showNotification('⏰ C\'est l\'heure de prier 🙏', {
+      body: a.note || 'Prends un moment avec Dieu.', icon: 'icons/icon-192.png', badge: 'icons/badge.png',
+      tag: 'parolia-alarme', renotify: true, requireInteraction: true, silent: false,
+      vibrate: [700, 300, 700, 300, 700, 300, 700], actions: [{ action: 'prier', title: '🙏 Prier' }], data: { alarme: a.id }
+    });
+  }
+  if (envoye) await c.put('config', new Response(JSON.stringify(conf), { headers: { 'Content-Type': 'application/json' } }));
+}
+self.addEventListener('periodicsync', e => { if (e.tag === 'rappel-lumi') e.waitUntil(rappels()); });
+self.addEventListener('message', e => { if (e.data === 'rappels') e.waitUntil(rappels()); });
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const d = e.notification.data || {};
+  const type = d.alarme ? 'prier' : e.action === 'partager' ? 'partager' : 'lire';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
+    for (const w of ws) if ('focus' in w) { w.postMessage({ type, ref: d.ref, text: d.text }); return w.focus(); }
+    return self.clients.openWindow(type === 'prier' ? './#prier' : type === 'partager' ? './#partager' : './#lire-jour');
+  }));
+});
