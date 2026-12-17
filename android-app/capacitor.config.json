@@ -8,5 +8,11 @@
   },
   "android": {
     "backgroundColor": "#f4f7fc"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_parolia",
+      "iconColor": "#1f4fd1"
+    }
   }
 }

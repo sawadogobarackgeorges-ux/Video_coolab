@@ -4,4 +4,6 @@
     <string name="title_activity_main">Parolia</string>
     <string name="package_name">com.parolia.app</string>
     <string name="custom_url_scheme">com.parolia.app</string>
+    <string name="widget_nom">Verset du jour</string>
+    <string name="widget_description">Le verset du jour de Parolia sur ton écran d\'accueil</string>
 </resources>
