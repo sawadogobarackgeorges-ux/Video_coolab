@@ -59,3 +59,7 @@ jobs:
             --title "Parolia Android (test ${{ github.run_number }})" \
             --notes "Version de test construite depuis ${GITHUB_SHA::7}. Télécharge parolia.apk sur ton téléphone Android pour l'installer." \
             --prerelease
+          # Lien fixe à partager : toujours la dernière version
+          # https://github.com/<dépôt>/releases/download/parolia/parolia.apk
+          gh release view parolia >/dev/null 2>&1 || gh release create parolia --title "Parolia pour Android" --notes "Télécharge parolia.apk sur ton téléphone Android pour installer Parolia. Ce lien donne toujours la dernière version." --latest
+          gh release upload parolia parolia.apk --clobber
