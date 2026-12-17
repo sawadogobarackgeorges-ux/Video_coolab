@@ -4,7 +4,7 @@
 const CLE = 'parolia';
 const DEFAUT = {
   prenom: '', email: '', ia: [], visite: '', quiz: { record: 0, etoiles: {}, parties: 0, bonnes: 0, total: 0 }, heures: ['06:00'], notif: false, taille: 20,
-  plan: 'jean21', planJour: 0, lus: [], chapLus: {}, chapDate: {}, joursLec: [], joursAct: {}, decalage: 0, dejaVu: false,
+  interligne: 1.8, pure: false, plan: 'jean21', planJour: 0, lus: [], chapLus: {}, chapDate: {}, joursLec: [], joursAct: {}, decalage: 0, dejaVu: false,
   favoris: [], dernier: null, recents: [], vitesse: 1, prieres: [], ytLiens: [], medMin: 10, medVolume: 60, medTotal: 0
 };
 let etat = Object.assign({}, DEFAUT, JSON.parse(localStorage.getItem(CLE) || '{}'));
@@ -909,7 +909,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; $
 async function demarrer() {
   if (!localStorage.getItem(CLE) && localStorage.getItem('lumiverset')) etat = Object.assign({}, DEFAUT, JSON.parse(localStorage.getItem('lumiverset')));
   if (etat.dernier && !etat.recents.length) etat.recents = [etat.dernier];
-  document.documentElement.style.setProperty('--taille', etat.taille + 'px');
+  document.documentElement.style.setProperty('--taille', etat.taille + 'px'); appliquerLecture();
   fondAnime();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -1011,6 +1011,13 @@ async function demarrer() {
   };
   $('#pTaille').oninput = e => { etat.taille = +e.target.value; document.documentElement.style.setProperty('--taille', etat.taille + 'px'); };
   $('#pTaille').onchange = sauver;
+  $('#pInterligne').value = etat.interligne || 1.8;
+  $('#pInterligne').oninput = e => { etat.interligne = +e.target.value; appliquerLecture(); };
+  $('#pInterligne').onchange = sauver;
+  $('#pPure').checked = !!etat.pure;
+  $('#pPure').onchange = e => { etat.pure = e.target.checked; sauver(); appliquerLecture(); };
+  $('#lirePure').onclick = () => { etat.pure = !etat.pure; sauver(); appliquerLecture(); $('#pPure').checked = etat.pure; toast(etat.pure ? 'Lecture pure : rien que le texte 📖' : 'Numéros des versets affichés'); };
+  $('#btnTempsCalme').onclick = tempsCalme;
   $('#pRevoirTour').onclick = () => presentation(() => {});
   $('#pPartagerApp').onclick = () => partagerTexte(`📖 Je lis la Bible chaque jour avec Parolia : un verset par jour et un rappel pour ne pas oublier. C'est gratuit !\n${LIEN_APP}`);
   $('#pInstaller').onclick = async () => { if (invite) { invite.prompt(); await invite.userChoice; invite = null; $('#pInstaller').classList.add('cache'); } };
@@ -2360,7 +2367,7 @@ function brancherAlarmes() {
 }
 
 /* Le son : une cloche douce mais forte, en boucle */
-function cloche(ctx, f, t, vol) {
+function clocheNote(ctx, f, t, vol) {
   const g = ctx.createGain(); g.connect(ctx.destination);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
@@ -2373,7 +2380,7 @@ function sonnerieTour() {
   const c = ALR.ctx; if (!c) return;
   if (c.state === 'suspended') c.resume().catch(() => {});
   const t = c.currentTime + 0.05;
-  [659.3, 784, 987.8, 1318.5, 987.8, 784].forEach((f, i) => cloche(c, f, t + i * 0.32, 0.32));
+  [659.3, 784, 987.8, 1318.5, 987.8, 784].forEach((f, i) => clocheNote(c, f, t + i * 0.32, 0.32));
 }
 function arreterSonnerie() {
   clearInterval(ALR.boucle); clearInterval(ALR.vib); clearTimeout(ALR.fin);
@@ -2801,7 +2808,7 @@ function feteBienvenue() {
   // Petite mélodie de fête
   try {
     const ac = new (window.AudioContext || window.webkitAudioContext)();
-    [523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => cloche(ac, f, ac.currentTime + 0.1 + i * 0.16, 0.18));
+    [523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => clocheNote(ac, f, ac.currentTime + 0.1 + i * 0.16, 0.18));
     setTimeout(() => ac.close(), 4000);
   } catch (e) {}
   vibrer([30, 40, 30, 40, 80]);
@@ -3297,6 +3304,103 @@ function carteLecture(L) {
     el('div', { class: 'df-ligne' }, avatarCommu({ prenom: autre }),
       el('div', {}, el('b', {}, `${(TYPES_LEC[L.type] || TYPES_LEC.jours)[0]} ${titreLec(L)}`), el('small', {}, `Avec ${autre} · ${ilYa(L.t)}`))),
     ...corps, actions.length ? el('div', { class: 'df-actions' }, ...actions) : '');
+}
+
+/* ================= Temps calme : séance guidée (v5.27) ================= */
+// Silence → psaume lu lentement (Lectio Divina) → méditer → prier → bénédiction.
+const PSAUMES_CALMES = { 5: [23, 121, 131, 4, 46, 100, 150], 15: [23, 27, 62, 121, 46, 84, 16], 30: [103, 139, 91, 27, 34, 145, 63] };
+const PHASES_CALME = [
+  ['silence', .15, '🕊️', 'Fais silence', 'Respire lentement. Dépose tes soucis devant Dieu.'],
+  ['lecture', .40, '📖', 'Écoute la Parole', ''],
+  ['mediter', .15, '💭', 'Médite', 'Quel mot ou quelle phrase t\'a touché ? Répète-le doucement dans ton cœur.'],
+  ['priere', .25, '🙏', 'Parle à Dieu', 'Dis-lui merci, confie-lui ta journée, les personnes que tu aimes, ce qui te pèse.'],
+  ['benediction', .05, '✨', 'Va en paix', '']
+];
+async function tempsCalme() {
+  if ($('.tc')) return;
+  const f = el('div', { class: 'tc' }, el('div', { class: 'aurore' }, el('i'), el('i'), el('i')));
+  const boite = el('div', { class: 'tc-boite' });
+  f.append(boite); document.body.append(f);
+  requestAnimationFrame(() => f.classList.add('vu'));
+  let tic = null, musique = false, voix = true, pause = false;
+  const fermer = () => {
+    clearInterval(tic); try { speechSynthesis.cancel(); } catch (e) {}
+    if (musique) choisirAmbiance('aucune');
+    f.classList.remove('vu'); setTimeout(() => f.remove(), 500);
+  };
+  boite.append(el('p', { class: 'etiquette' }, 'Temps calme'),
+    el('h2', {}, 'Un moment seul avec Dieu'),
+    el('p', { class: 'tc-txt' }, 'Silence, un psaume lu lentement, puis ta prière. Installe-toi, coupe les notifications, et choisis ta durée.'),
+    el('div', { class: 'tc-durees' }, ...[5, 15, 30].map(m => el('button', { onclick: () => lancer(m) }, el('b', {}, String(m)), el('small', {}, 'minutes')))),
+    el('button', { class: 'lien tc-plus-tard', onclick: fermer }, 'Plus tard'));
+
+  async function lancer(min) {
+    faitEtape('prier'); vibrer(10);
+    const liste = PSAUMES_CALMES[min], num = liste[numJour() % liste.length];
+    const ps = ((await chargerLivre(19))[num - 1] || []).slice(0, min === 5 ? 9 : min === 15 ? 18 : 40);
+    const ben = ((await chargerLivre(4))[5] || []).slice(23, 26).join(' ') || 'Que l\'Éternel te bénisse, et qu\'il te garde !';
+    if (A.mode === 'aucune') { choisirAmbiance('louange'); musique = true; }
+    const total = min * 60, debut = Date.now(); let ecoule = 0, dernier = Date.now(), phaseVue = -1, versetVu = -1;
+    const anneau = el('div', { class: 'tc-anneau' }, el('b', {}, ''));
+    const icone = el('div', { class: 'tc-ic' }), titre = el('h2', {}), texte = el('p', { class: 'tc-txt' }), ref = el('p', { class: 'tc-ref' });
+    const extra = el('div', { class: 'tc-extra' });
+    const bPause = el('button', { class: 'rond', 'aria-label': 'Pause', onclick: () => { pause = !pause; bPause.textContent = pause ? '▶' : '⏸'; if (pause) speechSynthesis.cancel(); } }, '⏸');
+    const bVoix = el('button', { class: 'rond on', 'aria-label': 'Voix', onclick: () => { voix = !voix; bVoix.classList.toggle('on', voix); if (!voix) speechSynthesis.cancel(); } }, '🗣️');
+    const bMus = el('button', { class: 'rond' + (A.mode !== 'aucune' ? ' on' : ''), 'aria-label': 'Musique', onclick: () => { const on = A.mode === 'aucune'; choisirAmbiance(on ? 'louange' : 'aucune'); musique = on || musique; bMus.classList.toggle('on', on); } }, '🎵');
+    boite.replaceChildren(anneau, icone, titre, texte, ref, extra,
+      el('div', { class: 'tc-ctrl' }, bPause, bVoix, bMus, el('button', { class: 'rond', 'aria-label': 'Quitter', onclick: () => { if (confirm('Arrêter le temps calme ?')) fermer(); } }, '✕')));
+    const montrer = (i, t) => {
+      const [id, , ic, ti, tx] = PHASES_CALME[i];
+      icone.textContent = ic; titre.textContent = ti; texte.textContent = tx; ref.textContent = ''; extra.replaceChildren();
+      boite.dataset.phase = id; texte.classList.remove('verset');
+      if (id === 'lecture') ref.textContent = `Psaume ${num}`;
+      if (id === 'silence' && voix) dire('Fais silence. Respire lentement.');
+      if (id === 'mediter' && voix) dire(tx);
+      if (id === 'priere') {
+        if (voix) dire('Parle à Dieu, librement.');
+        const zone = el('textarea', { class: 'tc-priere', rows: 3, placeholder: 'Si tu veux, écris ta prière ici…' });
+        extra.append(zone, el('button', { class: 'btn', onclick: e => {
+          const v = zone.value.trim(); if (!v) return;
+          etat.prieres = [...(etat.prieres || []), { t: v, d: Date.now() }]; sauver(); noterJour('priere');
+          zone.value = ''; e.currentTarget.textContent = '✓ Gardée dans ton carnet'; } }, '✍️ Garder ma prière'));
+      }
+      if (id === 'benediction') { texte.textContent = `« ${ben} »`; texte.classList.add('verset'); ref.textContent = 'Nombres 6:24-26'; if (voix) dire(ben); }
+    };
+    const finir = () => {
+      clearInterval(tic); try { speechSynthesis.cancel(); } catch (e) {}
+      cloche(); vibrer([100, 80, 100]); fete();
+      etat.medTotal = (etat.medTotal || 0) + min; etat.tcFaits = (etat.tcFaits || 0) + 1; sauver(); noterJour('priere');
+      if (musique) setTimeout(() => choisirAmbiance('aucune'), 4000);
+      musique = false;
+      boite.replaceChildren(el('div', { class: 'tc-ic' }, '🙌'), el('h2', {}, 'Amen'),
+        el('p', { class: 'tc-txt' }, `Tu as passé ${min} minutes avec Dieu. Que sa paix t'accompagne aujourd'hui.`),
+        el('button', { class: 'btn principal', onclick: fermer }, 'Terminer'));
+    };
+    tic = setInterval(() => {
+      const maint = Date.now(); if (!pause) ecoule += (maint - dernier) / 1000; dernier = maint;
+      if (ecoule >= total) { finir(); return; }
+      const reste = Math.ceil(total - ecoule);
+      anneau.firstChild.textContent = `${Math.floor(reste / 60)}:${String(reste % 60).padStart(2, '0')}`;
+      anneau.style.setProperty('--p', ecoule / total);
+      let acc = 0, i = 0; while (i < PHASES_CALME.length - 1 && ecoule >= (acc + PHASES_CALME[i][1]) * total) { acc += PHASES_CALME[i][1]; i++; }
+      if (i !== phaseVue) { phaseVue = i; versetVu = -1; montrer(i); }
+      if (PHASES_CALME[i][0] === 'lecture' && ps.length) {
+        const dans = ecoule - acc * total, duree = PHASES_CALME[i][1] * total, k = Math.min(ps.length - 1, Math.floor(dans / duree * ps.length));
+        if (k !== versetVu) {
+          versetVu = k; texte.classList.add('verset'); texte.classList.remove('entre'); void texte.offsetWidth; texte.classList.add('entre');
+          texte.textContent = ps[k]; ref.textContent = `Psaume ${num}:${k + 1}`;
+          if (voix && !pause) { speechSynthesis.cancel(); dire(ps[k]); }
+        }
+      }
+    }, 400);
+  }
+}
+
+/* ================= Lecteur : lecture pure + interligne (v5.27) ================= */
+function appliquerLecture() {
+  document.documentElement.style.setProperty('--interligne', etat.interligne || 1.8);
+  document.documentElement.classList.toggle('lecture-pure', !!etat.pure);
+  const b = $('#lirePure'); if (b) { b.classList.toggle('on', !!etat.pure); b.title = etat.pure ? 'Afficher les numéros' : 'Lecture pure'; }
 }
 
 /* ================= Mode photo : ton verset sur ta photo (v5.19) ================= */

@@ -264,6 +264,13 @@
         <img class="hero-logo" src="icons/app.png" alt="">
       </article>
 
+      <!-- Temps calme -->
+      <button class="carte tc-carte" id="btnTempsCalme">
+        <span class="tc-carte-ic">🕊️</span>
+        <span><b>Temps calme</b><small>5, 15 ou 30 min : silence, un psaume lu lentement, ta prière</small></span>
+        <span class="tc-carte-go">Commencer ›</span>
+      </button>
+
       <!-- Parcours du jour -->
       <section class="parcours carte" id="parcours">
         <div class="parcours-tete">
@@ -336,6 +343,7 @@
       <header class="entete lire-entete">
         <button class="rond cache" id="lireRetour" aria-label="Retour"><svg><use href="#i-retour"/></svg></button>
         <h2 id="lireTitre">La Bible</h2>
+        <button class="rond lire-pure" id="lirePure" aria-label="Lecture pure" title="Lecture pure">¶</button>
         <button class="rond cache" id="lireEcouter" aria-label="Écouter le chapitre"><svg><use href="#i-hp"/></svg></button>
         <span class="espace" id="lireEspace"></span>
       </header>
@@ -575,6 +583,9 @@
         <div class="ligne colonne">
           <span>Taille du texte</span>
           <div class="taille"><small>A</small><input type="range" id="pTaille" min="15" max="30" step="1"><b>A</b></div>
+          <p class="petit" style="margin:8px 0 2px">Espace entre les lignes</p>
+          <div class="taille"><small>≡</small><input type="range" id="pInterligne" min="1.4" max="2.4" step="0.1"><b>☰</b></div>
+          <label class="ligne-pure"><input type="checkbox" id="pPure"> <span><b>Lecture pure</b><small>Sans numéros de versets, comme un livre</small></span></label>
           <p class="apercu-texte">Au commencement était la Parole…</p>
           <span style="margin-top:10px">Écriture de la Bible</span>
           <div class="polices" id="pPolices"></div>
