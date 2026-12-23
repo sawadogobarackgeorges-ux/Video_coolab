@@ -835,10 +835,13 @@ function demarrerVoix(depuis = 0, enchaine = false) {
   $('#lecteurVoix').classList.remove('cache'); document.body.classList.add('ecoute');
   majLecteur();
   const l = livre(V.b);
-  if (depuis === 0) dire(`${l.name}, chapitre ${V.c}.`, () => lireVerset(0)); else lireVerset(depuis);
+  const parTel = () => { if (depuis === 0) dire(`${l.name}, chapitre ${V.c}.`, () => lireVerset(0)); else lireVerset(depuis); };
+  if (depuis === 0 && etat.voixIA !== false && !versionActuelle().id && navigator.onLine !== false && SERVEUR) voixHumaine(`${l.name}, chapitre ${V.c}`).then(ok => { if (!ok && V.actif && !V.audio) parTel(); });
+  else parTel();
   if (!enchaine) vibrer(10);
 }
 function arreterVoix() {
+  if (V.audio) { V.audio.pause(); V.audio = null; }
   V.actif = false; V.pause = false; V.jeton = null;
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   $('#lecteurVoix').classList.add('cache'); document.body.classList.remove('ecoute');
@@ -851,14 +854,16 @@ function ecouterSeul(v) {
 }
 function brancherVoix() {
   $('#lvPlay').onclick = () => {
+    if (V.audio) { V.pause = !V.pause; V.pause ? V.audio.pause() : V.audio.play(); majLecteur(); return; }
     if (V.pause) { V.pause = false; lireVerset(V.i); } else { V.pause = true; V.jeton = null; speechSynthesis.cancel(); }
     majLecteur();
   };
-  $('#lvSuiv').onclick = () => { V.jeton = null; speechSynthesis.cancel(); V.pause = false; lireVerset(V.i + 1); };
-  $('#lvPrec').onclick = () => { V.jeton = null; speechSynthesis.cancel(); V.pause = false; lireVerset(Math.max(0, V.i - 1)); };
+  $('#lvSuiv').onclick = () => { if (V.audio) { sautAudio(V.i + 1); return; } V.jeton = null; speechSynthesis.cancel(); V.pause = false; lireVerset(V.i + 1); };
+  $('#lvPrec').onclick = () => { if (V.audio) { sautAudio(Math.max(0, V.i - 1)); return; } V.jeton = null; speechSynthesis.cancel(); V.pause = false; lireVerset(Math.max(0, V.i - 1)); };
   $('#lvFermer').onclick = arreterVoix;
   $('#lvVitesse').onclick = () => {
     V.vitesse = VITESSES[(VITESSES.indexOf(V.vitesse) + 1) % VITESSES.length]; etat.vitesse = V.vitesse; sauver(); majLecteur();
+    if (V.audio) { V.audio.playbackRate = V.vitesse; return; }
     if (V.actif && !V.pause) { V.jeton = null; speechSynthesis.cancel(); lireVerset(V.i); }
   };
   $('#lireEcouter').onclick = () => V.actif ? arreterVoix() : demarrerVoix(0);
@@ -1032,6 +1037,8 @@ async function demarrer() {
   $('#pInterligne').value = etat.interligne || 1.8;
   $('#pInterligne').oninput = e => { etat.interligne = +e.target.value; appliquerLecture(); };
   $('#pInterligne').onchange = sauver;
+  $('#pVoixIA').checked = etat.voixIA !== false;
+  $('#pVoixIA').onchange = e => { etat.voixIA = e.target.checked; sauver(); };
   $('#pPure').checked = !!etat.pure;
   $('#pPure').onchange = e => { etat.pure = e.target.checked; sauver(); appliquerLecture(); };
   $('#lirePure').onclick = () => { etat.pure = !etat.pure; sauver(); appliquerLecture(); $('#pPure').checked = etat.pure; toast(etat.pure ? 'Lecture pure : rien que le texte 📖' : 'Numéros des versets affichés'); };
@@ -3813,8 +3820,9 @@ async function priereDuJour() {
   const boite = el('div', { class: 'tc-boite' }); f.append(boite); document.body.append(f);
   requestAnimationFrame(() => f.classList.add('vu'));
   let voix = true;
-  const fermer = () => { try { speechSynthesis.cancel(); } catch (e) {} f.classList.remove('vu'); setTimeout(() => f.remove(), 500); };
-  const amen = () => { try { speechSynthesis.cancel(); } catch (e) {} noterJour('priere'); faitEtape('prier'); fete(); vibrer([60, 40, 60]); afficherPriereCarte();
+  let fermerSon = () => {};
+  const fermer = () => { fermerSon(); try { speechSynthesis.cancel(); } catch (e) {} f.classList.remove('vu'); setTimeout(() => f.remove(), 500); };
+  const amen = () => { fermerSon(); try { speechSynthesis.cancel(); } catch (e) {} noterJour('priere'); faitEtape('prier'); fete(); vibrer([60, 40, 60]); afficherPriereCarte();
     boite.replaceChildren(el('div', { class: 'tc-ic' }, '🙌'), el('h2', {}, 'Amen'), el('p', { class: 'tc-txt' }, 'Que la paix de Dieu garde ton cœur aujourd\'hui.'), el('button', { class: 'btn principal', onclick: fermer }, 'Terminer')); };
   const txt = el('p', { class: 'tc-txt verset entre' }, `« ${t} »`), pr = el('p', { class: 'tc-txt pj-priere' });
   const bVoix = el('button', { class: 'tc-pill on', onclick: () => { voix = !voix; bVoix.classList.toggle('on', voix); if (!voix) speechSynthesis.cancel(); } }, '🗣️ Voix');
@@ -3822,7 +3830,11 @@ async function priereDuJour() {
     el('div', { class: 'tc-ctrl' }, bVoix, el('button', { class: 'btn principal', onclick: amen }, '🙏 Amen'), el('button', { class: 'rond', 'aria-label': 'Fermer', onclick: fermer }, '✕')));
   const mots = priere.split(' ');
   const ecrire = () => { let i = 0; const tic = setInterval(() => { if (!f.isConnected) return clearInterval(tic); pr.textContent = mots.slice(0, ++i).join(' '); if (i >= mots.length) clearInterval(tic); }, 260); };
-  if ('speechSynthesis' in window) { speechSynthesis.cancel(); dire(`${t}. ${ref.replace(':', ', verset ')}.`, () => { if (voix && f.isConnected) dire(priere); }); }
+  const ip = numJour() % PRIERES_JOUR.length, son = new Audio(`audio/prieres/p${String(ip).padStart(2, '0')}.mp3`);
+  const voixTel = () => { if ('speechSynthesis' in window) { speechSynthesis.cancel(); dire(`${t}. ${ref.replace(':', ', verset ')}.`, () => { if (voix && f.isConnected) dire(priere); }); } };
+  son.play().catch(() => voixTel());
+  bVoix.onclick = () => { voix = !voix; bVoix.classList.toggle('on', voix); if (voix) son.play().catch(() => {}); else { son.pause(); speechSynthesis.cancel(); } };
+  fermerSon = () => son.pause();
   setTimeout(ecrire, 2500);
 }
 
@@ -3863,16 +3875,16 @@ async function ouvrirHistoire(i) {
   f.append(el('div', { class: 'al-feuille-boite at-feuille hist-feuille' },
     el('div', { class: 'hist-image', style: `background-image:url(${img})` }, el('div', {}, el('b', {}, nom), el('small', {}, `${ref} · ${sous}`))),
     el('div', { class: 'hist-onglets' },
-      el('button', { class: 'btn principal', onclick: () => { fermer(); regarderHistoire(nom, ref, img, vs, marquer); } }, '▶ Regarder'),
+      el('button', { class: 'btn principal', onclick: () => { fermer(); regarderHistoire(nom, ref, img, vs, marquer, i); } }, '▶ Regarder'),
       el('button', { class: 'btn', onclick: () => { fermer(); marquer(); ouvrirRef({ dataset: { b, c, v: v1 } }); } }, '📖 Lire'),
-      el('button', { class: 'btn', onclick: () => { marquer(); speechSynthesis.cancel(); dire(`${nom}. ${vs.join(' ')}`); toast('🔊 Écoute de l\'histoire'); } }, '🎧 Écouter'),
+      el('button', { class: 'btn', onclick: () => { fermer(); regarderHistoire(nom, ref, img, vs, marquer, i); } }, '🎧 Écouter'),
       el('button', { class: 'btn', onclick: () => { fermer(); marquer(); allerVue('ia'); envoyerIA(`Aide-moi à étudier l'histoire « ${nom} » (${ref}). Raconte-la simplement, explique le contexte, ce qu'elle nous apprend sur Dieu, une leçon pour ma vie aujourd'hui, puis pose-moi 3 questions pour vérifier que j'ai compris.`, `📚 Étudier : ${nom}`); } }, '✨ Étudier')),
     el('p', { class: 'hist-extrait' }, vs.slice(0, 3).join(' ') + (vs.length > 3 ? ' …' : '')),
     el('button', { class: 'btn', onclick: fermer }, 'Fermer')));
   f.onclick = e => { if (e.target === f) fermer(); };
   document.body.append(f);
 }
-function regarderHistoire(nom, ref, img, vs, marquer) {
+function regarderHistoire(nom, ref, img, vs, marquer, num = -1) {
   if ($('.tc')) return;
   const f = el('div', { class: 'tc pj hist-film' }, el('div', { class: 'pj-fond zoom', style: `background-image:url(${img})` }));
   const boite = el('div', { class: 'tc-boite' }); f.append(boite); document.body.append(f);
@@ -3880,21 +3892,59 @@ function regarderHistoire(nom, ref, img, vs, marquer) {
   let i = -1, pause = false, voix = 'speechSynthesis' in window, tm = null;
   const titre = el('h2', {}, nom), sous = el('p', { class: 'tc-txt verset entre' }), compte = el('p', { class: 'tc-ref' }, ref);
   const barre = el('div', { class: 'hist-barre' }, el('i'));
-  const fermer = () => { clearTimeout(tm); i = 1e9; try { speechSynthesis.cancel(); } catch (e) {} f.classList.remove('vu'); setTimeout(() => f.remove(), 500); };
+  const son = num >= 0 ? new Audio(`audio/histoires/h${String(num).padStart(2, '0')}.mp3`) : null;
+  const fermer = () => { clearTimeout(tm); i = 1e9; if (son) son.pause(); try { speechSynthesis.cancel(); } catch (e) {} f.classList.remove('vu'); setTimeout(() => f.remove(), 500); };
+  const finFilm = () => { marquer(); fete(); boite.replaceChildren(el('div', { class: 'tc-ic' }, '🎬'), el('h2', {}, 'Fin'), el('p', { class: 'tc-txt' }, nom), compte,
+      el('div', { class: 'tc-ctrl' }, el('button', { class: 'btn principal', onclick: fermer }, 'Terminer'))); };
+  const montrer = k => { if (k === i || k >= vs.length) return; i = k; sous.classList.remove('entre'); void sous.offsetWidth; sous.classList.add('entre'); sous.textContent = vs[i]; barre.firstChild.style.width = `${(i + 1) / vs.length * 100}%`; };
+  let modeSon = false;
+  if (son) {
+    const poids = [nom.length + 25, ...vs.map(v => v.length + 25)], tot = poids.reduce((a, b) => a + b, 0);
+    son.ontimeupdate = () => { if (!son.duration) return; let x = son.currentTime / son.duration * tot - poids[0], k = 0; if (x < 0) return; while (k < vs.length - 1 && x > poids[k + 1]) { x -= poids[k + 1]; k++; } montrer(k); };
+    son.onended = finFilm;
+  }
   const suivant = () => {
     if (pause || !f.isConnected) return; i++;
-    if (i >= vs.length) { marquer(); fete(); boite.replaceChildren(el('div', { class: 'tc-ic' }, '🎬'), el('h2', {}, 'Fin'), el('p', { class: 'tc-txt' }, nom), compte,
-      el('div', { class: 'tc-ctrl' }, el('button', { class: 'btn principal', onclick: fermer }, 'Terminer'))); return; }
+    if (i >= vs.length) { finFilm(); return; }
     sous.classList.remove('entre'); void sous.offsetWidth; sous.classList.add('entre'); sous.textContent = vs[i];
     barre.firstChild.style.width = `${(i + 1) / vs.length * 100}%`;
     clearTimeout(tm);
     if (voix) dire(vs[i], () => { tm = setTimeout(suivant, 400); });
     else tm = setTimeout(suivant, 1500 + vs[i].split(' ').length * 380);
   };
-  const bP = el('button', { class: 'rond', 'aria-label': 'Pause', onclick: () => { pause = !pause; bP.textContent = pause ? '▶' : '⏸'; if (pause) { clearTimeout(tm); speechSynthesis.cancel(); } else { i--; suivant(); } } }, '⏸');
+  const bP = el('button', { class: 'rond', 'aria-label': 'Pause', onclick: () => { pause = !pause; bP.textContent = pause ? '▶' : '⏸'; if (modeSon) { pause ? son.pause() : son.play(); return; } if (pause) { clearTimeout(tm); speechSynthesis.cancel(); } else { i--; suivant(); } } }, '⏸');
   const bV = el('button', { class: 'tc-pill' + (voix ? ' on' : ''), onclick: () => { voix = !voix; bV.classList.toggle('on', voix); speechSynthesis.cancel(); } }, '🗣️ Voix');
   boite.append(el('p', { class: 'etiquette' }, '📽️ Histoire de la Bible'), titre, sous, barre,
     el('div', { class: 'tc-ctrl' }, bP, bV, el('button', { class: 'rond', 'aria-label': 'Fermer', onclick: fermer }, '✕')));
   try { speechSynthesis.cancel(); } catch (e) {}
-  if (voix) dire(nom, () => { tm = setTimeout(suivant, 300); }); else tm = setTimeout(suivant, 1200);
+  const voixTel = () => { if (voix) dire(nom, () => { tm = setTimeout(suivant, 300); }); else tm = setTimeout(suivant, 1200); };
+  if (!son) { voixTel(); return; }
+  son.play().then(() => { modeSon = true; bV.remove(); }).catch(voixTel);
+}
+
+/* ================= Bible lue par une voix IA (v5.29) ================= */
+function poidsAudio() { const p = [30, ...V.spans.map(x => x.dataset.t.length + 20)]; return { p, tot: p.reduce((a, b) => a + b, 0) }; }
+function sautAudio(k) {
+  if (!V.audio || !V.audio.duration) return;
+  const { p, tot } = poidsAudio(); let x = p[0]; for (let j = 0; j < k && j < V.spans.length; j++) x += p[j + 1];
+  V.audio.currentTime = x / tot * V.audio.duration;
+}
+async function voixHumaine(titre) {
+  const b = V.b, c = V.c;
+  toast('🎙️ Préparation de la voix…');
+  const r = await Promise.race([serveur('voix', { b, c, titre }), new Promise(ok => setTimeout(() => ok({ ok: false }), 120000))]);
+  if (!r || !r.ok || !r.url || !V.actif || V.b !== b || V.c !== c) return false;
+  const a = new Audio(r.url); a.playbackRate = V.vitesse;
+  try { await a.play(); } catch (e) { return false; }
+  if (!V.actif || V.b !== b || V.c !== c) { a.pause(); return true; }
+  speechSynthesis.cancel(); V.jeton = null; V.audio = a; V.i = -1;
+  a.ontimeupdate = () => {
+    if (!a.duration || V.audio !== a) return;
+    const { p, tot } = poidsAudio(); let x = a.currentTime / a.duration * tot - p[0], k = 0; if (x < 0) return;
+    while (k < V.spans.length - 1 && x > p[k + 1]) { x -= p[k + 1]; k++; }
+    if (k !== V.i) { V.spans.forEach(s => s.classList.remove('voix')); V.i = k; const s = V.spans[k]; s.classList.add('voix'); s.scrollIntoView({ behavior: 'smooth', block: 'center' }); majLecteur(); }
+  };
+  a.onended = () => { if (V.audio !== a) return; V.audio = null; V.spans.forEach(s => s.classList.remove('voix')); finChapitreVoix(); };
+  a.onerror = () => { if (V.audio !== a) return; V.audio = null; lireVerset(Math.max(0, V.i)); };
+  return true;
 }

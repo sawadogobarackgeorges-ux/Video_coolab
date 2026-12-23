@@ -80,6 +80,8 @@ function doGet() {
 function doPost(e) {
   try {
     const d = JSON.parse(e.postData.contents || '{}');
+if (d.action === 'voix')
+return reponse(voixChapitre(d));
     if (d.action === 'inscription')
       return reponse(inscrire(d));
     if (d.action === 'visite')
