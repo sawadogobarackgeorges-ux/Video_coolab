@@ -837,7 +837,7 @@ function demarrerVoix(depuis = 0, enchaine = false) {
   $('#lecteurVoix').classList.remove('cache'); document.body.classList.add('ecoute');
   majLecteur();
   const l = livre(V.b);
-  const parTel = () => { if (!telOk) { arreterVoix(); toast('La voix IA ne répond pas pour l\'instant. Réessaie plus tard.'); return; } if (depuis === 0) dire(`${l.name}, chapitre ${V.c}.`, () => lireVerset(0)); else lireVerset(depuis); };
+  const parTel = () => { if (!telOk) { arreterVoix(); const R = { quota: 'limite gratuite de Google atteinte aujourd\'hui, réessaie demain', limite: 'limite du jour atteinte, réessaie demain', long: 'chapitre trop long pour la voix IA', 'vieux-serveur': 'le serveur n\'a pas la partie Voix (Nouvelle version ?)', serveur: 'le serveur ne répond pas' }; toast('Voix IA : ' + (R[V.raisonIA] || V.raisonIA || 'pas de réponse')); return; } if (depuis === 0) dire(`${l.name}, chapitre ${V.c}.`, () => lireVerset(0)); else lireVerset(depuis); };
   if (depuis === 0 && iaOk) voixHumaine(`${l.name}, chapitre ${V.c}`).then(ok => { if (!ok && V.actif && !V.audio) parTel(); });
   else parTel();
   if (!enchaine) vibrer(10);
@@ -3935,9 +3935,10 @@ async function voixHumaine(titre) {
   const b = V.b, c = V.c;
   toast('🎙️ Préparation de la voix…');
   const r = await Promise.race([serveur('voix', { b, c, titre }), new Promise(ok => setTimeout(() => ok({ ok: false }), 120000))]);
+  V.raisonIA = (r && r.erreur) || (r && r.ok && !r.url ? 'vieux-serveur' : '');
   if (!r || !r.ok || !r.url || !V.actif || V.b !== b || V.c !== c) return false;
   const a = new Audio(r.url); a.playbackRate = V.vitesse;
-  try { await a.play(); } catch (e) { return false; }
+  try { await a.play(); } catch (e) { V.raisonIA = 'lecture:' + e.name; return false; }
   if (!V.actif || V.b !== b || V.c !== c) { a.pause(); return true; }
   try { speechSynthesis.cancel(); } catch (e) {} V.jeton = null; V.audio = a; V.i = -1;
   a.ontimeupdate = () => {
