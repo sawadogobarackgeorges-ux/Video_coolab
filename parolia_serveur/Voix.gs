@@ -63,7 +63,7 @@ pcm = voixGemini(VOIX_MODELES[i], consigne);
 if (pcm) break;
 }
 if (!pcm) return { ok: false, erreur: 'quota' };
-cache.put(cle, String(n + 1), 21600 * 4);
+cache.put(cle, String(n + 1), 21600);
 var wav = voixWav(pcm);
 var f = dos.createFile(
 Utilities.newBlob(wav, 'audio/wav', nom));
