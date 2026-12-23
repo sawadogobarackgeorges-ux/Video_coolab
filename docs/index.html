@@ -271,6 +271,9 @@
         <span class="tc-carte-go">Commencer ›</span>
       </button>
 
+      <button class="carte tc-carte pj-carte" id="btnPriereJour"></button>
+      <article class="carte verset-heure" id="versetHeure"></article>
+
       <!-- Parcours du jour -->
       <section class="parcours carte" id="parcours">
         <div class="parcours-tete">
@@ -330,9 +333,11 @@
           <div class="sem-haut"><p class="etiquette">Ma semaine</p><p class="sem-serie"><b id="serieNb">0</b> <span id="serieTxt">jour d'affilée</span> 🔥</p></div>
           <div class="jours" id="joursSemaine"></div>
           <p class="petit" id="semaineMsg"></p>
+          <div class="badges-serie" id="badgesSerie"></div>
         </article>
       </div>
 
+      <div id="blocHistoires"></div>
       <div id="blocReprendre"></div>
       <div id="blocPlans"></div>
       <div id="blocFavoris"></div>
@@ -500,6 +505,7 @@
     <!-- PAROLIA IA -->
     <section id="v-ia" class="vue">
       <header class="entete"><h2>Parolia <span class="degrade">IA</span></h2><button class="rond" id="iaEffacer" aria-label="Nouvelle discussion" title="Nouvelle discussion">🗑️</button></header>
+      <div class="ia-atelier" id="iaAtelier"></div>
       <div class="ia-fil" id="iaFil"></div>
       <div class="ia-suggestions" id="iaSugg"></div>
       <div class="voix-puce ia cache" id="iaVoix"></div>
@@ -545,6 +551,7 @@
     <!-- FAVORIS -->
     <section id="v-favoris" class="vue">
       <header class="entete"><h2>Mes <span class="degrade">favoris</span></h2></header>
+      <div id="listeEtude" class="etude"></div>
       <div id="listeFavoris" class="grille-favoris"></div>
     </section>
 
@@ -603,11 +610,11 @@
       <p class="groupe-titre">À propos</p>
       <div class="groupe">
         <div class="ligne colonne"><p style="margin:0;line-height:1.5">✨ <b>Parolia</b> a été imaginée et créée par un jeune prodige, <b>Sawadogo Barack</b>, passionné de création et d'intelligence artificielle, pour aider chacun à vivre chaque jour avec la Parole de Dieu. 🙏</p></div>
-        <div class="ligne colonne"><p class="petit" style="margin:0">Texte biblique : <b>Louis Segond 1910</b>, Darby, Martin, Crampon, King James, Reina-Valera 1909 (domaine public) et Bíblia Livre (licence libre), données scrollmapper/bible_databases. Parolia marche aussi sans Internet après la première ouverture. Tes données restent sur ton appareil. Polices Playfair Display, Cinzel, EB Garamond, Cormorant Garamond, Literata, Lora et Plus Jakarta Sans (licence libre OFL). Icônes 3D : Fluent Emoji de Microsoft (licence MIT).</p></div>
+        <div class="ligne colonne"><p class="petit" style="margin:0">Texte biblique : <b>Louis Segond 1910</b>, Darby, Martin, Crampon, King James, Reina-Valera 1909 (domaine public) et Bíblia Livre (licence libre), données scrollmapper/bible_databases. Parolia marche aussi sans Internet après la première ouverture. Tes données restent sur ton appareil. Polices Playfair Display, Cinzel, EB Garamond, Cormorant Garamond, Literata, Lora et Plus Jakarta Sans (licence libre OFL). Icônes 3D : Fluent Emoji de Microsoft (licence MIT). Références croisées : OpenBible.info (licence CC BY).</p></div>
         <button class="ligne" id="pDeconnexion"><span>🚪 Se déconnecter</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
         <button class="ligne danger" id="pEffacer"><span>Tout effacer</span></button>
       </div>
-      <p class="version">Parolia · version 5.27 · créée par Sawadogo Barack · <a href="confidentialite.html" target="_blank" style="color:inherit">Confidentialité</a></p>
+      <p class="version">Parolia · version 5.28 · créée par Sawadogo Barack · <a href="confidentialite.html" target="_blank" style="color:inherit">Confidentialité</a></p>
     </section>
   </main>
 </div>
@@ -631,6 +638,7 @@
     <i class="poignee"></i>
     <p class="feuille-ref" id="fRef"></p>
     <p class="feuille-texte" id="fTexte"></p>
+    <div class="f-couleurs" id="fCouleurs"></div>
     <div class="feuille-actions">
       <button id="fFavori"><svg><use href="#i-coeur"/></svg>Favori</button>
       <button id="fCopier"><svg><use href="#i-copier"/></svg>Copier</button>
@@ -639,7 +647,10 @@
       <button id="fEcouter"><svg><use href="#i-hp"/></svg>Écouter</button>
       <button id="fExpliquer"><svg><use href="#i-ia"/></svg>Expliquer</button>
       <button id="fVideo"><span class="emo-ic">🎬</span>Vidéo</button>
+      <button id="fNote"><span class="emo-ic">✏️</span>Note</button>
+      <button id="fComparer"><span class="emo-ic">⇄</span>Comparer</button>
     </div>
+    <div class="f-plus" id="fPlus"></div>
   </div>
 </div>
 

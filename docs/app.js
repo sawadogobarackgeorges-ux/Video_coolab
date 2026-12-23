@@ -271,6 +271,7 @@ function afficherAccueil() {
   $('#btnLireJour').textContent = fini ? 'Choisir un plan' : 'Lire maintenant';
 
   afficherReprendre(); afficherPlansAccueil(); afficherFavorisAccueil();
+  afficherVersetHeure(); afficherBadges(); afficherPriereCarte(); afficherHistoires();
 }
 function titreSection(t, action) {
   return el('div', { class: 'section-titre' }, el('h3', {}, t), action ? el('button', { onclick: action }, 'Tout voir', svgIc('i-chevron')) : null);
@@ -300,6 +301,7 @@ function afficherFavorisAccueil() {
   bloc.append(titreSection('Mes versets favoris', () => allerVue('favoris')), el('div', { class: 'defile' }, [...etat.favoris].reverse().slice(0, 10).map(carteCitation)));
 }
 function afficherFavoris() {
+  afficherEtude();
   const z = $('#listeFavoris'); z.innerHTML = '';
   if (!etat.favoris.length) {
     z.append(el('div', { class: 'vide', style: 'grid-column:1/-1' }, el('img', { src: 'icons/app.png', alt: '' }), el('p', {}, 'Pas encore de favoris. Touche ❤️ sur un verset pour le garder ici.')));
@@ -377,6 +379,7 @@ function ouvrirFeuille(v, span = null) {
   versetFeuille = v; spanFeuille = span;
   $('#fRef').textContent = v.ref; $('#fTexte').textContent = v.text;
   majCoeur($('#fFavori'), estFavori(v.ref));
+  etudeFeuille(v);
   $('#feuille').classList.remove('cache'); vibrer(8);
 }
 function fermerFeuille() { $('#feuille').classList.add('cache'); if (spanFeuille) spanFeuille.classList.remove('choisi'); spanFeuille = null; }
@@ -446,7 +449,7 @@ async function ouvrirChapitre(b, c, suite = null) {
   const texte = el('div', { class: 'texte-chapitre', lang: repli ? 'fr' : ver.lang.slice(0, 2) }, el('span', { class: 'chap-num' }, String(c)));
   versets.forEach((t, i) => {
     const ref = `${l.name} ${c}:${i + 1}`;
-    texte.append(el('span', { class: `v${estFavori(ref) ? ' fav' : ''}`, 'data-t': t, onclick: e => { e.currentTarget.classList.add('choisi'); ouvrirFeuille({ ref, text: t }, e.currentTarget); } }, el('sup', {}, String(i + 1)), t + ' '));
+    texte.append(el('span', { class: `v${estFavori(ref) ? ' fav' : ''}${(etat.notesV || {})[ref] ? ' a-note' : ''}`, 'data-t': t, ...((etat.surl || {})[ref] ? { 'data-s': etat.surl[ref] } : {}), onclick: e => { e.currentTarget.classList.add('choisi'); ouvrirFeuille({ ref, text: t }, e.currentTarget); } }, el('sup', {}, String(i + 1)), t + ' '));
   });
   const nav = el('div', { class: 'nav-chap' });
   const marquer = () => noterLecture(b, c);
@@ -1033,6 +1036,9 @@ async function demarrer() {
   $('#pPure').onchange = e => { etat.pure = e.target.checked; sauver(); appliquerLecture(); };
   $('#lirePure').onclick = () => { etat.pure = !etat.pure; sauver(); appliquerLecture(); $('#pPure').checked = etat.pure; toast(etat.pure ? 'Lecture pure : rien que le texte 📖' : 'Numéros des versets affichés'); };
   $('#btnTempsCalme').onclick = tempsCalme;
+  $('#btnPriereJour').onclick = priereDuJour;
+  $('#fNote').onclick = () => noteVerset(versetFeuille);
+  $('#fComparer').onclick = () => comparerVerset(versetFeuille);
   $('#pRevoirTour').onclick = () => presentation(() => {});
   $('#pPartagerApp').onclick = () => partagerTexte(`📖 Je lis la Bible chaque jour avec Parolia : un verset par jour et un rappel pour ne pas oublier. C'est gratuit !\n${LIEN_APP}`);
   $('#pInstaller').onclick = async () => { if (invite) { invite.prompt(); await invite.userChoice; invite = null; $('#pInstaller').classList.add('cache'); } };
@@ -2288,14 +2294,14 @@ function afficherIA() {
   setTimeout(() => fil.lastElementChild && fil.lastElementChild.scrollIntoView({ block: 'end' }), 50);
 }
 let iaOccupe = false;
-async function envoyerIA(texte) {
+async function envoyerIA(texte, affiche) {
   texte = (texte || '').trim(); if (!texte || iaOccupe) return;
   if (dicteEnCours) dicteEnCours.arreter(false); // on envoie : la dictée s'arrête
   if (!SERVEUR) { toast('Le cerveau IA sera branché très bientôt ✨'); return; }
   if ($('#v-ia').classList.contains('active') === false) allerVue('ia');
   if (!etat.ia.length) $('#iaFil').replaceChildren();
   $('#iaSugg').replaceChildren(); $('#iaTexte').value = ''; ajusterSaisie();
-  const m = { role: 'moi', text: texte };
+  const m = affiche ? { role: 'moi', text: affiche, prompt: texte } : { role: 'moi', text: texte };
   const v = voixAttente.iaTexte;
   if (v) {
     delete voixAttente.iaTexte; $('#iaTexte').dispatchEvent(new Event('voix'));
@@ -2306,7 +2312,7 @@ async function envoyerIA(texte) {
   ecrit.scrollIntoView({ behavior: 'smooth', block: 'end' });
   iaOccupe = true; $('#iaEnvoyer').disabled = true;
   const r = await Promise.race([
-    serveur('ia', { email: etat.email, prenom: etat.prenom, messages: etat.ia.slice(-12).map(x => ({ role: x.role, text: x.text })) }),
+    serveur('ia', { email: etat.email, prenom: etat.prenom, messages: etat.ia.slice(-12).map(x => ({ role: x.role, text: x.prompt || x.text })) }),
     new Promise(ok => setTimeout(() => ok({ ok: false, erreur: 'lent' }), 90000))]);
   iaOccupe = false; $('#iaEnvoyer').disabled = false; ecrit.remove();
   const erreurs = { limite: 'Tu as posé beaucoup de questions aujourd\'hui 🙏 Reviens demain pour continuer.', occupe: 'Je suis très demandé en ce moment. Réessaie dans une minute 🙏', reseau: 'Pas de connexion internet. Vérifie ta connexion et réessaie.', cle: 'Le cerveau IA n\'est pas encore activé sur le serveur.', lent: 'Le serveur met trop de temps à répondre. Réessaie 🙏', serveur: 'Le serveur Parolia ne répond pas pour le moment. Ton internet marche, réessaie un peu plus tard 🙏' };
@@ -2322,6 +2328,7 @@ function brancherIA() {
   dicter($('#iaTexte'), $('#iaMicro'), $('#iaVoix'));
   dicter($('#priereTexte'), $('#priereMicro'), $('#priereVoix'));
   $('#iaTexte').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(min-width:860px)').matches) { e.preventDefault(); envoyerIA($('#iaTexte').value); } });
+  brancherAtelier();
   $('#iaEffacer').onclick = () => { etat.ia.forEach(x => x.a && effacerVoix(x.a)); etat.ia = []; sauver(); afficherIA(); };
   $('#fExpliquer').onclick = () => { const v = versetFeuille; fermerFeuille(); if (v) { allerVue('ia'); envoyerIA(`Explique-moi ce verset : « ${v.text} » (${v.ref})`); } };
   visiteDuJour();
@@ -3419,6 +3426,82 @@ function appliquerLecture() {
   const b = $('#lirePure'); if (b) { b.classList.toggle('on', !!etat.pure); b.title = etat.pure ? 'Afficher les numéros' : 'Lecture pure'; }
 }
 
+/* ================= Atelier IA (v5.28) ================= */
+// 4 outils qui utilisent le même serveur IA : on envoie une consigne précise, l'utilisateur voit un titre court.
+const PERSONNAGES = ['Salomon', 'Paul', 'David', 'Moïse', 'Pierre', 'Job', 'Esther', 'Jean', 'Élie', 'Jacques', 'Ruth', 'Daniel'];
+const PARABOLES = [['Le semeur', 'Matthieu 13:1-23'], ['Les talents', 'Matthieu 25:14-30'], ['Le fils prodigue', 'Luc 15:11-32'], ['Le bon Samaritain', 'Luc 10:25-37'], ['La brebis perdue', 'Luc 15:1-7'], ['Les deux maisons', 'Matthieu 7:24-27'], ['Le grain de sénevé', 'Matthieu 13:31-32'], ['Les dix vierges', 'Matthieu 25:1-13']];
+const ATELIER = {
+  dialogue: ['🎭', 'Dialogues croisés', 'Deux personnages de la Bible débattent de ta question'],
+  avocat: ['🛡️', 'Avocat du diable', 'Entraîne-toi à défendre ta foi face à un sceptique'],
+  parabole: ['🌾', 'Parabole moderne', 'Une parabole de Jésus racontée dans ta vie'],
+  psaume: ['🎶', 'Mon psaume', 'Tes mots deviennent un psaume, à chanter']
+};
+function brancherAtelier() {
+  const z = $('#iaAtelier'); if (!z) return;
+  z.replaceChildren(...Object.entries(ATELIER).map(([id, [ic, t, d]]) => el('button', { class: 'at-tuile at-' + id, onclick: () => ouvrirAtelier(id) },
+    el('span', { class: 'at-ic' }, ic), el('b', {}, t), el('small', {}, d))));
+}
+function ouvrirAtelier(id) {
+  const [ic, titre, desc] = ATELIER[id];
+  const f = el('div', { class: 'al-feuille' });
+  const boite = el('div', { class: 'al-feuille-boite at-feuille' }, el('h3', {}, ic + ' ' + titre), el('p', { class: 'petit' }, desc));
+  const champ = (ph, n = 3) => el('textarea', { class: 'at-champ', rows: n, maxlength: 600, placeholder: ph });
+  const puces = (liste, max, choix) => {
+    const z = el('div', { class: 'lec-durees at-puces' });
+    const dessiner = () => z.replaceChildren(...liste.map(x => el('button', { class: choix.includes(x) ? 'on' : '', type: 'button', onclick: () => {
+      const i = choix.indexOf(x); if (i >= 0) choix.splice(i, 1); else { choix.push(x); if (choix.length > max) choix.shift(); } dessiner(); } }, x)));
+    dessiner(); return z;
+  };
+  let lancer;
+  if (id === 'dialogue') {
+    const q = champ('Ta question. Ex : Comment réussir sans perdre sa foi ?'), duo = ['Salomon', 'Paul'];
+    boite.append(q, el('p', { class: 'lec-label' }, 'Choisis 2 personnages'), puces(PERSONNAGES, 2, duo));
+    lancer = () => {
+      const t = q.value.trim(); if (t.length < 5 || duo.length < 2) return toast('Écris ta question et choisis 2 personnages');
+      return [`Mets en scène un dialogue respectueux entre ${duo[0]} et ${duo[1]} sur cette question : « ${t} ». ` +
+        `Chacun défend son point de vue en s'appuyant UNIQUEMENT sur ses propres écrits ou sur les passages de la Bible qui racontent sa vie, avec les références exactes (Louis Segond). ` +
+        `Écris 6 à 8 répliques courtes, chacune au format « **${duo[0]} :** … » ou « **${duo[1]} :** … ». ` +
+        `Termine par « ## Ce que la Bible nous apprend » en 2 ou 3 phrases, puis une ligne en italique qui rappelle que c'est une mise en scène imaginée à partir des textes.`,
+        `🎭 Dialogue : ${duo[0]} et ${duo[1]}\n« ${t} »`];
+    };
+  } else if (id === 'avocat') {
+    const q = champ('Un passage ou un sujet. Ex : la création (Genèse 1), les miracles, la souffrance', 2), niv = ['Facile'];
+    boite.append(q, el('p', { class: 'lec-label' }, 'Niveau'), puces(['Facile', 'Moyen', 'Difficile'], 1, niv));
+    lancer = () => {
+      const t = q.value.trim(); if (t.length < 3) return toast('Écris un passage ou un sujet');
+      return [`Entraînement d'apologétique, niveau ${niv[0] || 'Facile'}. Joue le rôle d'un sceptique bienveillant et poli au sujet de : « ${t} ». ` +
+        `Pose-moi UNE seule question difficile mais respectueuse, puis attends ma réponse. ` +
+        `Après chacune de mes réponses : dis en une phrase ce qui est solide, donne un indice biblique ou historique avec sa référence pour l'améliorer, puis pose la question suivante. ` +
+        `Après 3 questions, fais un bilan encourageant avec 2 versets à retenir. Ne te moque jamais de la foi.`,
+        `🛡️ Avocat du diable (${(niv[0] || 'Facile').toLowerCase()}) : « ${t} »`];
+    };
+  } else if (id === 'parabole') {
+    const choix = [PARABOLES[0][0]], q = champ('Ta vie en quelques mots. Ex : élève de 3e, footballeur, développeur', 2);
+    boite.append(el('p', { class: 'lec-label' }, 'Quelle parabole ?'), puces(PARABOLES.map(x => x[0]), 1, choix), q);
+    lancer = () => {
+      const t = q.value.trim(), pa = PARABOLES.find(x => x[0] === choix[0]); if (!pa || t.length < 3) return toast('Choisis une parabole et décris ta vie');
+      return [`Réécris la parabole « ${pa[0]} » (${pa[1]}) comme une histoire courte d'aujourd'hui (200 mots environ), qui se passe dans cette vie : « ${t} ». ` +
+        `Donne-lui un titre. Puis « ## Le sens profond » en 3 phrases simples, et termine par la référence ${pa[1]} et un verset clé cité exactement (Louis Segond).`,
+        `🌾 Parabole moderne : ${pa[0]}\n« ${t} »`];
+    };
+  } else {
+    const q = champ('Dis ce que tu ressens avec tes mots : une joie, une peine, un merci…', 4), ton = ['Louange'];
+    boite.append(q, el('p', { class: 'lec-label' }, 'Ton psaume est plutôt…'), puces(['Louange', 'Merci', 'Peine', 'Au secours', 'Confiance'], 1, ton));
+    lancer = () => {
+      const t = q.value.trim(); if (t.length < 8) return toast('Écris un peu plus ce que tu ressens');
+      return [`Transforme ce que je ressens en un psaume de ${(ton[0] || 'louange').toLowerCase()}, à la manière des Psaumes de la Bible (parallélisme, images de la nature, cri vers Dieu, confiance à la fin). ` +
+        `Ce que je ressens : « ${t} ». Titre : « Psaume de ${etat.prenom || 'ton enfant'} ». 3 strophes de 4 lignes et un refrain court répété, faciles à chanter. ` +
+        `Puis « ## Pour en faire une chanson » : une ligne de style musical en anglais à coller dans Suno (ex : acoustic gospel, warm choir, 80 bpm). ` +
+        `Puis « ## Psaumes qui te ressemblent » : 2 vrais psaumes avec référence et un verset cité exactement (Louis Segond).`,
+        `🎶 Mon psaume (${(ton[0] || 'Louange').toLowerCase()}) : « ${t.length > 90 ? t.slice(0, 90) + '…' : t} »`];
+    };
+  }
+  boite.append(el('button', { class: 'btn principal', onclick: () => { const r = lancer(); if (!r) return; f.remove(); envoyerIA(r[0], r[1]); } }, 'Lancer ✨'),
+    el('button', { class: 'al-stop', onclick: () => f.remove() }, 'Annuler'));
+  f.append(boite); f.addEventListener('click', e => { if (e.target === f) f.remove(); });
+  document.body.append(f); setTimeout(() => { const c = boite.querySelector('textarea'); if (c && matchMedia('(min-width:860px)').matches) c.focus(); }, 200);
+}
+
 /* ================= Mode photo : ton verset sur ta photo (v5.19) ================= */
 const FORMATS_PHOTO = { story: [1080, 1920, 'Story'], portrait: [1080, 1350, 'Portrait'], carre: [1080, 1080, 'Carré'] };
 const POLICES_PHOTO = [['Lora', 'italic 500', 'Lora'], ['Playfair Display', 'italic 600', 'Playfair'], ['EB Garamond', 'italic 500', 'Garamond'], ['Jakarta', '800', 'Moderne']];
@@ -3562,4 +3645,256 @@ function demarrerNatif() {
   // Rappels déjà activés avant l'appli : demander l'autorisation du téléphone une fois
   if (etat.notif) permissionNatif().then(ok => { if (!ok) { etat.notif = false; sauver(); } planifierNatif(); });
   else planifierNatif();
+}
+
+/* ================= Bible d'étude (v5.28) : surligneur, notes, comparer, références ================= */
+var COULEURS_SURL = [['jaune', '#ffe27a'], ['vert', '#a8ecb0'], ['bleu', '#a9cbff'], ['rose', '#ffb3cf'], ['violet', '#d3b8ff']];
+function numRef(ref) {
+  const m = /^(.+) (\d+):(\d+)/.exec(ref || ''); if (!m) return null;
+  const l = LIVRES.find(x => x.name === m[1]); return l ? [l.n, +m[2], +m[3]] : null;
+}
+function nomRef(code) {
+  const [a, fin] = code.split('-'); const [b, c, v] = a.split('.').map(Number);
+  let t = `${livre(b).name} ${c}:${v}`;
+  if (fin) t += '-' + (fin.includes('.') ? fin.replace('.', ':') : fin);
+  return { b, c, v, t, fin };
+}
+var cacheXref = {};
+async function chargerXref(b) {
+  if (!cacheXref[b]) cacheXref[b] = fetch(`data/xref/${String(b).padStart(2, '0')}.json`).then(r => r.json()).catch(() => ({}));
+  return cacheXref[b];
+}
+async function texteRef(r) {
+  const ch = (await chargerLivre(r.b))[r.c - 1] || [];
+  let fin = r.v;
+  if (r.fin && !r.fin.includes('.')) fin = +r.fin;
+  return ch.slice(r.v - 1, Math.min(fin, r.v + 5)).join(' ');
+}
+function etudeFeuille(v) {
+  etat.surl = etat.surl || {}; etat.notesV = etat.notesV || {};
+  const zc = $('#fCouleurs'), zp = $('#fPlus'); if (!zc || !zp) return;
+  zc.replaceChildren(...COULEURS_SURL.map(([id, c]) => el('button', { class: 'f-pt' + (etat.surl[v.ref] === id ? ' on' : ''), style: `background:${c}`, 'aria-label': 'Surligner ' + id, onclick: () => surligner(v, id) })),
+    el('button', { class: 'f-pt f-pt-x', 'aria-label': 'Sans couleur', onclick: () => surligner(v, '') }, '✕'));
+  zp.replaceChildren();
+  const n = etat.notesV[v.ref];
+  if (n) zp.append(el('button', { class: 'f-note', onclick: () => noteVerset(v) }, el('b', {}, '✏️ Ma note'), el('span', {}, n.t)));
+  const p = numRef(v.ref); if (!p) return;
+  chargerXref(p[0]).then(x => {
+    const liste = x[`${p[1]}:${p[2]}`]; if (!liste || versetFeuille !== v) return;
+    const lu = el('div', { class: 'f-xlu' });
+    zp.append(el('p', { class: 'etiquette f-xt' }, '🔗 Références croisées'),
+      el('div', { class: 'f-xref' }, ...liste.map(code => {
+        const r = nomRef(code);
+        return el('button', { onclick: async e => {
+          zp.querySelectorAll('.f-xref button').forEach(b => b.classList.remove('on')); e.currentTarget.classList.add('on');
+          lu.replaceChildren(el('p', {}, await texteRef(r)), el('button', { class: 'lien', onclick: () => { fermerFeuille(); ouvrirRef({ dataset: { b: r.b, c: r.c, v: r.v } }); } }, `Ouvrir ${livre(r.b).name} ${r.c} ›`));
+        } }, r.t);
+      })), lu);
+  });
+}
+function surligner(v, id) {
+  etat.surl = { ...(etat.surl || {}) };
+  if (id) etat.surl[v.ref] = id; else delete etat.surl[v.ref];
+  etat.surlDate = { ...(etat.surlDate || {}), [v.ref]: Date.now() };
+  sauver(); vibrer(8);
+  if (spanFeuille) { if (id) spanFeuille.dataset.s = id; else delete spanFeuille.dataset.s; }
+  etudeFeuille(v); if ($('#v-favoris').classList.contains('active')) afficherFavoris();
+}
+function noteVerset(v) {
+  const f = el('div', { class: 'al-feuille' }), fermer = () => f.remove();
+  const champ = el('textarea', { class: 'at-champ', rows: 6, placeholder: 'Ce que ce verset me dit, une question, une prière…' });
+  champ.value = (etat.notesV || {})[v.ref]?.t || '';
+  const ok = () => {
+    etat.notesV = { ...(etat.notesV || {}) }; const t = champ.value.trim();
+    if (t) etat.notesV[v.ref] = { t, d: Date.now(), x: v.text }; else delete etat.notesV[v.ref];
+    sauver(); fermer(); toast(t ? 'Note gardée ✏️' : 'Note effacée');
+    if (spanFeuille) spanFeuille.classList.toggle('a-note', !!t);
+    if (!$('#feuille').classList.contains('cache')) etudeFeuille(v);
+    if ($('#v-favoris').classList.contains('active')) afficherFavoris();
+  };
+  f.append(el('div', { class: 'al-feuille-boite at-feuille' }, el('h3', {}, '✏️ Ma note'),
+    el('p', { class: 'petit' }, `${v.ref} · « ${v.text.slice(0, 120)}${v.text.length > 120 ? '…' : ''} »`), champ,
+    el('div', { class: 'actions' }, el('button', { class: 'btn principal', onclick: ok }, 'Enregistrer'), el('button', { class: 'btn', onclick: fermer }, 'Annuler'))));
+  f.onclick = e => { if (e.target === f) fermer(); };
+  document.body.append(f); setTimeout(() => champ.focus(), 100);
+}
+async function comparerVerset(v) {
+  const p = numRef(v.ref); if (!p) return;
+  const f = el('div', { class: 'al-feuille' }), fermer = () => f.remove();
+  const liste = el('div', { class: 'cmp-liste' }, el('p', { class: 'petit' }, 'Chargement…'));
+  f.append(el('div', { class: 'al-feuille-boite at-feuille' }, el('h3', {}, `⇄ ${v.ref}`), el('p', { class: 'petit' }, 'Le même verset dans toutes les versions'), liste,
+    el('button', { class: 'btn', onclick: fermer }, 'Fermer')));
+  f.onclick = e => { if (e.target === f) fermer(); };
+  document.body.append(f);
+  const lignes = await Promise.all(VERSIONS.map(async ver => {
+    let t = '';
+    try {
+      const d = ver.id ? await fetch(`data/${ver.id}/b${String(p[0]).padStart(2, '0')}.json`).then(r => r.json()) : await chargerLivre(p[0]);
+      t = (d[p[1] - 1] || [])[p[2] - 1] || '';
+    } catch (e) {}
+    return t ? el('div', { class: 'cmp-v' }, el('span', { class: 'vp-court' }, ver.court), el('div', {}, el('small', {}, `${ver.nom} · ${ver.langue}`), el('p', { lang: ver.lang.slice(0, 2) }, t),
+      el('button', { class: 'lien', onclick: () => { dire(t, null, ver.lang); toast('🔊 ' + ver.court); } }, '🔊 Écouter'))) : null;
+  }));
+  liste.replaceChildren(...lignes.filter(Boolean));
+}
+function afficherEtude() {
+  const z = $('#listeEtude'); if (!z) return; z.innerHTML = '';
+  const s = Object.entries(etat.surl || {}).sort((a, b) => ((etat.surlDate || {})[b[0]] || 0) - ((etat.surlDate || {})[a[0]] || 0));
+  const n = Object.entries(etat.notesV || {}).sort((a, b) => b[1].d - a[1].d);
+  if (n.length) z.append(el('h3', { class: 'etude-t' }, `✏️ Mes notes (${n.length})`), el('div', { class: 'etude-liste' }, ...n.map(([ref, o]) =>
+    el('button', { class: 'etude-el', onclick: () => noteVerset({ ref, text: o.x || '' }) }, el('b', {}, ref), el('p', {}, o.t)))));
+  if (s.length) {
+    z.append(el('h3', { class: 'etude-t' }, `🖍️ Mes surlignages (${s.length})`));
+    const g = el('div', { class: 'etude-liste' }); z.append(g);
+    s.slice(0, 60).forEach(async ([ref, c]) => {
+      const p = numRef(ref); if (!p) return;
+      const t = ((await chargerLivre(p[0]))[p[1] - 1] || [])[p[2] - 1] || '';
+      g.append(el('button', { class: 'etude-el', 'data-s': c, onclick: () => ouvrirRef({ dataset: { b: p[0], c: p[1], v: p[2] } }) }, el('b', {}, ref), el('p', {}, t)));
+    });
+  }
+}
+
+/* ================= Dévotion (v5.28) : verset de l'heure, badges, prière du jour ================= */
+function versetHeure() {
+  const d = new Date(), h = d.getHours();
+  return { h, v: VERSETS[((numJour() * 24 + h) * 37 + 11) % VERSETS.length] };
+}
+function afficherVersetHeure() {
+  const z = $('#versetHeure'); if (!z || !VERSETS.length) return;
+  const { h, v } = versetHeure(); if (z.dataset.h === String(h) && z.childNodes.length) return;
+  z.dataset.h = h;
+  const pts = el('div', { class: 'vh-pts' });
+  for (let i = 0; i < 24; i += 3) pts.append(el('i', { class: h >= i && h < i + 3 ? 'on' : h >= i + 3 ? 'fait' : '' }));
+  z.replaceChildren(el('div', { class: 'vh-tete' }, el('span', { class: 'etiquette' }, `⏳ Verset de l'heure · ${h}h`), el('span', { class: 'vh-prochain' }, `prochain à ${(h + 1) % 24}h`)),
+    el('p', { class: 'vh-texte' }, `« ${v.text} »`), el('p', { class: 'vh-ref' }, v.ref), pts,
+    el('div', { class: 'actions' }, el('button', { class: 'btn', onclick: () => ecouterSeul(v) }, '🔊 Écouter'), el('button', { class: 'btn', onclick: () => ouvrirFeuille(v) }, '⋯ Plus')));
+}
+setInterval(() => { if (document.visibilityState === 'visible') afficherVersetHeure(); }, 60000);
+var BADGES = [[3, '🌱', 'Graine'], [7, '📖', 'Disciple'], [15, '🏅', 'Pionnier'], [30, '🛡️', 'Fidèle'], [60, '🕯️', 'Veilleur'], [100, '🏛️', 'Pilier'], [200, '🦅', 'Aigle'], [365, '👑', 'Couronne de vie']];
+function afficherBadges() {
+  const z = $('#badgesSerie'); if (!z) return;
+  const s = serie(); etat.serieMax = Math.max(etat.serieMax || 0, s);
+  const nouveau = BADGES.filter(b => etat.serieMax >= b[0]).length;
+  if (nouveau > (etat.badgesVus || 0)) { const b = BADGES[nouveau - 1]; etat.badgesVus = nouveau; sauver(); if (etat.serieMax > 0) setTimeout(() => { fete(); toast(`Nouveau badge : ${b[1]} ${b[2]} !`); }, 900); }
+  const suiv = BADGES.find(b => s < b[0]);
+  z.replaceChildren(el('div', { class: 'bd-ligne' }, ...BADGES.map(([n, ic, nom]) => el('span', { class: 'bd' + (etat.serieMax >= n ? ' gagne' : ''), title: `${nom} : ${n} jours` }, ic, el('small', {}, n)))),
+    suiv ? el('p', { class: 'petit bd-msg' }, `Encore ${suiv[0] - s} jour${suiv[0] - s > 1 ? 's' : ''} pour le badge ${suiv[1]} ${suiv[2]} (${suiv[0]} jours)`) : el('p', { class: 'petit' }, 'Tous les badges gagnés ! 👑'));
+}
+var PRIERES_JOUR = [
+  [19, 23, 1, 'Seigneur, tu es mon berger. Aujourd\'hui je ne veux pas avoir peur de manquer. Conduis-moi, garde mon cœur en paix, et apprends-moi à te faire confiance dans chaque petite chose. Amen.'],
+  [43, 14, 27, 'Jésus, tu me donnes ta paix. Je te confie ce qui m\'inquiète. Calme mes pensées, et aide-moi à apporter la paix autour de moi aujourd\'hui. Amen.'],
+  [50, 4, 13, 'Père, quand je me sens faible, rappelle-moi que ta force est avec moi. Donne-moi le courage de faire ce qui est juste, même quand c\'est difficile. Amen.'],
+  [20, 3, 5, 'Seigneur, je ne veux pas compter seulement sur ce que je comprends. Guide mes choix, mes paroles et mes pas. Montre-moi le bon chemin. Amen.'],
+  [23, 41, 10, 'Dieu fidèle, tu es avec moi. Quand j\'ai peur, tiens ma main. Fortifie-moi, et rappelle-moi que je ne suis jamais seul. Amen.'],
+  [40, 11, 28, 'Jésus, je viens à toi avec ma fatigue. Prends ce qui est trop lourd pour moi, et donne-moi ton repos. Merci de m\'accueillir tel que je suis. Amen.'],
+  [45, 8, 28, 'Père, même quand je ne comprends pas tout, je crois que tu fais concourir toutes choses au bien. Aide-moi à garder confiance aujourd\'hui. Amen.'],
+  [19, 46, 2, 'Seigneur, tu es mon refuge. Quand tout bouge autour de moi, sois mon rocher. Je me cache en toi et je trouve la paix. Amen.'],
+  [24, 29, 11, 'Dieu, tu as des projets de paix pour moi. Je te confie mon avenir, mes études, ma famille. Donne-moi l\'espérance. Amen.'],
+  [52, 5, 16, 'Seigneur, apprends-moi à être toujours joyeux, à prier sans cesse et à dire merci en toute chose. Merci pour ce jour que tu me donnes. Amen.'],
+  [46, 13, 4, 'Jésus, apprends-moi à aimer comme toi : avec patience et bonté. Aide-moi à pardonner et à être doux avec les autres aujourd\'hui. Amen.'],
+  [19, 119, 105, 'Seigneur, ta Parole est une lampe pour mes pieds. Éclaire mon chemin aujourd\'hui, et donne-moi envie de te lire chaque jour. Amen.'],
+  [6, 1, 9, 'Dieu, tu me demandes d\'être fort et courageux. Je ne veux pas trembler, car tu es avec moi partout où je vais. Amen.'],
+  [62, 1, 9, 'Père, je te demande pardon pour ce que j\'ai mal fait. Merci de me pardonner et de me purifier. Donne-moi un cœur nouveau. Amen.']
+];
+function momentPriere() { const h = new Date().getHours(); return h < 12 ? ['Prière du matin', '🌅'] : h >= 18 ? ['Prière du soir', '🌙'] : ['Prière du jour', '🙏']; }
+function afficherPriereCarte() {
+  const b = $('#btnPriereJour'); if (!b) return;
+  const [t, ic] = momentPriere(), fait = (etat.joursAct.priere || []).includes(jourCle());
+  const n = numJour() % 66 + 1;
+  b.style.backgroundImage = `linear-gradient(90deg,rgba(10,16,50,.82),rgba(10,16,50,.25)),url(img/scenes/${String(n).padStart(2, '0')}.webp)`;
+  b.replaceChildren(el('span', { class: 'pj-ic' }, ic), el('span', {}, el('b', {}, t), el('small', {}, fait ? '✓ Faite aujourd\'hui · tu peux la refaire' : '1 minute pour fortifier ta foi')), el('span', { class: 'tc-carte-go' }, '▶'));
+}
+async function priereDuJour() {
+  if ($('.tc')) return;
+  const [b, c, v, priere] = PRIERES_JOUR[numJour() % PRIERES_JOUR.length];
+  const t = ((await chargerLivre(b))[c - 1] || [])[v - 1] || '', ref = `${livre(b).name} ${c}:${v}`;
+  const [titre, ic] = momentPriere(), n = numJour() % 66 + 1;
+  const f = el('div', { class: 'tc pj' }, el('div', { class: 'pj-fond', style: `background-image:url(img/scenes/${String(n).padStart(2, '0')}.webp)` }));
+  const boite = el('div', { class: 'tc-boite' }); f.append(boite); document.body.append(f);
+  requestAnimationFrame(() => f.classList.add('vu'));
+  let voix = true;
+  const fermer = () => { try { speechSynthesis.cancel(); } catch (e) {} f.classList.remove('vu'); setTimeout(() => f.remove(), 500); };
+  const amen = () => { try { speechSynthesis.cancel(); } catch (e) {} noterJour('priere'); faitEtape('prier'); fete(); vibrer([60, 40, 60]); afficherPriereCarte();
+    boite.replaceChildren(el('div', { class: 'tc-ic' }, '🙌'), el('h2', {}, 'Amen'), el('p', { class: 'tc-txt' }, 'Que la paix de Dieu garde ton cœur aujourd\'hui.'), el('button', { class: 'btn principal', onclick: fermer }, 'Terminer')); };
+  const txt = el('p', { class: 'tc-txt verset entre' }, `« ${t} »`), pr = el('p', { class: 'tc-txt pj-priere' });
+  const bVoix = el('button', { class: 'tc-pill on', onclick: () => { voix = !voix; bVoix.classList.toggle('on', voix); if (!voix) speechSynthesis.cancel(); } }, '🗣️ Voix');
+  boite.append(el('p', { class: 'etiquette' }, `${ic} ${titre}`), txt, el('p', { class: 'tc-ref' }, ref), pr,
+    el('div', { class: 'tc-ctrl' }, bVoix, el('button', { class: 'btn principal', onclick: amen }, '🙏 Amen'), el('button', { class: 'rond', 'aria-label': 'Fermer', onclick: fermer }, '✕')));
+  const mots = priere.split(' ');
+  const ecrire = () => { let i = 0; const tic = setInterval(() => { if (!f.isConnected) return clearInterval(tic); pr.textContent = mots.slice(0, ++i).join(' '); if (i >= mots.length) clearInterval(tic); }, 260); };
+  if ('speechSynthesis' in window) { speechSynthesis.cancel(); dire(`${t}. ${ref.replace(':', ', verset ')}.`, () => { if (voix && f.isConnected) dire(priere); }); }
+  setTimeout(ecrire, 2500);
+}
+
+/* ================= Histoires de la Bible (v5.28) ================= */
+var HISTOIRES = [
+  ['La Création', 1, 1, 1, 31, 'Dieu crée le monde en six jours'],
+  ['Noé et le déluge', 1, 7, 1, 24, 'Une arche, des animaux et une promesse'],
+  ['Abraham et Isaac', 1, 22, 1, 19, 'La foi d\'Abraham mise à l\'épreuve'],
+  ['Joseph vendu par ses frères', 1, 37, 12, 36, 'Du rêve à la trahison'],
+  ['La mer Rouge s\'ouvre', 2, 14, 15, 31, 'Dieu sauve son peuple'],
+  ['Balaam et son ânesse', 4, 22, 21, 35, 'Un âne qui parle !'],
+  ['David et Goliath', 9, 17, 32, 51, 'Un berger contre un géant'],
+  ['Élie et le feu du ciel', 11, 18, 20, 39, 'Le vrai Dieu répond'],
+  ['Daniel dans la fosse aux lions', 27, 6, 10, 28, 'Fidèle même en danger'],
+  ['Jonas et le grand poisson', 32, 1, 1, 17, 'On ne fuit pas Dieu'],
+  ['La naissance de Jésus', 42, 2, 1, 20, 'Une crèche à Bethléhem'],
+  ['Jésus marche sur l\'eau', 40, 14, 22, 33, 'Pierre, viens !'],
+  ['Les pains multipliés', 43, 6, 1, 14, '5 pains, 2 poissons, 5000 personnes'],
+  ['Le fils prodigue', 42, 15, 11, 32, 'Un père qui attend son fils'],
+  ['Lazare revient à la vie', 43, 11, 32, 44, 'Lazare, sors !'],
+  ['La résurrection', 40, 28, 1, 10, 'Il n\'est point ici, il est ressuscité']
+];
+function afficherHistoires() {
+  const bloc = $('#blocHistoires'); if (!bloc) return; bloc.innerHTML = '';
+  const vues = etat.histVues || {};
+  bloc.append(titreSection('Histoires de la Bible'), el('div', { class: 'defile' }, HISTOIRES.map((h, i) =>
+    el('button', { class: 'vignette hist-v', style: `animation-delay:${i * .05}s`, onclick: () => ouvrirHistoire(i) },
+      el('div', { class: 'image', style: `background-image:url(img/scenes/${String(h[1]).padStart(2, '0')}.webp)` },
+        el('span', { class: 'lecture' }, '▶'), vues[i] ? el('span', { class: 'hist-vu' }, '✓') : null),
+      el('h4', {}, h[0]), el('p', {}, `${livre(h[1]).name} ${h[2]} · ${h[5]}`)))));
+}
+async function ouvrirHistoire(i) {
+  const [nom, b, c, v1, v2, sous] = HISTOIRES[i], l = livre(b);
+  const vs = ((await chargerLivre(b))[c - 1] || []).slice(v1 - 1, v2), ref = `${l.name} ${c}:${v1}-${v2}`;
+  const img = `img/scenes/${String(b).padStart(2, '0')}.webp`;
+  const f = el('div', { class: 'al-feuille' }), fermer = () => { try { speechSynthesis.cancel(); } catch (e) {} f.remove(); };
+  const marquer = () => { etat.histVues = { ...(etat.histVues || {}), [i]: 1 }; sauver(); afficherHistoires(); };
+  f.append(el('div', { class: 'al-feuille-boite at-feuille hist-feuille' },
+    el('div', { class: 'hist-image', style: `background-image:url(${img})` }, el('div', {}, el('b', {}, nom), el('small', {}, `${ref} · ${sous}`))),
+    el('div', { class: 'hist-onglets' },
+      el('button', { class: 'btn principal', onclick: () => { fermer(); regarderHistoire(nom, ref, img, vs, marquer); } }, '▶ Regarder'),
+      el('button', { class: 'btn', onclick: () => { fermer(); marquer(); ouvrirRef({ dataset: { b, c, v: v1 } }); } }, '📖 Lire'),
+      el('button', { class: 'btn', onclick: () => { marquer(); speechSynthesis.cancel(); dire(`${nom}. ${vs.join(' ')}`); toast('🔊 Écoute de l\'histoire'); } }, '🎧 Écouter'),
+      el('button', { class: 'btn', onclick: () => { fermer(); marquer(); allerVue('ia'); envoyerIA(`Aide-moi à étudier l'histoire « ${nom} » (${ref}). Raconte-la simplement, explique le contexte, ce qu'elle nous apprend sur Dieu, une leçon pour ma vie aujourd'hui, puis pose-moi 3 questions pour vérifier que j'ai compris.`, `📚 Étudier : ${nom}`); } }, '✨ Étudier')),
+    el('p', { class: 'hist-extrait' }, vs.slice(0, 3).join(' ') + (vs.length > 3 ? ' …' : '')),
+    el('button', { class: 'btn', onclick: fermer }, 'Fermer')));
+  f.onclick = e => { if (e.target === f) fermer(); };
+  document.body.append(f);
+}
+function regarderHistoire(nom, ref, img, vs, marquer) {
+  if ($('.tc')) return;
+  const f = el('div', { class: 'tc pj hist-film' }, el('div', { class: 'pj-fond zoom', style: `background-image:url(${img})` }));
+  const boite = el('div', { class: 'tc-boite' }); f.append(boite); document.body.append(f);
+  requestAnimationFrame(() => f.classList.add('vu'));
+  let i = -1, pause = false, voix = 'speechSynthesis' in window, tm = null;
+  const titre = el('h2', {}, nom), sous = el('p', { class: 'tc-txt verset entre' }), compte = el('p', { class: 'tc-ref' }, ref);
+  const barre = el('div', { class: 'hist-barre' }, el('i'));
+  const fermer = () => { clearTimeout(tm); i = 1e9; try { speechSynthesis.cancel(); } catch (e) {} f.classList.remove('vu'); setTimeout(() => f.remove(), 500); };
+  const suivant = () => {
+    if (pause || !f.isConnected) return; i++;
+    if (i >= vs.length) { marquer(); fete(); boite.replaceChildren(el('div', { class: 'tc-ic' }, '🎬'), el('h2', {}, 'Fin'), el('p', { class: 'tc-txt' }, nom), compte,
+      el('div', { class: 'tc-ctrl' }, el('button', { class: 'btn principal', onclick: fermer }, 'Terminer'))); return; }
+    sous.classList.remove('entre'); void sous.offsetWidth; sous.classList.add('entre'); sous.textContent = vs[i];
+    barre.firstChild.style.width = `${(i + 1) / vs.length * 100}%`;
+    clearTimeout(tm);
+    if (voix) dire(vs[i], () => { tm = setTimeout(suivant, 400); });
+    else tm = setTimeout(suivant, 1500 + vs[i].split(' ').length * 380);
+  };
+  const bP = el('button', { class: 'rond', 'aria-label': 'Pause', onclick: () => { pause = !pause; bP.textContent = pause ? '▶' : '⏸'; if (pause) { clearTimeout(tm); speechSynthesis.cancel(); } else { i--; suivant(); } } }, '⏸');
+  const bV = el('button', { class: 'tc-pill' + (voix ? ' on' : ''), onclick: () => { voix = !voix; bV.classList.toggle('on', voix); speechSynthesis.cancel(); } }, '🗣️ Voix');
+  boite.append(el('p', { class: 'etiquette' }, '📽️ Histoire de la Bible'), titre, sous, barre,
+    el('div', { class: 'tc-ctrl' }, bP, bV, el('button', { class: 'rond', 'aria-label': 'Fermer', onclick: fermer }, '✕')));
+  try { speechSynthesis.cancel(); } catch (e) {}
+  if (voix) dire(nom, () => { tm = setTimeout(suivant, 300); }); else tm = setTimeout(suivant, 1200);
 }
