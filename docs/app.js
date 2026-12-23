@@ -947,6 +947,12 @@ async function demarrer() {
     const h = location.hash; if (h) history.replaceState(null, '', location.pathname);
     if (h === '#lire-jour') lireAujourdhui();
     if (h === '#quiz') allerVue('quiz');
+    // liens du widget Android
+    if (h === '#ia') { allerVue('ia'); setTimeout(() => $('#iaTexte')?.focus(), 400); }
+    if (h === '#ia-micro') { allerVue('ia'); setTimeout(() => $('#iaMicro')?.click(), 500); }
+    if (h.startsWith('#atelier=')) { allerVue('ia'); setTimeout(() => ouvrirAtelier(h.slice(9)), 500); }
+    if (h === '#lire') allerVue('lire');
+    if (h.startsWith('#ia=')) { allerVue('ia'); setTimeout(() => envoyerIA(decodeURIComponent(h.slice(4))), 500); }
     if (h === '#prier') { allerVue('mediter'); setTimeout(() => $('#priereTexte')?.scrollIntoView({ block: 'center' }), 300); }
     if (h === '#installer') { if (!window.giVu) { window.giVu = 1; setTimeout(() => guideInstallation(), 400); } }
     else setTimeout(() => { if (!$('.tour:not(.cache),.fete,.gi-fond,#bienvenue:not(.cache)')) banniereInstallation(); }, 9000);
