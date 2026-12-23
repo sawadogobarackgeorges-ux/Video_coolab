@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   aab:
@@ -46,3 +46,12 @@ jobs:
           name: parolia-aab
           path: android-app/android/app/build/outputs/bundle/release/*.aab
           retention-days: 30
+      - name: Déposer le .aab non signé (pour signature à part)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/bundle/release/*.aab parolia-nonsigne.aab
+          gh release delete aab-nonsigne --yes --cleanup-tag 2>/dev/null || true
+          gh release create aab-nonsigne parolia-nonsigne.aab --target "$GITHUB_SHA" --prerelease \
+            --title "Fichier Play Store non signé (interne)" \
+            --notes "Fichier technique, pas à installer. Il sera signé avec la clé secrète avant Google Play."
