@@ -781,6 +781,7 @@ function voixFr() {
 }
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => {};
 function dire(texte, fin, lang = 'fr-FR') {
+  if (!('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(texte.replace(/«|»/g, ''));
   u.lang = lang;
   const v = lang === 'fr-FR' ? voixFr() : speechSynthesis.getVoices().find(x => x.lang.replace('_', '-').startsWith(lang.slice(0, 2)));
@@ -827,16 +828,17 @@ async function finChapitreVoix() {
   demarrerVoix(0, true);
 }
 function demarrerVoix(depuis = 0, enchaine = false) {
-  if (!('speechSynthesis' in window)) { toast('La lecture à voix haute n\'est pas disponible sur cet appareil'); return; }
-  speechSynthesis.cancel();
+  const telOk = 'speechSynthesis' in window, iaOk = etat.voixIA !== false && !versionActuelle().id && navigator.onLine !== false && !!SERVEUR;
+  if (!telOk && !(iaOk && depuis === 0)) { toast(iaOk ? 'Appuie sur 🔊 en haut pour la voix IA du chapitre' : 'Voix IA : choisis la version Louis Segond et vérifie Internet'); return; }
+  if (telOk) speechSynthesis.cancel();
   V.spans = [...document.querySelectorAll('#lireContenu .texte-chapitre span.v')];
   if (!V.spans.length) return;
   V.actif = true; V.pause = false; V.seul = false;
   $('#lecteurVoix').classList.remove('cache'); document.body.classList.add('ecoute');
   majLecteur();
   const l = livre(V.b);
-  const parTel = () => { if (depuis === 0) dire(`${l.name}, chapitre ${V.c}.`, () => lireVerset(0)); else lireVerset(depuis); };
-  if (depuis === 0 && etat.voixIA !== false && !versionActuelle().id && navigator.onLine !== false && SERVEUR) voixHumaine(`${l.name}, chapitre ${V.c}`).then(ok => { if (!ok && V.actif && !V.audio) parTel(); });
+  const parTel = () => { if (!telOk) { arreterVoix(); toast('La voix IA ne répond pas pour l\'instant. Réessaie plus tard.'); return; } if (depuis === 0) dire(`${l.name}, chapitre ${V.c}.`, () => lireVerset(0)); else lireVerset(depuis); };
+  if (depuis === 0 && iaOk) voixHumaine(`${l.name}, chapitre ${V.c}`).then(ok => { if (!ok && V.actif && !V.audio) parTel(); });
   else parTel();
   if (!enchaine) vibrer(10);
 }
@@ -3833,7 +3835,7 @@ async function priereDuJour() {
   const ip = numJour() % PRIERES_JOUR.length, son = new Audio(`audio/prieres/p${String(ip).padStart(2, '0')}.mp3`);
   const voixTel = () => { if ('speechSynthesis' in window) { speechSynthesis.cancel(); dire(`${t}. ${ref.replace(':', ', verset ')}.`, () => { if (voix && f.isConnected) dire(priere); }); } };
   son.play().catch(() => voixTel());
-  bVoix.onclick = () => { voix = !voix; bVoix.classList.toggle('on', voix); if (voix) son.play().catch(() => {}); else { son.pause(); speechSynthesis.cancel(); } };
+  bVoix.onclick = () => { voix = !voix; bVoix.classList.toggle('on', voix); if (voix) son.play().catch(() => {}); else { son.pause(); try { speechSynthesis.cancel(); } catch (e) {} } };
   fermerSon = () => son.pause();
   setTimeout(ecrire, 2500);
 }
@@ -3912,8 +3914,8 @@ function regarderHistoire(nom, ref, img, vs, marquer, num = -1) {
     if (voix) dire(vs[i], () => { tm = setTimeout(suivant, 400); });
     else tm = setTimeout(suivant, 1500 + vs[i].split(' ').length * 380);
   };
-  const bP = el('button', { class: 'rond', 'aria-label': 'Pause', onclick: () => { pause = !pause; bP.textContent = pause ? '▶' : '⏸'; if (modeSon) { pause ? son.pause() : son.play(); return; } if (pause) { clearTimeout(tm); speechSynthesis.cancel(); } else { i--; suivant(); } } }, '⏸');
-  const bV = el('button', { class: 'tc-pill' + (voix ? ' on' : ''), onclick: () => { voix = !voix; bV.classList.toggle('on', voix); speechSynthesis.cancel(); } }, '🗣️ Voix');
+  const bP = el('button', { class: 'rond', 'aria-label': 'Pause', onclick: () => { pause = !pause; bP.textContent = pause ? '▶' : '⏸'; if (modeSon) { pause ? son.pause() : son.play(); return; } if (pause) { clearTimeout(tm); try { speechSynthesis.cancel(); } catch (e) {} } else { i--; suivant(); } } }, '⏸');
+  const bV = el('button', { class: 'tc-pill' + (voix ? ' on' : ''), onclick: () => { voix = !voix; bV.classList.toggle('on', voix); try { speechSynthesis.cancel(); } catch (e) {} } }, '🗣️ Voix');
   boite.append(el('p', { class: 'etiquette' }, '📽️ Histoire de la Bible'), titre, sous, barre,
     el('div', { class: 'tc-ctrl' }, bP, bV, el('button', { class: 'rond', 'aria-label': 'Fermer', onclick: fermer }, '✕')));
   try { speechSynthesis.cancel(); } catch (e) {}
@@ -3937,7 +3939,7 @@ async function voixHumaine(titre) {
   const a = new Audio(r.url); a.playbackRate = V.vitesse;
   try { await a.play(); } catch (e) { return false; }
   if (!V.actif || V.b !== b || V.c !== c) { a.pause(); return true; }
-  speechSynthesis.cancel(); V.jeton = null; V.audio = a; V.i = -1;
+  try { speechSynthesis.cancel(); } catch (e) {} V.jeton = null; V.audio = a; V.i = -1;
   a.ontimeupdate = () => {
     if (!a.duration || V.audio !== a) return;
     const { p, tot } = poidsAudio(); let x = a.currentTime / a.duration * tot - p[0], k = 0; if (x < 0) return;
