@@ -9,6 +9,8 @@ const DEFAUT = {
 };
 let etat = Object.assign({}, DEFAUT, JSON.parse(localStorage.getItem(CLE) || '{}'));
 let LIVRES = [], VERSETS = [];
+// Appli Android : notifications du téléphone (voir « Application Android » en bas du fichier)
+const NATIF = window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.LocalNotifications || null;
 const cacheLivres = {};
 
 const $ = s => document.querySelector(s);
@@ -27,7 +29,7 @@ const vibrer = (ms = 10) => { try { navigator.vibrate && navigator.vibrate(ms); 
 /* ---------- Dates ---------- */
 const jourCle = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const numJour = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
-function sauver() { localStorage.setItem(CLE, JSON.stringify(etat)); partagerConfigAvecSW(); }
+function sauver() { localStorage.setItem(CLE, JSON.stringify(etat)); partagerConfigAvecSW(); planifierNatifBientot(); }
 
 /* ---------- Données ---------- */
 async function chargerLivre(n) {
@@ -500,7 +502,7 @@ function afficherParam() {
   $('#pPrenom').value = etat.prenom; $('#pEmail').value = etat.email || ''; $('#pEmail').readOnly = !!etat.email; $('#pEmail').classList.toggle('verrouille', !!etat.email); majAvatars(); afficherThemes(); afficherPolices();
   const nc = Object.keys(etat.chapLus).length, pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
   $('#pStats').textContent = `${pl(etat.lus.length, 'jour')} de lecture · ${pl(nc, 'chapitre')} · ${pl(etat.favoris.length, 'favori')}`;
-  $('#pNotif').checked = etat.notif && 'Notification' in window && Notification.permission === 'granted';
+  $('#pNotif').checked = etat.notif && (NATIF ? true : 'Notification' in window && Notification.permission === 'granted');
   $('#pTaille').value = etat.taille;
   const box = $('#pHeures'); box.innerHTML = '';
   etat.heures.forEach((h, i) => {
@@ -510,9 +512,11 @@ function afficherParam() {
   });
   majEtatNotif();
 }
-const estInstallee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+// Dans l'appli Android (Capacitor), Parolia est déjà installée : pas de bannière « Ouvre dans Chrome » ni « Installe »
+const estInstallee = () => !!window.Capacitor?.isNativePlatform?.() || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 function majEtatNotif() {
   const p = $('#pNotifEtat');
+  if (NATIF) { p.textContent = etat.notif ? `Tu recevras le verset du jour à ${etat.heures.map(h => h.replace(':', ' h ')).join(' et à ')}, même quand Parolia est fermée.` : 'Active-les pour recevoir le verset du jour en notification.'; return; }
   if (!('Notification' in window)) { p.textContent = 'Ton navigateur ne gère pas les notifications. Ouvre Parolia avec Chrome.'; return; }
   if (Notification.permission === 'denied') { p.textContent = 'Les notifications sont bloquées. Autorise-les dans les réglages de Chrome (icône à gauche de l\'adresse).'; return; }
   if (!etat.notif) { p.textContent = 'Active-les pour recevoir le verset du jour en notification.'; return; }
@@ -520,6 +524,11 @@ function majEtatNotif() {
 }
 async function activerNotif(oui) {
   if (!oui) { etat.notif = false; sauver(); majEtatNotif(); majCompteurs(); return; }
+  if (NATIF) {
+    etat.notif = await permissionNatif(); $('#pNotif').checked = etat.notif; sauver();
+    if (etat.notif) toast('Rappels activés 🔔'); else toast('Autorise les notifications de Parolia dans les réglages du téléphone');
+    majEtatNotif(); majCompteurs(); return;
+  }
   if (!('Notification' in window)) { majEtatNotif(); $('#pNotif').checked = false; return; }
   const perm = await Notification.requestPermission();
   etat.notif = perm === 'granted'; $('#pNotif').checked = etat.notif; sauver();
@@ -920,7 +929,7 @@ async function demarrer() {
     });
   }
   [LIVRES, VERSETS] = await Promise.all([fetch('data/books.json').then(r => r.json()), fetch('data/versets.json').then(r => r.json())]);
-  partagerConfigAvecSW();
+  partagerConfigAvecSW(); demarrerNatif();
 
   const intro = $('#intro');
   const entrerApp = () => {
@@ -1005,6 +1014,12 @@ async function demarrer() {
   $('#pNotif').onchange = e => activerNotif(e.target.checked);
   $('#pAjoutHeure').onclick = () => { etat.heures = [...new Set([...etat.heures, '21:00'])].sort(); sauver(); afficherParam(); };
   $('#pTestNotif').onclick = async () => {
+    if (NATIF) {
+      if (!(await permissionNatif())) return toast('Autorise les notifications de Parolia dans les réglages du téléphone');
+      const v = versetDuJour(), o = optionsNotif(v);
+      await NATIF.schedule({ notifications: [{ id: 9999, title: o.titre, body: o.body, largeBody: o.body, schedule: { at: new Date(Date.now() + 1500), allowWhileIdle: true }, extra: { type: 'lire' } }] });
+      return toast('Notification envoyée 🔔');
+    }
     if (!('Notification' in window)) return majEtatNotif();
     if (Notification.permission !== 'granted') { await activerNotif(true); if (Notification.permission !== 'granted') return; }
     await notifier(); toast('Notification envoyée 🔔');
@@ -2358,7 +2373,8 @@ function brancherAlarmes() {
     etat.alarmes = [...(etat.alarmes || []), a]; sauver();
     $('#alNote').value = ''; document.querySelectorAll('#alJours button').forEach(b => b.classList.remove('on'));
     afficherAlarmes(); fete(); toast(`Alarme à ${h.replace(':', ' h ')} ⏰`);
-    if ('Notification' in window && Notification.permission === 'default') {
+    if (NATIF) { await permissionNatif(); }
+    else if ('Notification' in window && Notification.permission === 'default') {
       try { await Notification.requestPermission(); await enregistrerSyncPeriodique(); } catch (e) {}
       majInfoAlarmes();
     }
@@ -3491,4 +3507,59 @@ function studioPhoto(v, graine = 1) {
         el('button', { class: 'btn principal', onclick: () => exporter(true) }, '📤 Partager'))));
   f.append(boite); document.body.append(f);
   marquer(); document.fonts.ready.then(() => dessinerPhoto(c, v, o));
+}
+
+/* ================= Application Android (Capacitor) =================
+   Dans l'appli Android, les notifications passent par le téléphone lui-même
+   (elles arrivent même quand Parolia est fermée). Sur le site web, rien ne change. */
+// (NATIF est défini en haut du fichier)
+async function permissionNatif() {
+  if (!NATIF) return false;
+  try {
+    let p = await NATIF.checkPermissions();
+    if (p.display !== 'granted') p = await NATIF.requestPermissions();
+    return p.display === 'granted';
+  } catch (e) { return false; }
+}
+let minuteurNatif = null;
+function planifierNatifBientot() { if (NATIF) { clearTimeout(minuteurNatif); minuteurNatif = setTimeout(planifierNatif, 800); } }
+async function planifierNatif() {
+  if (!NATIF || !VERSETS.length) return;
+  try {
+    const { notifications: anciennes } = await NATIF.getPending();
+    if (anciennes.length) await NATIF.cancel({ notifications: anciennes.map(n => ({ id: n.id })) });
+    if ((await NATIF.checkPermissions()).display !== 'granted') return;
+    const liste = [], maint = new Date(), L = VERSETS.length;
+    let id = 1;
+    const aLHeure = (jours, h) => { const d = new Date(); d.setDate(d.getDate() + jours); const [hh, mm] = h.split(':').map(Number); d.setHours(hh, mm, 0, 0); return d; };
+    // Verset du jour, pour les 21 prochains jours
+    if (etat.notif) for (let j = 0; j < 21; j++) for (const h of etat.heures) {
+      const quand = aLHeure(j, h); if (quand <= maint) continue;
+      const v = VERSETS[(((numJour(quand) * 7 + etat.decalage) % L) + L) % L];
+      const suite = j === 0 && etat.lus.includes(jourCle()) ? 'Belle journée avec Dieu ✨' : (etat.prenom ? etat.prenom + ', c' : 'C') + "'est l'heure de ta lecture 🙏";
+      liste.push({ id: id++, title: `📖 ${v.ref}`, body: `« ${v.text} »\n\n${suite}`, largeBody: `« ${v.text} »\n\n${suite}`,
+        schedule: { at: quand, allowWhileIdle: true }, extra: { type: 'lire' } });
+    }
+    // Alarmes de prière, pour les 14 prochains jours
+    for (const a of etat.alarmes || []) {
+      if (a.on === false) continue;
+      for (let j = 0; j < 14; j++) {
+        const quand = aLHeure(j, a.h); if (quand <= maint || (a.j && a.j.length && !a.j.includes(quand.getDay()))) continue;
+        liste.push({ id: id++, title: '⏰ C\'est l\'heure de prier 🙏', body: a.note || 'Prends un moment avec Dieu.',
+          schedule: { at: quand, allowWhileIdle: true }, extra: { type: 'prier', alarme: a.id } });
+      }
+    }
+    if (liste.length) await NATIF.schedule({ notifications: liste.slice(0, 400) });
+  } catch (e) { console.warn('Parolia : notifications', e); }
+}
+function demarrerNatif() {
+  if (!NATIF) return;
+  NATIF.addListener('localNotificationActionPerformed', ({ notification: n }) => {
+    const t = n.extra && n.extra.type;
+    if (t === 'lire') lireAujourdhui();
+    if (t === 'prier') { allerVue('mediter'); setTimeout(() => $('#priereTexte')?.scrollIntoView({ block: 'center' }), 250); }
+  });
+  // Rappels déjà activés avant l'appli : demander l'autorisation du téléphone une fois
+  if (etat.notif) permissionNatif().then(ok => { if (!ok) { etat.notif = false; sauver(); } planifierNatif(); });
+  else planifierNatif();
 }
