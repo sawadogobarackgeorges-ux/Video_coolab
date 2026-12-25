@@ -3,8 +3,8 @@
 <title>Parolia – Base du réseau</title>
 <style>body{font-family:system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px;line-height:1.5;color:#1b2233}button{width:100%;padding:16px;border:0;border-radius:14px;background:#1f4fd1;color:#fff;font:700 17px system-ui}button.ok{background:#2f9e5b}textarea{width:100%;height:120px;margin-top:10px;box-sizing:border-box;font:12px monospace}</style></head>
 <body><h1>Base du réseau Parolia</h1>
-<p>1. Touche le bouton bleu.<br>2. Dans le <b>SQL Editor</b> de Supabase, colle, puis touche <b>Run</b>.<br>3. C'est bon si tu vois « <b>Base Parolia installée</b> ».</p>
-<button data-n="1">Tout copier</button><textarea id="t1" readonly>create table if not exists public.profils (
+<p>Dans le <b>SQL Editor</b> de Supabase : colle, touche <b>Run</b>, attends le message, efface tout, puis fais le bloc suivant.</p>
+<h2>Bloc 1</h2><button data-n="1">Copier le bloc 1</button><p>Message attendu : « <b>Bloc 1 installé</b> »</p><textarea id="t1" readonly>create table if not exists public.profils (
 id uuid primary key references auth.users(id) on delete cascade,
 nom text not null default &#x27;Membre&#x27; check (char_length(nom) between 2 and 40),
 bio text not null default &#x27;&#x27; check (char_length(bio) &lt;= 200),
@@ -205,7 +205,9 @@ return null;
 end $$;
 drop trigger if exists apres_signalement on public.signalements;
 create trigger apres_signalement after insert on public.signalements for each row execute function public.apres_signalement();
-alter table public.profils enable row level security;
+select &#x27;Bloc 1 installé&#x27; as resultat;
+</textarea>
+<h2>Bloc 2</h2><button data-n="2">Copier le bloc 2</button><p>Message attendu : « <b>Base Parolia installée</b> »</p><textarea id="t2" readonly>alter table public.profils enable row level security;
 alter table public.suivis enable row level security;
 alter table public.groupes enable row level security;
 alter table public.groupe_codes enable row level security;
@@ -358,5 +360,5 @@ create policy parolia_photos_effacer on storage.objects for delete to authentica
 using (bucket_id = &#x27;photos&#x27; and (storage.foldername(name))[1] = auth.uid()::text);
 select &#x27;Base Parolia installée&#x27; as resultat;
 </textarea>
-<script>document.querySelectorAll('button').forEach(b=>b.onclick=async()=>{const t=document.getElementById('t'+b.dataset.n);try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}b.className='ok';b.textContent='Copié ✓'})</script>
+<script>document.querySelectorAll('button').forEach(b=>b.onclick=async()=>{const t=document.getElementById('t'+b.dataset.n);try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}b.className='ok';b.textContent='Bloc '+b.dataset.n+' copié ✓'})</script>
 </body></html>
