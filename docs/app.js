@@ -2773,6 +2773,7 @@ const ERREURS_COM = {
   limite: 'Tu as beaucoup publié aujourd\'hui. Reviens demain 🙏',
   compte: 'Connecte-toi avec ton email pour publier.',
   vide: 'Ton message est trop court.',
+  occupe: 'La vérification des messages est occupée. Réessaie dans une minute 🙏',
   reseau: 'Pas de connexion internet.',
   serveur: 'Le serveur Parolia ne répond pas. Réessaie plus tard 🙏'
 };
