@@ -1004,7 +1004,9 @@ async function demarrer() {
     if (!etat.tourVu || etat.tourVu !== 2) presentation(() => { etat.tourVu = 2; sauver(); suite(); }); else suite();
   };
   $('#passerIntro').onclick = finIntro;
-  generique(intro, finIntro);
+  // Ouverte depuis le widget ou une notification : on va droit au but, sans le film.
+  if (etat.dejaVu && etat.email && /^#(ia|atelier|lire|quiz|prier|partager)/.test(location.hash)) finIntro();
+  else generique(intro, finIntro);
 
   const etapes = document.querySelectorAll('.bv-etapes i');
   $('#bvSuivant').onclick = () => {
@@ -1082,6 +1084,8 @@ async function demarrer() {
   $('#pInterligne').oninput = e => { etat.interligne = +e.target.value; appliquerLecture(); };
   $('#pInterligne').onchange = sauver;
   $('#pPro').onclick = () => ouvrirPro();
+  $('#pWidget').classList.toggle('cache', !EST_APPLI);
+  $('#pWidget').onclick = ajouterWidget;
   $('#pDon').classList.toggle('cache', !LIEN_DON);
   $('#pDon').onclick = () => open(LIEN_DON, '_blank', 'noopener');
   $('#pVoixIA').checked = etat.voixIA !== false;
@@ -2398,6 +2402,16 @@ function majReste() {
     el('button', { type: 'button', class: 'pro-lien', onclick: () => ouvrirPro() }, '👑 En avoir plus'));
 }
 // Parolia Pro : l'abonnement n'est pas encore en vente (il faudra Google Play Billing dans l'appli Android).
+// Widget de l'appli Android : fenêtre du téléphone si possible, sinon les étapes à la main.
+async function ajouterWidget() {
+  try { if (PONT && (await PONT.ajouterWidget()).ok) return; } catch (e) {}
+  const f = el('div', { class: 'al-feuille' }), fermer = () => f.remove();
+  f.append(el('div', { class: 'al-feuille-boite' }, el('h3', {}, 'Ajouter le widget'),
+    el('ol', { class: 'etapes-widget' }, ...['Va sur l\'écran d\'accueil de ton téléphone.', 'Appuie longtemps sur un endroit vide.', 'Touche « Widgets », puis cherche Parolia.', 'Appuie longtemps sur « Parolia IA » et pose-le où tu veux.'].map(t => el('li', {}, t))),
+    el('button', { class: 'al-stop', onclick: fermer }, 'J\'ai compris')));
+  f.addEventListener('click', e => { if (e.target === f) fermer(); });
+  document.body.append(f);
+}
 // Page de don de Barack (PayPal, Ko-fi…). Vide : la ligne « Faire un don » reste cachée.
 // Google Play l'accepte sans son paiement si 100 % va au créateur et si le don ne débloque rien dans l'appli.
 const LIEN_DON = '';
