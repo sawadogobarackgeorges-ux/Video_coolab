@@ -235,6 +235,8 @@
     </div>
   </nav>
 
+  <div id="decor" aria-hidden="true"></div>
+
   <main id="app">
     <!-- Barre du haut -->
     <header class="barre-haut">
@@ -270,22 +272,22 @@
       </article>
       <p class="accueil-titre" id="accesTitre">Accès rapide</p>
       <div class="acces" id="acces">
-        <button type="button" data-acces="lire"><svg class="ic-l"><use href="#i-livre"/></svg>Lecture</button>
-        <button type="button" data-acces="priere"><svg class="ic-l"><use href="#i-bougie"/></svg>Prière</button>
-        <button type="button" data-acces="histoires"><svg class="ic-l"><use href="#i-casque"/></svg>Écouter</button>
-        <button type="button" data-acces="mediter"><svg class="ic-l"><use href="#i-mediter"/></svg>Méditer</button>
-        <button type="button" data-acces="favoris"><svg class="ic-l"><use href="#i-coeur"/></svg>Favoris</button>
+        <button type="button" data-acces="lire" style="background-image:url(img/vues/livre-p.webp)"><svg class="ic-l"><use href="#i-livre"/></svg>Lecture</button>
+        <button type="button" data-acces="priere" style="background-image:url(img/vues/arbre-p.webp)"><svg class="ic-l"><use href="#i-bougie"/></svg>Prière</button>
+        <button type="button" data-acces="histoires" style="background-image:url(img/vues/riviere-p.webp)"><svg class="ic-l"><use href="#i-casque"/></svg>Écouter</button>
+        <button type="button" data-acces="mediter" style="background-image:url(img/vues/lac-p.webp)"><svg class="ic-l"><use href="#i-mediter"/></svg>Méditer</button>
+        <button type="button" data-acces="favoris" style="background-image:url(img/vues/ble-p.webp)"><svg class="ic-l"><use href="#i-coeur"/></svg>Favoris</button>
       </div>
 
       <!-- Temps calme -->
-      <button class="carte tc-carte tc-calme" id="btnTempsCalme">
+      <button class="carte tc-carte tc-calme" id="btnTempsCalme" style="background-image:url(img/vues/plage-p.webp)">
         <span class="tc-carte-ic"><svg class="ic-l"><use href="#i-colombe"/></svg></span>
         <span><b>Temps calme</b><small>5, 15 ou 30 minutes avec Dieu</small></span>
         <span class="tc-carte-go">Commencer ›</span>
       </button>
 
       <button class="carte tc-carte pj-carte" id="btnPriereJour"></button>
-      <button class="ia-accueil" id="iaAccueil" type="button"><svg><use href="#i-ia"/></svg><b>Pose ta question à Parolia IA</b><small>Comprends un verset, demande une prière ou étudie un thème.</small><span>Discuter avec Parolia IA</span></button>
+      <button class="ia-accueil" id="iaAccueil" style="background-image:url(img/vues/nuit-p.webp)" type="button"><svg><use href="#i-ia"/></svg><b>Pose ta question à Parolia IA</b><small>Comprends un verset, demande une prière ou étudie un thème.</small><span>Discuter avec Parolia IA</span></button>
       <article class="carte verset-heure" id="versetHeure"></article>
 
       <!-- Parcours du jour -->
@@ -322,7 +324,7 @@
         <button data-act="inviter"><span class="p-ic jaune">📲</span>Inviter</button>
       </div>
 
-      <button class="banniere-quiz" id="banniereQuiz">
+      <button class="banniere-quiz" id="banniereQuiz" style="background-image:url(img/vues/pic-p.webp)">
         <span class="bq-scene"><svg class="ic-l"><use href="#i-trophee"/></svg></span>
         <span class="bq-txt"><b>Quiz biblique</b><small id="bqInfo">Teste tes connaissances</small></span>
         <span class="bq-jouer">Jouer ▶</span>
@@ -662,6 +664,7 @@
       <p class="groupe-titre">À propos</p>
       <div class="groupe">
         <div class="ligne colonne"><p style="margin:0;line-height:1.5">✨ <b>Parolia</b> a été imaginée et créée par un jeune prodige, <b>Sawadogo Barack</b>, passionné de création et d'intelligence artificielle, pour aider chacun à vivre chaque jour avec la Parole de Dieu. 🙏</p></div>
+        <div class="ligne colonne"><p class="petit" style="margin:0">Photos de paysages : <a href="credits.html" target="_blank" rel="noopener">auteurs et licences</a>.</p></div>
         <div class="ligne colonne"><p class="petit" style="margin:0">Texte biblique : <b>Louis Segond 1910</b>, Darby, Martin, Crampon, King James, Reina-Valera 1909 (domaine public) et Bíblia Livre (licence libre), données scrollmapper/bible_databases. Parolia marche aussi sans Internet après la première ouverture. Tes favoris, tes notes et ta progression restent sur ton appareil ; ton prénom, ton email, tes questions à l'IA et tes messages passent par le serveur de Parolia (voir Confidentialité). Polices Playfair Display, Cinzel, EB Garamond, Cormorant Garamond, Literata, Lora et Plus Jakarta Sans (licence libre OFL). Icônes 3D : Fluent Emoji de Microsoft (licence MIT). Références croisées : OpenBible.info (licence CC BY).</p></div>
         <button class="ligne" id="pDeconnexion"><span>🚪 Se déconnecter</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
         <a class="ligne" href="confidentialite.html"><span>Confidentialité</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></a>

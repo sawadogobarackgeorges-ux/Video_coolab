@@ -97,7 +97,8 @@ function paysage(graine, W = 1200, H = 900) {
   }
   return s + '</svg>';
 }
-const urlPaysage = g => `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(paysage(g))}")`;
+const VUES = ['matin', 'lac', 'rocher', 'vallee', 'soir', 'galaxie', 'mont', 'arbre', 'plage', 'aube', 'etoile', 'riviere', 'midi', 'phare', 'nuit', 'ble', 'pic', 'ciel'];
+const urlPaysage = g => `url(img/vues/${VUES[((Math.floor(g) % VUES.length) + VUES.length) % VUES.length]}-p.webp)`;
 
 /* ---------- Plans ---------- */
 function chapitres(de, a) { const r = []; LIVRES.filter(l => l.n >= de && l.n <= a).forEach(l => { for (let c = 1; c <= l.chapters; c++) r.push([l.n, c]); }); return r; }
@@ -197,7 +198,7 @@ function cielDeLHeure() {
 function afficherVerset(anime = true) {
   const v = versetDuJour();
   const fond = $('#heroFond'); fond.style.opacity = 0;
-  setTimeout(() => { fond.style.backgroundImage = `url(img/scenes/${['18', '31', '01', '32', '05'][(((numJour() + etat.decalage) % 5) + 5) % 5]}.webp)`; fond.style.opacity = 1; }, anime ? 150 : 0);
+  setTimeout(() => { if (document.body.dataset.page === 'accueil' || !document.body.dataset.page) decor('accueil'); fond.style.opacity = 1; }, anime ? 150 : 0);
   const bq = $('#vjTexte'); bq.innerHTML = '';
   `« ${v.text} »`.split(' ').forEach((m, k) => bq.append(el('span', { style: anime ? `animation-delay:${.2 + k * .04}s` : 'animation:none;opacity:1;filter:none;transform:none' }, m), ' '));
   $('#vjRef').textContent = v.ref;
@@ -404,7 +405,7 @@ function afficherLivres(focus = false) {
   $('#lireEcouter').classList.add('cache'); $('#lireEspace').classList.remove('cache');
   $('#lireTitre').textContent = 'La Bible'; $('#lireRetour').classList.add('cache'); $('#progLecture').style.width = 0;
   const zone = $('#lireContenu'); zone.innerHTML = '';
-  const champ = el('input', { class: 'recherche', type: 'search', placeholder: '🔎  Un livre, un mot ou Jean 3:16' });
+  const champ = el('input', { class: 'recherche', type: 'search', placeholder: 'Un livre, un mot ou Jean 3:16' });
   const seg = el('div', { class: `segment${testament === 'NT' ? ' nt' : ''}` }, el('i'));
   const liste = el('div', { class: 'liste-livres' });
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -514,8 +515,8 @@ function afficherPlans() {
   Object.entries(PLANS).forEach(([id, p], i) => {
     const n = planJours(id).length, actif = id === etat.plan;
     zone.append(el('div', { class: `carte plan${actif ? ' actif' : ''}`, style: `animation-delay:${i * .06}s` },
-      el('div', { class: 'plan-haut' }, p.emoji),
-      el('div', { class: 'plan-corps' }, el('h3', {}, p.nom), el('p', { class: 'petit' }, p.desc),
+      el('div', { class: 'plan-haut', style: `background-image:url(img/vues/${{ jean21: 'aube', marc16: 'rocher', proverbes31: 'livres', psaumes30: 'lac' }[id] || ['matin', 'vallee', 'riviere'][i % 3]}-p.webp)` }, el('h3', {}, p.nom)),
+      el('div', { class: 'plan-corps' }, el('p', { class: 'petit' }, p.desc),
         el('div', { class: 'meta' },
           el('span', { class: 'pastille' }, actif ? `En cours · jour ${Math.min(etat.planJour + 1, n)}/${n}` : `${n} jours`),
           actif ? el('button', { class: 'btn', onclick: () => { if (confirm('Recommencer ce plan depuis le jour 1 ?')) { etat.planJour = 0; sauver(); afficherPlans(); } } }, '↺ Recommencer')
@@ -925,7 +926,19 @@ function placerIndic(nom) {
     ind.style.transform = `translateY(${b.offsetTop}px)`; ind.style.height = b.offsetHeight + 'px';
   } else { ind.style.transform = `translateX(${i * 100}%)`; ind.style.height = ''; }
 }
+/* Vraies vues (v5.44) : une photo de paysage en haut de chaque page ; sur l'accueil, elle suit l'heure */
+const VUES_PAGE = { lire: 'mont', commu: 'lac', ia: 'galaxie', menu: 'phare', plans: 'aube', quiz: 'midi', mediter: 'nuit', favoris: 'arbre', histoires: 'soir', param: 'ciel' };
+function vueDeLHeure() {
+  const h = new Date().getHours();
+  const l = h < 5 ? ['nuit', 'galaxie', 'etoile'] : h < 10 ? ['aube', 'matin', 'phare'] : h < 16 ? ['midi', 'matin', 'mont'] : h < 19 ? ['soir', 'lac', 'arbre'] : ['galaxie', 'nuit', 'ciel', 'etoile'];
+  const n = numJour() + etat.decalage; return l[((n % l.length) + l.length) % l.length];
+}
+function decor(nom) {
+  document.body.dataset.page = nom;
+  $('#decor').style.backgroundImage = `url(img/vues/${nom === 'accueil' ? vueDeLHeure() : VUES_PAGE[nom] || 'ciel'}.webp)`;
+}
 function allerVue(nom, rafraichir = true) {
+  decor(nom);
   if (nom !== 'lire' && typeof V !== 'undefined' && V.actif) arreterVoix();
   if (nom !== 'quiz') arreterQuiz();
   document.querySelectorAll('.vue').forEach(v => v.classList.toggle('active', v.id === `v-${nom}`));
@@ -1443,7 +1456,7 @@ function afficherChemin() {
     const verrou = n > act, et = niv[n] || 0;
     ch.append(el('div', { class: `niv-noeud${verrou ? ' verrou' : ''}${n === act ? ' actuel' : ''}`, style: `--x:${x};--c1:${c[0]};--c2:${c[1]};animation-delay:${Math.min(n, 12) * .03}s` },
       el('button', { class: 'niv-rond', 'aria-label': `Niveau ${n}`, onclick: () => verrou ? (toast('Termine d\'abord les niveaux précédents 🔒'), vibrer(20)) : lancerNiveau(n) },
-        aIllus(n) ? el('img', { class: 'niv-photo', src: rondLivre(n), alt: '', loading: 'lazy' }) : el('img', { class: 'niv-img', src: imgLivre(n), alt: '', loading: 'lazy' }),
+        el('img', { class: 'niv-photo', src: `img/vues/${vueLivre(livreDuNiveau(n))}-p.webp`, alt: '', loading: 'lazy' }),
         el('span', { class: 'niv-num' }, verrou ? '🔒' : String(n))),
       el('div', { class: 'niv-etoiles' }, et ? '★'.repeat(et) + '☆'.repeat(3 - et) : ''),
       el('div', { class: 'niv-livre' }, livre(livreDuNiveau(n)).name || '')));
@@ -1457,7 +1470,10 @@ const nn = n => String(livreDuNiveau(n)).padStart(2, '0');
 const aIllus = n => ILLUS.has(livreDuNiveau(n));
 const imgLivre = n => `img/livres/${nn(n)}.webp`;
 const rondLivre = n => aIllus(n) ? `img/ronds/${nn(n)}.webp` : imgLivre(n);
-const sceneLivre = n => `img/scenes/${nn(n)}.webp`;
+// Une vue par famille de livres : Loi, Histoire, Poésie, Prophètes, Évangiles, Lettres
+const FAMILLES_VUES = [[5, ['rocher', 'mont', 'vallee']], [17, ['pic', 'riviere', 'ble']], [22, ['lac', 'arbre', 'ciel']], [39, ['etoile', 'soir', 'phare']], [44, ['aube', 'matin', 'midi']], [66, ['plage', 'livre', 'galaxie']]];
+const vueLivre = b => { const l = FAMILLES_VUES.find(f => b <= f[0])[1]; return l[b % l.length]; };
+const sceneLivre = n => `img/vues/${vueLivre(livreDuNiveau(n))}-p.webp`;
 const nomLivre = s => (s || '').replace(/\s*\d+[:.]\d+.*$/, '').trim().toLowerCase();
 async function questionsVerset(b, nb, d = 1) {
   // Questions toujours justes, tirées du texte de la Bible : « complète le verset » et « de quel livre ? »
@@ -2447,7 +2463,7 @@ function ouvrirPro(raison) {
 // Carte Parolia Pro, la même dans le Menu et dans les Réglages
 function cartePro() {
   const atout = (ic, nb, texte) => el('span', {}, el('i', {}, svgIc(ic)), el('b', {}, nb), texte);
-  return el('button', { class: 'pro-carte', type: 'button', onclick: () => ouvrirPro() },
+  return el('button', { class: 'pro-carte', type: 'button', style: 'background-image:url(img/vues/galaxie-p.webp)', onclick: () => ouvrirPro() },
     el('span', { class: 'pro-carte-haut' }, el('span', { class: 'pro-sceau' }, svgIc('i-couronne'), 'Parolia Pro'), el('small', {}, 'Bientôt disponible')),
     el('b', { class: 'pro-carte-titre' }, 'Va plus loin ', el('em', {}, 'avec Dieu')),
     el('span', { class: 'pro-carte-points' },
@@ -2462,7 +2478,7 @@ const inviterAmis = () => partagerTexte(`📖 Je lis la Bible chaque jour avec P
 function afficherMenu() {
   const ic = n => svgIc(`i-${n}`);
   const aller = (vue, cible) => () => { allerVue(vue); if (cible) setTimeout(() => $(cible)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); };
-  const tuile = (titre, texte, img, go) => el('button', { class: 'menu-tuile', type: 'button', style: `background-image:url(img/scenes/${img}.webp)`, onclick: go }, el('b', {}, titre), el('small', {}, texte));
+  const tuile = (titre, texte, img, go) => el('button', { class: 'menu-tuile', type: 'button', style: `background-image:url(img/vues/${img}-p.webp)`, onclick: go }, el('b', {}, titre), el('small', {}, texte));
   const ligne = (icone, titre, texte, go) => el('button', { class: 'ligne menu-ligne', type: 'button', onclick: go }, ic(icone), el('span', {}, titre, texte ? el('small', { class: 'petit sous-ligne' }, texte) : null), ic('chevron'));
   const groupe = (titre, ...l) => [el('p', { class: 'groupe-titre' }, titre), el('div', { class: 'groupe' }, ...l)];
   const avatar = el('span', { class: 'avatar', id: 'menuAvatar' });
@@ -2470,10 +2486,10 @@ function afficherMenu() {
     el('button', { class: 'carte menu-profil', type: 'button', onclick: aller('param') }, avatar,
       el('span', {}, el('b', {}, etat.prenom || 'Mon profil'), el('small', {}, 'Mon profil et mes réglages')), ic('chevron')),
     el('div', { class: 'menu-tuiles' },
-      tuile('Plans', 'Lire jour après jour', '05', aller('plans')),
-      tuile('Quiz', 'Teste tes connaissances', '27', aller('quiz')),
-      tuile('Méditer', 'Prière, sons et alarmes', '18', aller('mediter')),
-      tuile('Histoires', 'À lire et à écouter', '32', aller('histoires'))),
+      tuile('Plans', 'Lire jour après jour', 'aube', aller('plans')),
+      tuile('Quiz', 'Teste tes connaissances', 'pic', aller('quiz')),
+      tuile('Méditer', 'Prière, sons et alarmes', 'plage', aller('mediter')),
+      tuile('Histoires', 'À lire et à écouter', 'soir', aller('histoires'))),
     cartePro(),
     ...groupe('Chaque jour',
       ligne('bougie', 'Temps calme', '5, 15 ou 30 minutes avec Dieu', () => tempsCalme()),
@@ -3323,7 +3339,7 @@ async function defiWhatsApp() {
 async function choisirJoueur(action = lancerDefi, titre = '⚔️ Qui veux-tu défier ?', verbe = 'Défier ⚔️') {
   const f = el('div', { class: 'al-feuille' });
   const boite = el('div', { class: 'al-feuille-boite df-choix' }, el('h3', {}, titre));
-  const champ = el('input', { class: 'recherche', type: 'search', placeholder: '🔎  Cherche un prénom' });
+  const champ = el('input', { class: 'recherche', type: 'search', placeholder: 'Cherche un prénom' });
   const liste = el('div', { class: 'df-joueurs' }, el('p', { class: 'petit' }, 'Chargement des joueurs…'));
   boite.append(champ, liste, el('button', { class: 'al-stop', onclick: () => f.remove() }, 'Fermer'));
   f.append(boite); f.addEventListener('click', e => { if (e.target === f) f.remove(); });
@@ -4080,8 +4096,8 @@ function momentPriere() { const h = new Date().getHours(); return h < 12 ? ['Pri
 function afficherPriereCarte() {
   const b = $('#btnPriereJour'); if (!b) return;
   const [t, ic] = momentPriere(), fait = (etat.joursAct.priere || []).includes(jourCle());
-  const n = numJour() % 66 + 1;
-  b.style.backgroundImage = `linear-gradient(90deg,rgba(10,16,50,.82),rgba(10,16,50,.25)),url(img/scenes/${String(n).padStart(2, '0')}.webp)`;
+  const h0 = new Date().getHours();
+  b.style.backgroundImage = `url(img/vues/${h0 < 12 ? 'matin' : h0 >= 18 ? 'etoile' : 'vallee'}-p.webp)`;
   b.replaceChildren(el('span', { class: 'pj-ic' }, ic), el('span', {}, el('b', {}, t), el('small', {}, fait ? '✓ Faite aujourd\'hui · tu peux la refaire' : '1 minute pour fortifier ta foi')), el('span', { class: 'tc-carte-go' }, '▶'));
 }
 async function priereDuJour() {
@@ -4089,7 +4105,7 @@ async function priereDuJour() {
   const [b, c, v, priere] = PRIERES_JOUR[numJour() % PRIERES_JOUR.length];
   const t = ((await chargerLivre(b))[c - 1] || [])[v - 1] || '', ref = `${livre(b).name} ${c}:${v}`;
   const [titre, ic] = momentPriere(), n = numJour() % 66 + 1;
-  const f = el('div', { class: 'tc pj' }, el('div', { class: 'pj-fond', style: `background-image:url(img/scenes/${String(n).padStart(2, '0')}.webp)` }));
+  const f = el('div', { class: 'tc pj' }, el('div', { class: 'pj-fond', style: `background-image:url(img/vues/${vueDeLHeure()}.webp)` }));
   const boite = el('div', { class: 'tc-boite' }); f.append(boite); document.body.append(f);
   requestAnimationFrame(() => f.classList.add('vu'));
   let voix = true;
@@ -4130,8 +4146,10 @@ var HISTOIRES = [
   ['Lazare revient à la vie', 43, 11, 32, 44, 'Lazare, sors !'],
   ['La résurrection', 40, 28, 1, 10, 'Il n\'est point ici, il est ressuscité']
 ];
+const VUES_HISTOIRES = ['matin', 'phare', 'rocher', 'arbre', 'plage', 'aube', 'vallee', 'pic', 'nuit', 'midi', 'etoile', 'lac', 'ble', 'soir', 'mont', 'ciel'];
+const vueHistoire = i => `img/vues/${VUES_HISTOIRES[i % VUES_HISTOIRES.length]}-p.webp`;
 const vignetteHistoire = (h, i) => el('button', { class: 'vignette hist-v', style: `animation-delay:${i * .05}s`, onclick: () => ouvrirHistoire(i) },
-  el('div', { class: 'image', style: `background-image:url(img/scenes/${String(h[1]).padStart(2, '0')}.webp)` },
+  el('div', { class: 'image', style: `background-image:url(${vueHistoire(i)})` },
     el('span', { class: 'lecture' }, '▶'), (etat.histVues || {})[i] ? el('span', { class: 'hist-vu' }, '✓') : null),
   el('h4', {}, h[0]), el('p', {}, `${livre(h[1]).name} ${h[2]} · ${h[5]}`));
 function afficherHistoires() {
@@ -4142,7 +4160,7 @@ function afficherToutesHistoires() { $('#listeHistoires').replaceChildren(...HIS
 async function ouvrirHistoire(i) {
   const [nom, b, c, v1, v2, sous] = HISTOIRES[i], l = livre(b);
   const vs = ((await chargerLivre(b))[c - 1] || []).slice(v1 - 1, v2), ref = `${l.name} ${c}:${v1}-${v2}`;
-  const img = `img/scenes/${String(b).padStart(2, '0')}.webp`;
+  const img = vueHistoire(i);
   const f = el('div', { class: 'al-feuille' }), fermer = () => { taireVoix(); f.remove(); };
   const marquer = () => { etat.histVues = { ...(etat.histVues || {}), [i]: 1 }; sauver(); afficherHistoires(); };
   f.append(el('div', { class: 'al-feuille-boite at-feuille hist-feuille' },
