@@ -310,7 +310,7 @@ svg{display:block}
 
 /* ================= Plans ================= */
 .intro-plans{color:var(--doux);margin:-8px 2px 18px;font-size:16px}
-.grille-plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.grille-plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px}
 .plan{position:relative;overflow:hidden;padding:0;margin:0}
 .plan-haut{height:120px;display:flex;align-items:flex-end;padding:16px 20px;font-size:50px;position:relative}
 .plan-haut::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% 20%,rgba(255,255,255,.3),transparent 50%)}
@@ -1568,3 +1568,46 @@ html.lecture-pure .texte-chapitre{text-align:justify;hyphens:auto}
 .hist-barre{width:min(420px,90%);height:5px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden}
 .hist-barre i{display:block;height:100%;width:0;background:#ffd76a;transition:width .6s}
 .hist-film .tc-txt.verset{min-height:5em}
+
+/* ===== Très petits écrans (moins de 380 px) : rien ne dépasse ===== */
+.grille-accueil>*,.med-grille>*{min-width:0}
+@media (max-width:380px){
+  .barre-haut{gap:6px}.compteurs{gap:4px}.haut-droite{gap:5px}
+  .compteur{padding:4px 6px 4px 8px;font-size:12px;gap:3px}.c3d{width:19px;height:19px}
+  .rond,.avatar{width:38px;height:38px}
+  .menu-liens button{min-width:0;padding:7px 0 5px}
+  .menu-liens svg{width:20px;height:20px}
+  .menu-liens button span,.menu-liens button[data-vue=commu] span{font-size:7.6px;letter-spacing:-.35px;max-width:100%;overflow:hidden;white-space:nowrap}
+  .tc-carte{flex-wrap:wrap;gap:10px;padding:14px}
+  .ambiances{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .jour i{width:28px;height:28px;font-size:13px}.jour{min-width:0}
+  .bd{font-size:1.1rem}.bd-ligne{gap:3px}
+}
+
+/* ===== v5.30 ===== */
+.sous-ligne{display:block;margin-top:2px;font-weight:500}
+a.ligne{color:inherit;text-decoration:none}
+.chercher-tout{width:100%;grid-column:1/-1;white-space:normal}
+.resultats{display:grid;gap:10px}
+.resultat{display:grid;gap:4px;text-align:left;padding:14px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--bord);color:var(--texte)}
+.resultat span{font-family:var(--serif);line-height:1.5;overflow-wrap:anywhere}
+/* Écrans courts (téléphone couché, petit téléphone) : tout reste visible ou défile */
+.tour-piste{min-height:0}
+.tour-slide{overflow-y:auto;justify-content:safe center}
+.fete,.al-sonne,.df-jeu{overflow-y:auto}
+.fete,.al-sonne{justify-content:safe center}
+.fete>*,.al-sonne>*,.df-jeu>*{flex-shrink:0}
+.df-zone{flex-shrink:0;justify-content:safe center}
+@media (max-height:700px){
+  .ts-visuel{zoom:.72}.tour-slide h2{font-size:26px;margin:14px 0 6px}.tour-slide p{font-size:15px}
+  .tour-bas{padding-top:10px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  .fete{gap:12px;padding-top:16px}.fete-boite{gap:8px}.fete-logo{width:64px;height:64px}.fete-l{font-size:15px}.fete-l.grand{font-size:26px}.fete-l.verset{font-size:17px}
+}
+@media (max-width:340px){#tourSuivant{min-width:0}.tour-bas{gap:8px;padding-left:14px;padding-right:14px}.tour-points{gap:4px}.tour-points i{width:6px}.tour-points i.on{width:16px}}
+@media (orientation:landscape) and (max-height:480px){
+  .tour-slide{display:grid;grid-template-columns:auto minmax(0,420px);grid-template-rows:1fr 1fr;column-gap:36px;justify-content:center;align-content:safe center;text-align:left;padding:8px 6vw 0}
+  .tour-slide .ts-visuel{grid-row:1/3;zoom:.68}
+  .tour-slide h2{align-self:end;font-size:24px}.tour-slide p{align-self:start}
+  .al-sonne{gap:6px;padding:10px 30px}.al-cloche{font-size:2.4rem}.al-heure{font-size:1.9rem}.al-sonne h2{font-size:1.2rem}
+  .df-zone{gap:10px}.df-reps{grid-template-columns:1fr 1fr}
+}

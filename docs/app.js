@@ -7,10 +7,17 @@ const DEFAUT = {
   interligne: 1.8, pure: false, plan: 'jean21', planJour: 0, lus: [], chapLus: {}, chapDate: {}, joursLec: [], joursAct: {}, decalage: 0, dejaVu: false,
   favoris: [], dernier: null, recents: [], vitesse: 1, prieres: [], ytLiens: [], medMin: 10, medVolume: 60, medTotal: 0
 };
-let etat = Object.assign({}, DEFAUT, JSON.parse(localStorage.getItem(CLE) || '{}'));
+const lireEtat = () => { try { return JSON.parse(localStorage.getItem(CLE) || '{}') || {}; } catch (e) { return {}; } };
+let etat = Object.assign({}, DEFAUT, lireEtat());
 let LIVRES = [], VERSETS = [];
 // Appli Android : notifications du téléphone (voir « Application Android » en bas du fichier)
 const NATIF = window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.LocalNotifications || null;
+// Dans l'appli Android, la page n'a ni partage, ni dictée, ni voix, ni téléchargement :
+// c'est le module « ParoliaPont » (MainActivity) qui les fournit. Absent des anciennes versions de l'appli.
+const EST_APPLI = !!window.Capacitor?.isNativePlatform?.();
+const PONT = EST_APPLI && window.Capacitor.Plugins?.ParoliaPont || null;
+// Le téléphone sait-il lire à voix haute ?
+const VOIX_TEL = 'speechSynthesis' in window || !!PONT;
 const cacheLivres = {};
 
 const $ = s => document.querySelector(s);
@@ -29,7 +36,10 @@ const vibrer = (ms = 10) => { try { navigator.vibrate && navigator.vibrate(ms); 
 /* ---------- Dates ---------- */
 const jourCle = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const numJour = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
-function sauver() { localStorage.setItem(CLE, JSON.stringify(etat)); partagerConfigAvecSW(); planifierNatifBientot(); }
+function sauver() {
+  try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch (e) { toast('Mémoire du téléphone pleine : libère un peu de place pour garder ta progression'); }
+  partagerConfigAvecSW(); planifierNatifBientot();
+}
 
 /* ---------- Données ---------- */
 async function chargerLivre(n) {
@@ -101,7 +111,7 @@ const PLANS = {
   bible365:    { nom: 'Toute la Bible en 1 an', emoji: '📜', couleur: 'linear-gradient(135deg,#7c5cff,#ff7a59)', desc: "De la Genèse à l'Apocalypse, 3 à 4 chapitres par jour.", jours: () => decouper(chapitres(1, 66), 365) }
 };
 const joursPlan = {};
-const planJours = id => (joursPlan[id] ||= PLANS[id].jours());
+const planJours = id => joursPlan[id] || (joursPlan[id] = PLANS[id].jours());
 function texteChapitres(liste) {
   const pl = [];
   liste.forEach(([b, c]) => { const d = pl[pl.length - 1]; if (d && d.b === b) d.c.push(c); else pl.push({ b, c: [c] }); });
@@ -129,7 +139,7 @@ function serie() {
 
 /* ---------- Effets ---------- */
 let toastMinuteur;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('vu'); clearTimeout(toastMinuteur); toastMinuteur = setTimeout(() => t.classList.remove('vu'), 2400); }
+function toast(msg, ms = Math.max(2400, String(msg).length * 60)) { const t = $('#toast'); t.textContent = msg; t.classList.add('vu'); clearTimeout(toastMinuteur); toastMinuteur = setTimeout(() => t.classList.remove('vu'), ms); }
 document.addEventListener('pointerdown', e => {
   const b = e.target.closest('.btn, .rond, .ligne, .livre, .grille button, .puces button, .pilule');
   if (!b) return;
@@ -333,6 +343,7 @@ function majCoeur(b, oui) { b.classList.toggle('aime', oui); }
 /* ================= Partage ================= */
 const LIEN_APP = location.origin + location.pathname.replace(/index\.html$/, '');
 async function partagerTexte(texte) {
+  if (PONT) { try { await PONT.partager({ texte }); return; } catch (e) {} }
   if (navigator.share) { try { await navigator.share({ text: texte }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   location.href = 'https://wa.me/?text=' + encodeURIComponent(texte);
 }
@@ -366,11 +377,8 @@ async function imageVerset(v, graine) {
   x.font = '700 26px Jakarta, system-ui, sans-serif'; x.fillStyle = 'rgba(255,255,255,.7)'; x.fillText('PAROLIA  ·  LOUIS SEGOND 1910', W / 2, 1278);
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
   const fichier = new File([blob], 'verset-parolia.png', { type: 'image/png' });
-  if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
-    try { await navigator.share({ files: [fichier], text: `${v.ref} · Parolia ${LIEN_APP}` }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  el('a', { href: URL.createObjectURL(blob), download: 'verset-parolia.png' }).click();
-  toast('Image enregistrée dans tes téléchargements');
+  if (await partagerFichier(fichier, `${v.ref} · Parolia ${LIEN_APP}`)) return;
+  telecharger(blob, 'verset-parolia.png', 'Image enregistrée dans tes téléchargements');
 }
 
 /* ================= Feuille d'actions ================= */
@@ -390,13 +398,14 @@ function afficherLivres(focus = false) {
   $('#lireEcouter').classList.add('cache'); $('#lireEspace').classList.remove('cache');
   $('#lireTitre').textContent = 'La Bible'; $('#lireRetour').classList.add('cache'); $('#progLecture').style.width = 0;
   const zone = $('#lireContenu'); zone.innerHTML = '';
-  const champ = el('input', { class: 'recherche', type: 'search', placeholder: '🔎  Rechercher un livre (Jean, Psaumes…)' });
+  const champ = el('input', { class: 'recherche', type: 'search', placeholder: '🔎  Un livre, un mot ou Jean 3:16' });
   const seg = el('div', { class: `segment${testament === 'NT' ? ' nt' : ''}` }, el('i'));
   const liste = el('div', { class: 'liste-livres' });
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const remplir = () => {
     liste.innerHTML = '';
-    const f = norm(champ.value);
+    const f = norm(champ.value.trim());
+    if (f.length >= 3) liste.append(el('button', { class: 'btn principal chercher-tout', onclick: () => chercherBible(champ.value) }, `Chercher « ${champ.value.trim()} » dans toute la Bible`));
     LIVRES.filter(l => (f ? norm(l.name).includes(f) : l.t === testament)).forEach((l, i) => {
       let lus = 0; for (let c = 1; c <= l.chapters; c++) if (etat.chapLus[`${l.n}:${c}`]) lus++;
       const [fam, coul] = famille(l.n);
@@ -410,6 +419,7 @@ function afficherLivres(focus = false) {
     testament = t; seg.classList.toggle('nt', t === 'NT'); seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e.currentTarget)); champ.value = ''; remplir();
   } }, t === 'AT' ? 'Ancien Testament' : 'Nouveau Testament')));
   champ.addEventListener('input', remplir);
+  champ.addEventListener('keydown', e => { if (e.key === 'Enter' && champ.value.trim().length >= 3) { champ.blur(); chercherBible(champ.value); } });
   const ver = versionActuelle();
   remplir(); zone.append(el('button', { class: 'version-pill', onclick: choisirVersion },
     el('span', { class: 'vp-court' }, ver.court), el('span', {}, ver.nom), el('b', {}, '▾')), champ, seg, liste);
@@ -440,7 +450,14 @@ async function ouvrirChapitre(b, c, suite = null) {
   if (!V.actif) { V.b = b; V.c = c; V.suite = suite; } else { V.b = b; V.c = c; V.suite = suite; }
   const zone = $('#lireContenu');
   const ver = versionActuelle();
-  let versets = (await chargerVersion(b))[c - 1] || [], repli = false;
+  let livreLu;
+  try { livreLu = await chargerVersion(b); } catch (e) {
+    arreterVoix();
+    zone.replaceChildren(el('p', { class: 'petit' }, 'Ce livre n\'est pas encore gardé sur ton appareil. Connecte-toi à Internet une fois pour l\'ouvrir, puis tu pourras le relire sans connexion.'),
+      el('button', { class: 'btn principal', onclick: () => ouvrirChapitre(b, c, suite) }, 'Réessayer'));
+    return;
+  }
+  let versets = livreLu[c - 1] || [], repli = false;
   if (ver.id && !versets.length) { versets = (await chargerLivre(b))[c - 1] || []; repli = true; }
   zone.innerHTML = '';
   zone.append(el('button', { class: 'version-pill', onclick: choisirVersion },
@@ -457,7 +474,7 @@ async function ouvrirChapitre(b, c, suite = null) {
     const i = suite.findIndex(([x, y]) => x === b && y === c);
     if (i > 0) nav.append(el('button', { class: 'btn', onclick: () => ouvrirChapitre(...suite[i - 1], suite) }, '‹ Précédent'));
     if (i < suite.length - 1) nav.append(el('button', { class: 'btn principal', onclick: () => { marquer(); ouvrirChapitre(...suite[i + 1], suite); } }, 'Suivant ›'));
-    else nav.append(el('button', { class: 'btn principal', onclick: () => { allerVue('accueil'); marquerLu(); } }, '✓ Terminer la lecture du jour'));
+    else nav.append(el('button', { class: 'btn principal', onclick: () => { marquer(); allerVue('accueil'); marquerLu(); } }, '✓ Terminer la lecture du jour'));
   } else {
     if (c > 1) nav.append(el('button', { class: 'btn', onclick: () => ouvrirChapitre(b, c - 1) }, `‹ ${c - 1}`));
     nav.append(el('button', { class: 'btn' + (etat.chapLus[`${b}:${c}`] ? ' fait' : ''), onclick: e => { marquer(); e.currentTarget.classList.add('fait'); e.currentTarget.textContent = '✓ Lu'; toast('Chapitre marqué comme lu ⚡'); } }, etat.chapLus[`${b}:${c}`] ? '✓ Lu' : 'Marquer lu'));
@@ -513,7 +530,7 @@ function afficherParam() {
     inp.addEventListener('change', () => { etat.heures[i] = inp.value || '06:00'; etat.heures.sort(); sauver(); majEtatNotif(); });
     box.append(el('div', { class: 'heure' }, inp, etat.heures.length > 1 ? el('button', { onclick: () => { etat.heures.splice(i, 1); sauver(); afficherParam(); }, 'aria-label': 'Supprimer' }, '✕') : null));
   });
-  majEtatNotif();
+  majEtatNotif(); majBibleLocale();
 }
 // Dans l'appli Android (Capacitor), Parolia est déjà installée : pas de bannière « Ouvre dans Chrome » ni « Installe »
 const estInstallee = () => !!window.Capacitor?.isNativePlatform?.() || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -775,13 +792,24 @@ function brancherMediter() {
 /* ================= Écouter : la Bible lue à voix haute ================= */
 const V = { rates: 0, actif: false, pause: false, i: 0, spans: [], b: 0, c: 0, suite: null, vitesse: 1, seul: false };
 const VITESSES = [.8, 1, 1.2, 1.5];
+let voixPont = 0;
+function taireVoix() {
+  voixPont++; // la lecture en cours ne doit plus enchaîner
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  else if (PONT) PONT.taire().catch(() => {});
+}
 function voixFr() {
   const vs = speechSynthesis.getVoices();
   return vs.find(v => /^fr(-|_)FR/i.test(v.lang) && /google/i.test(v.name)) || vs.find(v => /^fr(-|_)FR/i.test(v.lang)) || vs.find(v => /^fr/i.test(v.lang)) || null;
 }
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => {};
 function dire(texte, fin, lang = 'fr-FR') {
-  if (!('speechSynthesis' in window)) return;
+  if (!VOIX_TEL) return;
+  if (!('speechSynthesis' in window)) {
+    const n = ++voixPont;
+    PONT.parler({ texte: texte.replace(/«|»/g, ''), langue: lang, vitesse: V.vitesse }).catch(() => {}).then(() => { if (n === voixPont && fin) fin(); });
+    return;
+  }
   const u = new SpeechSynthesisUtterance(texte.replace(/«|»/g, ''));
   u.lang = lang;
   const v = lang === 'fr-FR' ? voixFr() : speechSynthesis.getVoices().find(x => x.lang.replace('_', '-').startsWith(lang.slice(0, 2)));
@@ -828,9 +856,9 @@ async function finChapitreVoix() {
   demarrerVoix(0, true);
 }
 function demarrerVoix(depuis = 0, enchaine = false) {
-  const telOk = 'speechSynthesis' in window, iaOk = etat.voixIA !== false && !versionActuelle().id && navigator.onLine !== false && !!SERVEUR;
+  const telOk = VOIX_TEL, iaOk = etat.voixIA !== false && !versionActuelle().id && navigator.onLine !== false && !!SERVEUR;
   if (!telOk && !(iaOk && depuis === 0)) { toast(iaOk ? 'Appuie sur 🔊 en haut pour la voix IA du chapitre' : 'Voix IA : choisis la version Louis Segond et vérifie Internet'); return; }
-  if (telOk) speechSynthesis.cancel();
+  taireVoix();
   V.spans = [...document.querySelectorAll('#lireContenu .texte-chapitre span.v')];
   if (!V.spans.length) return;
   V.actif = true; V.pause = false; V.seul = false;
@@ -845,28 +873,28 @@ function demarrerVoix(depuis = 0, enchaine = false) {
 function arreterVoix() {
   if (V.audio) { V.audio.pause(); V.audio = null; }
   V.actif = false; V.pause = false; V.jeton = null;
-  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  taireVoix();
   $('#lecteurVoix').classList.add('cache'); document.body.classList.remove('ecoute');
   V.spans.forEach(s => s.classList.remove('voix'));
 }
 function ecouterSeul(v) {
-  if (!('speechSynthesis' in window)) { toast('La lecture à voix haute n\'est pas disponible sur cet appareil'); return; }
+  if (!VOIX_TEL) { toast('La lecture à voix haute n\'est pas disponible sur cet appareil'); return; }
   arreterVoix(); dire(`${v.text}. ${v.ref.replace(':', ', verset ')}.`);
   toast('🔊 Lecture du verset');
 }
 function brancherVoix() {
   $('#lvPlay').onclick = () => {
     if (V.audio) { V.pause = !V.pause; V.pause ? V.audio.pause() : V.audio.play(); majLecteur(); return; }
-    if (V.pause) { V.pause = false; lireVerset(V.i); } else { V.pause = true; V.jeton = null; speechSynthesis.cancel(); }
+    if (V.pause) { V.pause = false; lireVerset(V.i); } else { V.pause = true; V.jeton = null; taireVoix(); }
     majLecteur();
   };
-  $('#lvSuiv').onclick = () => { if (V.audio) { sautAudio(V.i + 1); return; } V.jeton = null; speechSynthesis.cancel(); V.pause = false; lireVerset(V.i + 1); };
-  $('#lvPrec').onclick = () => { if (V.audio) { sautAudio(Math.max(0, V.i - 1)); return; } V.jeton = null; speechSynthesis.cancel(); V.pause = false; lireVerset(Math.max(0, V.i - 1)); };
+  $('#lvSuiv').onclick = () => { if (V.audio) { sautAudio(V.i + 1); return; } V.jeton = null; taireVoix(); V.pause = false; lireVerset(V.i + 1); };
+  $('#lvPrec').onclick = () => { if (V.audio) { sautAudio(Math.max(0, V.i - 1)); return; } V.jeton = null; taireVoix(); V.pause = false; lireVerset(Math.max(0, V.i - 1)); };
   $('#lvFermer').onclick = arreterVoix;
   $('#lvVitesse').onclick = () => {
     V.vitesse = VITESSES[(VITESSES.indexOf(V.vitesse) + 1) % VITESSES.length]; etat.vitesse = V.vitesse; sauver(); majLecteur();
     if (V.audio) { V.audio.playbackRate = V.vitesse; return; }
-    if (V.actif && !V.pause) { V.jeton = null; speechSynthesis.cancel(); lireVerset(V.i); }
+    if (V.actif && !V.pause) { V.jeton = null; taireVoix(); lireVerset(V.i); }
   };
   $('#lireEcouter').onclick = () => V.actif ? arreterVoix() : demarrerVoix(0);
   $('#btnEcouterVerset').onclick = () => ecouterSeul(versetDuJour());
@@ -938,12 +966,20 @@ async function demarrer() {
       if (e.data && e.data.type === 'prier') { arreterSonnerie(); allerVue('mediter'); setTimeout(() => $('#priereTexte')?.scrollIntoView({ block: 'center' }), 250); }
     });
   }
-  [LIVRES, VERSETS] = await Promise.all([fetch('data/books.json').then(r => r.json()), fetch('data/versets.json').then(r => r.json())]);
+  while (!LIVRES.length) {
+    try {
+      [LIVRES, VERSETS] = await Promise.all([fetch('data/books.json').then(r => r.json()), fetch('data/versets.json').then(r => r.json())]);
+    } catch (e) {
+      LIVRES = []; toast('Connexion trop faible. Parolia réessaie…');
+      await new Promise(ok => setTimeout(ok, 3000));
+    }
+  }
   partagerConfigAvecSW(); demarrerNatif();
 
   const intro = $('#intro');
   const entrerApp = () => {
     $('#coquille').classList.remove('cache'); allerVue('accueil');
+    brancherRetour(); setTimeout(bibleHorsLigneAuto, 20000);
     const h = location.hash; if (h) history.replaceState(null, '', location.pathname);
     if (h === '#lire-jour') lireAujourdhui();
     if (h === '#quiz') allerVue('quiz');
@@ -980,7 +1016,7 @@ async function demarrer() {
     if (etat.dejaVu) { $('#bienvenue').classList.add('cache'); entrerApp(); return; }
     $('#bvE1').classList.add('cache'); $('#bvE2').classList.remove('cache'); etapes[1].classList.add('on');
   };
-  connexionGoogle(etapes);
+  connexionGoogle(etapes, entrerApp);
   $('#bvEmail').addEventListener('keydown', e => { if (e.key === 'Enter') $('#bvSuivant').click(); });
   $('#bvPrenom').addEventListener('keydown', e => { if (e.key === 'Enter') $('#bvEmail').focus(); });
   document.querySelectorAll('#bvChoix button').forEach(b => b.onclick = () => { document.querySelectorAll('#bvChoix button').forEach(x => x.classList.toggle('on', x === b)); $('#bvHeure').value = b.dataset.h; vibrer(8); });
@@ -1033,7 +1069,7 @@ async function demarrer() {
     if (NATIF) {
       if (!(await permissionNatif())) return toast('Autorise les notifications de Parolia dans les réglages du téléphone');
       const v = versetDuJour(), o = optionsNotif(v);
-      await NATIF.schedule({ notifications: [{ id: 9999, title: o.titre, body: o.body, largeBody: o.body, schedule: { at: new Date(Date.now() + 1500), allowWhileIdle: true }, extra: { type: 'lire' } }] });
+      await NATIF.schedule({ notifications: [{ id: 9999, title: o.titre, body: o.body, largeBody: o.body, ...canalNatif('verset'), extra: { type: 'lire' } }] });
       return toast('Notification envoyée 🔔');
     }
     if (!('Notification' in window)) return majEtatNotif();
@@ -1058,6 +1094,11 @@ async function demarrer() {
   $('#pPartagerApp').onclick = () => partagerTexte(`📖 Je lis la Bible chaque jour avec Parolia : un verset par jour et un rappel pour ne pas oublier. C'est gratuit !\n${LIEN_APP}`);
   $('#pInstaller').onclick = async () => { if (invite) { invite.prompt(); await invite.userChoice; invite = null; $('#pInstaller').classList.add('cache'); } };
   $('#pGuideInst').onclick = () => guideInstallation();
+  if (EST_APPLI) $('#pGuideInst').classList.add('cache');
+  $('#pHorsLigne').onclick = () => telechargerBible(true);
+  $('#pSauvegarde').onclick = sauvegarder;
+  $('#pRestaurer').onchange = restaurer;
+  $('#pSupprimerCompte').onclick = () => { location.href = 'supprimer-compte.html'; };
   $('#pDeconnexion').onclick = () => {
     if (!confirm('Se déconnecter de Parolia sur cet appareil ?')) return;
     try { window.google && google.accounts && google.accounts.id.disableAutoSelect(); } catch (e) {}
@@ -1331,6 +1372,8 @@ function tempsQuestion(q) {
   if ((q.n || 1) === 1) t *= 1.2; // enfants
   return Math.max(20, Math.min(75, Math.round(t / 5) * 5));
 }
+// Intl.Segmenter manque sur certains navigateurs
+const lettres = t => window.Intl && Intl.Segmenter ? [...new Intl.Segmenter().segment(t)].map(x => x.segment) : [...t].filter(c => !/[\uFE0F\u200D]/.test(c));
 function questionQuiz() {
   const q = Z.qs[Z.i]; Z.repondu = false; Z.reste = tempsQuestion(q); Z.duree = Z.reste;
   $('#qjExplic').classList.add('cache');
@@ -1346,7 +1389,7 @@ function questionQuiz() {
     scene.classList.remove('illus');
     scene.replaceChildren(el('div', { class: 'qj-livre' }, el('i', { class: 'niv-halo' }), el('img', { src: imgLivre(Z.lvl), alt: '' })));
   } else scene.replaceChildren(q.video && !q.s ? el('video', { src: q.video, autoplay: '', muted: '', loop: '', playsinline: '' }) :
-    el('div', { class: 'qj-emojis' }, ...[...new Intl.Segmenter().segment(q.s || '📖✨')].map((s, k) => el('span', { style: `--k:${k}` }, s.segment))));
+    el('div', { class: 'qj-emojis' }, ...lettres(q.s || '📖✨').map((s, k) => el('span', { style: `--k:${k}` }, s))));
   const h = $('#qjQuestion'); h.textContent = q.q; h.classList.remove('entre'); void h.offsetWidth; h.classList.add('entre');
   const bonne = q.r[0], opts = melanger([...q.r]);
   $('#qjReponses').replaceChildren(...opts.map((r, k) => el('button', { class: 'qj-rep', style: `animation-delay:${.1 + k * .07}s`, 'data-bonne': r === bonne ? '1' : '', onclick: e => repondre(e.currentTarget) },
@@ -1402,11 +1445,11 @@ function finQuiz() {
   sonQuiz('fin'); if (et >= 2 || record) setTimeout(fete, 600);
   $('#bqInfo').textContent = `Record : ${q.record} points`;
 }
-function arreterQuiz() { clearInterval(Z.minuteur); Z.fini = true; }
+function arreterQuiz() { Z.essai = (Z.essai || 0) + 1; clearInterval(Z.minuteur); Z.fini = true; }
 function brancherQuiz() {
   if (etat.quiz.record) $('#bqInfo').textContent = `Record : ${etat.quiz.record} points`;
   document.querySelectorAll('#quizNiveaux button').forEach(b => b.onclick = () => { Z.niveau = +b.dataset.n; document.querySelectorAll('#quizNiveaux button').forEach(x => x.classList.toggle('on', x === b)); vibrer(8); });
-  $('#qjQuitter').onclick = afficherQuiz;
+  $('#qjQuitter').onclick = () => { arreterQuiz(); afficherQuiz(); };
   $('#qjSuivant').onclick = () => { Z.i++; if (Z.i < Z.qs.length) questionQuiz(); else finQuiz(); };
   $('#qj5050').onclick = e => { if (Z.repondu || !Z.joker5050) return; Z.joker5050 = false; e.currentTarget.disabled = true;
     melanger([...document.querySelectorAll('.qj-rep')].filter(b => !b.dataset.bonne)).slice(0, 2).forEach(b => { b.disabled = true; b.classList.add('efface'); }); };
@@ -1488,7 +1531,7 @@ async function questionsVerset(b, nb, d = 1) {
     const pool = [...new Set(mots(chap[Math.floor(Math.random() * chap.length)].join(' ') + ' ' + chap[c].join(' ')))].filter(w => w.toLowerCase() !== bon.toLowerCase());
     if (pool.length < 3) continue;
     const faux = melanger(pool).slice(0, 3);
-    res.push({ q: `Complète le verset : « ${txt.replace(bon, '_____')} »`, r: [bon, ...faux], ref, x: `« ${txt} »`, s: '✍️📖💡' });
+    res.push({ q: `Complète le verset : « ${txt.replace(new RegExp(`(^|[^\\p{L}])${bon}(?![\\p{L}])`, 'u'), '$1_____')} »`, r: [bon, ...faux], ref, x: `« ${txt} »`, s: '✍️📖💡' });
   }
   return res;
 }
@@ -1525,10 +1568,18 @@ async function lancerNiveau(n) {
   $('#qjQuestion').textContent = ''; $('#qjNum').textContent = '';
   $('#qjScene').replaceChildren(el('div', { class: 'qj-chargement' }, el('div', { class: 'niv-colombe' }, '🕊️'), el('b', {}, `Niveau ${n}`), el('span', {}, `${livre(livreDuNiveau(n)).name} · je prépare tes questions…`)));
   window.scrollTo(0, 0);
+  const essai = Z.essai = (Z.essai || 0) + 1;
+  try { await preparerNiveau(n, essai); } catch (e) {
+    if (Z.essai !== essai) return;
+    afficherQuiz(); toast('Ce niveau a besoin d\'Internet la première fois. Vérifie ta connexion 📡');
+  }
+}
+async function preparerNiveau(n, essai) {
   await chargerQuiz();
   const b = livreDuNiveau(n), d = difficulte(n);
   const banque = melanger(QUIZ.filter(q => LIVRES.find(l => l.name.toLowerCase() === nomLivre(q.ref))?.n === b && Math.abs(q.n - d) <= 1)).slice(0, 2);
   const [ia, verset] = await Promise.all([questionsIA(n), questionsVerset(b, 10, d)]);
+  if (Z.essai !== essai) return; // la personne a quitté pendant la préparation
   let qs = [...banque, ...melanger([...ia])].slice(0, 7);
   qs = [...qs, ...verset].slice(0, 10);
   Z.qs = melanger(qs).map(q => ({ n: d, ...q }));
@@ -1608,8 +1659,9 @@ function lireJeton(j) {
   const o = Uint8Array.from(t, c => c.charCodeAt(0));
   return JSON.parse(new TextDecoder().decode(o));
 }
-function connexionGoogle(etapes) {
-  if (!GOOGLE_ID || !navigator.onLine) return;
+function connexionGoogle(etapes, entrerApp) {
+  // Google refuse sa connexion dans une appli qui affiche un site : on garde l'email
+  if (!GOOGLE_ID || !navigator.onLine || EST_APPLI) return;
   const sc = document.createElement('script');
   sc.src = 'https://accounts.google.com/gsi/client';
   sc.async = true;
@@ -1950,6 +2002,28 @@ function dicter(champ, bouton, puce) {
     || window.webkitSpeechRecognition;
   const peutEnreg = !!(navigator.mediaDevices
     && window.MediaRecorder);
+  if (EST_APPLI) {
+    bouton.onclick = async () => {
+      if (!PONT) {
+        champ.focus();
+        toast('Touche le micro 🎤 de ton clavier pour parler');
+        return;
+      }
+      vibrer(15); bouton.classList.add('ecoute');
+      try {
+        const { texte } = await PONT.dicter();
+        if (texte) {
+          champ.value = (champ.value.trim() + ' ' + texte).trim();
+          champ.dispatchEvent(new Event('input'));
+        }
+      } catch (e) {
+        champ.focus();
+        toast('Dictée indisponible : utilise le micro 🎤 de ton clavier');
+      }
+      bouton.classList.remove('ecoute');
+    };
+    return;
+  }
   if (!R && !peutEnreg) {
     bouton.classList.add('cache'); return;
   }
@@ -2204,7 +2278,7 @@ async function serveur(action, donnees = {}) {
 }
 function visiteDuJour() {
   if (!etat.email || etat.visite === jourCle()) return;
-  etat.visite = jourCle(); sauver(); serveur('visite', { email: etat.email, prenom: etat.prenom, appareil: navigator.userAgent.slice(0, 80) });
+  serveur('visite', { email: etat.email, prenom: etat.prenom, appareil: navigator.userAgent.slice(0, 80) }).then(r => { if (r.ok) { etat.visite = jourCle(); sauver(); } });
 }
 
 /* ================= Parolia IA ================= */
@@ -2379,6 +2453,11 @@ function afficherAlarmes() {
 }
 function majInfoAlarmes() {
   const p = $('#alInfo'); if (!p) return;
+  if (NATIF) {
+    p.textContent = 'Parolia ouverte, l\'alarme sonne et vibre. Parolia fermée, tu reçois une notification avec le son du téléphone. '
+      + 'Pour une vraie sonnerie de réveil, touche « 📅 Agenda du téléphone ».';
+    return;
+  }
   const notifOk = 'Notification' in window && Notification.permission === 'granted';
   p.textContent = 'Quand Parolia est ouverte (même en arrière-plan), l\'alarme sonne et vibre. '
     + (notifOk ? 'Appli fermée, tu reçois une notification, mais Android ne la garantit pas toujours. '
@@ -2395,7 +2474,11 @@ function brancherAlarmes() {
     etat.alarmes = [...(etat.alarmes || []), a]; sauver();
     $('#alNote').value = ''; document.querySelectorAll('#alJours button').forEach(b => b.classList.remove('on'));
     afficherAlarmes(); fete(); toast(`Alarme à ${h.replace(':', ' h ')} ⏰`);
-    if (NATIF) { await permissionNatif(); }
+    if (NATIF) {
+      if (await permissionNatif()) await demanderHeureExacte();
+      else toast('Autorise les notifications de Parolia dans les réglages du téléphone');
+      planifierNatifBientot(); majInfoAlarmes();
+    }
     else if ('Notification' in window && Notification.permission === 'default') {
       try { await Notification.requestPermission(); await enregistrerSyncPeriodique(); } catch (e) {}
       majInfoAlarmes();
@@ -2519,16 +2602,32 @@ function ouvrirAgenda(a) {
           regleAlarme(a), 'SUMMARY:' + esc(titre), 'DESCRIPTION:' + esc(desc),
           'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(titre), 'TRIGGER:PT0M', 'END:VALARM',
           'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-        telecharger(new Blob([ics], { type: 'text/calendar' }), 'priere_' + a.h.replace(':', 'h') + '.ics');
-        toast('Fichier téléchargé : ouvre-le pour l\'ajouter à ton agenda');
+        telecharger(new Blob([ics], { type: 'text/calendar' }), 'priere_' + a.h.replace(':', 'h') + '.ics', 'Fichier téléchargé : ouvre-le pour l\'ajouter à ton agenda');
       } }, 'Autre agenda (Samsung…)'),
       el('button', { class: 'al-stop', onclick: () => f.remove() }, 'Fermer')));
   f.addEventListener('click', e => { if (e.target === f) f.remove(); });
   document.body.append(f);
 }
-function telecharger(blob, nom) {
+const enBase64 = blob => new Promise((ok, ko) => { const l = new FileReader(); l.onload = () => ok(l.result.split(',')[1]); l.onerror = () => ko(l.error); l.readAsDataURL(blob); });
+// true = partagé (ou annulé par la personne), false = partage impossible ici
+async function partagerFichier(fichier, texte) {
+  if (PONT) { try { await PONT.partager({ texte, nom: fichier.name, type: fichier.type, donnees: await enBase64(fichier) }); return true; } catch (e) { return false; } }
+  if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
+    try { await navigator.share({ files: [fichier], text: texte }); return true; } catch (e) { return e.name === 'AbortError'; }
+  }
+  return false;
+}
+async function telecharger(blob, nom, message) {
+  if (EST_APPLI) {
+    try {
+      if (!PONT) throw new Error('ancienne version');
+      await PONT.enregistrer({ nom, type: blob.type.split(';')[0], donnees: await enBase64(blob) });
+      toast(message);
+    } catch (e) { toast(PONT ? 'Enregistrement impossible sur cet appareil' : 'Mets Parolia à jour dans le Play Store pour enregistrer ce fichier'); }
+    return;
+  }
   const u = URL.createObjectURL(blob), l = el('a', { href: u, download: nom });
-  document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+  document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); toast(message);
 }
 /* Copie des alarmes et des prières dans le téléphone (fichier texte) */
 function copieNotes() {
@@ -2538,8 +2637,7 @@ function copieNotes() {
   L.push('', '✍️ CARNET DE PRIÈRE');
   [...(etat.prieres || [])].reverse().forEach(p => L.push(`• ${new Date(p.d).toLocaleDateString('fr-FR')}${p.ex ? ' ✓ exaucée' : ''}\n  ${p.t || '(prière vocale)'}`));
   if (!(etat.prieres || []).length) L.push('(aucune)');
-  telecharger(new Blob([L.join('\n')], { type: 'text/plain;charset=utf-8' }), 'parolia_mes_prieres.txt');
-  toast('Copie enregistrée dans Téléchargements 💾');
+  telecharger(new Blob([L.join('\n')], { type: 'text/plain;charset=utf-8' }), 'parolia_mes_prieres.txt', 'Copie enregistrée dans Téléchargements 💾');
 }
 
 /* ================= Thèmes au choix ================= */
@@ -2585,7 +2683,7 @@ const versionActuelle = () => VERSIONS.find(v => v.id === (etat.version || '')) 
 async function chargerVersion(n) {
   const v = versionActuelle(); if (!v.id) return chargerLivre(n);
   const cle = v.id + n;
-  if (!cacheVersions[cle]) cacheVersions[cle] = await fetch(`data/${v.id}/b${String(n).padStart(2, '0')}.json`).then(r => r.json()).catch(() => []);
+  if (!cacheVersions[cle]) cacheVersions[cle] = await fetch(`data/${v.id}/b${String(n).padStart(2, '0')}.json`).then(r => r.json());
   return cacheVersions[cle];
 }
 function choisirVersion() {
@@ -2670,7 +2768,13 @@ async function chargerCommu(silence = false) {
   const r = await serveur('commu_lire', { email: etat.email });
   COM.charge = false;
   if (r.ok) { COM.posts = r.posts || []; COM.reponses = r.reponses || []; COM.erreur = ''; }
-  else COM.erreur = r.erreur === 'reseau' ? 'reseau' : 'bientot';
+  else {
+    const err = r.erreur === 'reseau' || r.erreur === 'serveur' ? r.erreur : 'bientot';
+    if (COM.posts.length) { if (!silence) toast(ERREURS_COM[err] || ERREURS_COM.serveur); } // on garde les messages déjà affichés
+    else COM.erreur = err;
+  }
+  // ne pas effacer une réponse en train d'être écrite
+  if (silence && [...document.querySelectorAll('#commuFil input')].some(i => i.value || i === document.activeElement)) return;
   if ($('#v-commu').classList.contains('active')) dessinerCommu();
   else if (!silence) dessinerCommu();
 }
@@ -3023,7 +3127,7 @@ function jouerDefi(qs, info = {}) {
         if (juste) { score++; vibrer(15); } else vibrer([40, 40, 40]);
         barre.children[i].classList.add(juste ? 'ok' : 'ko');
         tete.querySelector('.df-score').textContent = score + ' pt' + (score > 1 ? 's' : '');
-        setTimeout(() => { i++; i < qs.length ? question() : resultat(); }, 1300);
+        setTimeout(() => { if (!f.isConnected) return; i++; i < qs.length ? question() : resultat(); }, 1300);
       };
       melanger([...q.r]).forEach(r => reps.append(el('button', { class: 'df-rep', 'data-bonne': r === bonne ? '1' : '', onclick: e => repondre(e.currentTarget) }, r)));
       zone.replaceChildren(el('p', { class: 'df-num' }, 'Question ' + (i + 1) + ' / ' + qs.length), anneau,
@@ -3061,7 +3165,7 @@ async function chargerDefis() {
   DEFI.charge = false;
   if (r.ok) DEFI.defis = r.defis || [];
   if (rl.ok) DEFI.lectures = rl.lectures || [];
-  DEFI.erreur = r.ok ? '' : (r.erreur === 'reseau' ? 'reseau' : 'bientot');
+  DEFI.erreur = r.ok ? '' : (r.erreur === 'reseau' || r.erreur === 'serveur' ? r.erreur : 'bientot');
   if (rl.ok) synchroLectures(false);
   const attente = DEFI.defis.filter(d => d.recu && d.statut === 'attente').length + DEFI.lectures.filter(L => L.recu && L.statut === 'attente').length;
   const b = $('#defiBadge'); if (b) { b.textContent = attente || ''; b.classList.toggle('cache', !attente); }
@@ -3166,6 +3270,7 @@ function dessinerDefis() {
   if (lecCours.length) parts.push(el('p', { class: 'groupe-titre' }, 'Mes défis en cours'), ...lecCours.map(carteLecture));
   parts.push(lancer);
   if (DEFI.erreur === 'bientot' && !DEFI.defis.length) parts.push(el('p', { class: 'petit df-info' }, 'Les défis entre joueurs s\'ouvrent bientôt. En attendant, défie tes amis sur WhatsApp !'));
+  else if (DEFI.erreur && !DEFI.defis.length) parts.push(el('p', { class: 'petit df-info' }, ERREURS_COM[DEFI.erreur]));
   if (recus.length) parts.push(el('p', { class: 'groupe-titre' }, 'Défis reçus'), ...recus.map(carteDefi));
   if (autres.length) parts.push(el('p', { class: 'groupe-titre' }, 'Mes défis quiz'), ...autres.map(carteDefi));
   if (lecAutres.length) parts.push(el('p', { class: 'groupe-titre' }, 'Défis terminés'), ...lecAutres.map(carteLecture));
@@ -3362,7 +3467,7 @@ async function tempsCalme() {
   requestAnimationFrame(() => f.classList.add('vu'));
   let tic = null, musique = false, voix = true, pause = false;
   const fermer = () => {
-    clearInterval(tic); try { speechSynthesis.cancel(); } catch (e) {}
+    clearInterval(tic); taireVoix();
     if (musique) choisirAmbiance('aucune');
     f.classList.remove('vu'); setTimeout(() => f.remove(), 500);
   };
@@ -3382,8 +3487,8 @@ async function tempsCalme() {
     const anneau = el('div', { class: 'tc-anneau' }, el('b', {}, ''));
     const icone = el('div', { class: 'tc-ic' }), titre = el('h2', {}), texte = el('p', { class: 'tc-txt' }), ref = el('p', { class: 'tc-ref' });
     const extra = el('div', { class: 'tc-extra' });
-    const bPause = el('button', { class: 'rond', 'aria-label': 'Pause', onclick: () => { pause = !pause; bPause.textContent = pause ? '▶' : '⏸'; if (pause) speechSynthesis.cancel(); } }, '⏸');
-    const bVoix = el('button', { class: 'tc-pill on', 'aria-label': 'Voix', onclick: () => { voix = !voix; bVoix.classList.toggle('on', voix); if (!voix) speechSynthesis.cancel(); } }, '🗣️ Voix');
+    const bPause = el('button', { class: 'rond', 'aria-label': 'Pause', onclick: () => { pause = !pause; bPause.textContent = pause ? '▶' : '⏸'; if (pause) taireVoix(); } }, '⏸');
+    const bVoix = el('button', { class: 'tc-pill on', 'aria-label': 'Voix', onclick: () => { voix = !voix; bVoix.classList.toggle('on', voix); if (!voix) taireVoix(); } }, '🗣️ Voix');
     const bMus = el('button', { class: 'tc-pill' + (A.mode !== 'aucune' ? ' on' : ''), 'aria-label': 'Musique', onclick: () => { const on = A.mode === 'aucune'; choisirAmbiance(on ? 'louange' : 'aucune'); musique = on || musique; bMus.classList.toggle('on', on); } }, '🎵 Musique');
     boite.replaceChildren(anneau, icone, titre, texte, ref, extra,
       el('div', { class: 'tc-ctrl' }, bPause, bVoix, bMus, el('button', { class: 'rond', 'aria-label': 'Quitter', onclick: () => { if (confirm('Arrêter le temps calme ?')) fermer(); } }, '✕')));
@@ -3405,7 +3510,7 @@ async function tempsCalme() {
       if (id === 'benediction') { texte.textContent = `« ${ben} »`; texte.classList.add('verset'); ref.textContent = 'Nombres 6:24-26'; if (voix) dire(ben); }
     };
     const finir = () => {
-      clearInterval(tic); try { speechSynthesis.cancel(); } catch (e) {}
+      clearInterval(tic); taireVoix();
       cloche(); vibrer([100, 80, 100]); fete();
       etat.medTotal = (etat.medTotal || 0) + min; etat.tcFaits = (etat.tcFaits || 0) + 1; sauver(); noterJour('priere');
       if (musique) setTimeout(() => choisirAmbiance('aucune'), 4000);
@@ -3427,7 +3532,7 @@ async function tempsCalme() {
         if (k !== versetVu) {
           versetVu = k; texte.classList.add('verset'); texte.classList.remove('entre'); void texte.offsetWidth; texte.classList.add('entre');
           texte.textContent = ps[k]; ref.textContent = `Psaume ${num}:${k + 1}`;
-          if (voix && !pause) { speechSynthesis.cancel(); dire(ps[k]); }
+          if (voix && !pause) { taireVoix(); dire(ps[k]); }
         }
       }
     }, 400);
@@ -3586,10 +3691,8 @@ function studioPhoto(v, graine = 1) {
   const exporter = async partager => {
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .92));
     const fichier = new File([blob], 'verset-parolia.jpg', { type: 'image/jpeg' });
-    if (partager && navigator.canShare && navigator.canShare({ files: [fichier] })) {
-      try { await navigator.share({ files: [fichier], text: v.ref + ' · Parolia ' + LIEN_APP }); return; } catch (e) { if (e.name === 'AbortError') return; }
-    }
-    telecharger(blob, 'verset-parolia.jpg'); toast('Image enregistrée dans tes téléchargements 📥');
+    if (partager && await partagerFichier(fichier, v.ref + ' · Parolia ' + LIEN_APP)) return;
+    telecharger(blob, 'verset-parolia.jpg', 'Image enregistrée dans tes téléchargements 📥');
   };
   const boite = el('div', { class: 'ph-boite' },
     el('div', { class: 'ph-tete' }, el('button', { class: 'gi-fermer', 'aria-label': 'Fermer', onclick: () => f.remove() }, '✕'), el('h3', {}, '📸 Mode photo')),
@@ -3619,6 +3722,25 @@ async function permissionNatif() {
     return p.display === 'granted';
   } catch (e) { return false; }
 }
+// Deux catégories dans les réglages du téléphone, pour régler le son de chacune
+const canalNatif = id => ({ channelId: 'parolia-' + id });
+async function creerCanaux() {
+  try {
+    await NATIF.createChannel({ id: 'parolia-verset', name: 'Verset du jour', importance: 4, visibility: 1, vibration: true });
+    await NATIF.createChannel({ id: 'parolia-alarme', name: 'Alarmes de prière', importance: 5, visibility: 1, vibration: true });
+  } catch (e) {}
+}
+// Depuis Android 14, l'heure exacte est refusée par défaut. Ne jamais planifier en « exact » sans cet accord :
+// le module ouvrirait la page des réglages du téléphone à chaque enregistrement.
+async function heureExacte() {
+  try { return (await NATIF.checkExactNotificationSetting()).exact_alarm === 'granted'; } catch (e) { return false; }
+}
+async function demanderHeureExacte() {
+  if (etat.exactDemande || await heureExacte()) return;
+  etat.exactDemande = true; sauver();
+  if (!confirm('Pour que l\'alarme arrive à la minute près, autorise « Alarmes et rappels » pour Parolia sur la page suivante.')) return;
+  try { await NATIF.changeExactNotificationSetting(); } catch (e) {}
+}
 let minuteurNatif = null;
 function planifierNatifBientot() { if (NATIF) { clearTimeout(minuteurNatif); minuteurNatif = setTimeout(planifierNatif, 800); } }
 async function planifierNatif() {
@@ -3627,6 +3749,7 @@ async function planifierNatif() {
     const { notifications: anciennes } = await NATIF.getPending();
     if (anciennes.length) await NATIF.cancel({ notifications: anciennes.map(n => ({ id: n.id })) });
     if ((await NATIF.checkPermissions()).display !== 'granted') return;
+    const exact = await heureExacte();
     const liste = [], maint = new Date(), L = VERSETS.length;
     let id = 1;
     const aLHeure = (jours, h) => { const d = new Date(); d.setDate(d.getDate() + jours); const [hh, mm] = h.split(':').map(Number); d.setHours(hh, mm, 0, 0); return d; };
@@ -3636,7 +3759,7 @@ async function planifierNatif() {
       const v = VERSETS[(((numJour(quand) * 7 + etat.decalage) % L) + L) % L];
       const suite = j === 0 && etat.lus.includes(jourCle()) ? 'Belle journée avec Dieu ✨' : (etat.prenom ? etat.prenom + ', c' : 'C') + "'est l'heure de ta lecture 🙏";
       liste.push({ id: id++, title: `📖 ${v.ref}`, body: `« ${v.text} »\n\n${suite}`, largeBody: `« ${v.text} »\n\n${suite}`,
-        schedule: { at: quand, allowWhileIdle: true }, extra: { type: 'lire' } });
+        ...canalNatif('verset'), isExactNotification: exact, schedule: { at: quand, allowWhileIdle: true }, extra: { type: 'lire' } });
     }
     // Alarmes de prière, pour les 14 prochains jours
     for (const a of etat.alarmes || []) {
@@ -3644,14 +3767,23 @@ async function planifierNatif() {
       for (let j = 0; j < 14; j++) {
         const quand = aLHeure(j, a.h); if (quand <= maint || (a.j && a.j.length && !a.j.includes(quand.getDay()))) continue;
         liste.push({ id: id++, title: '⏰ C\'est l\'heure de prier 🙏', body: a.note || 'Prends un moment avec Dieu.',
-          schedule: { at: quand, allowWhileIdle: true }, extra: { type: 'prier', alarme: a.id } });
+          ...canalNatif('alarme'), isExactNotification: exact, schedule: { at: quand, allowWhileIdle: true }, extra: { type: 'prier', alarme: a.id } });
       }
     }
+    // « Dans 5 minutes »
+    const rep = etat.alReport;
+    if (rep && rep.t > Date.now()) {
+      const a = (etat.alarmes || []).find(x => x.id === rep.id);
+      liste.push({ id: id++, title: '⏰ C\'est l\'heure de prier 🙏', body: a && a.note || 'Prends un moment avec Dieu.',
+        ...canalNatif('alarme'), isExactNotification: exact, schedule: { at: new Date(rep.t), allowWhileIdle: true }, extra: { type: 'prier', alarme: rep.id } });
+    }
+    liste.sort((x, y) => x.schedule.at - y.schedule.at);
     if (liste.length) await NATIF.schedule({ notifications: liste.slice(0, 400) });
   } catch (e) { console.warn('Parolia : notifications', e); }
 }
 function demarrerNatif() {
   if (!NATIF) return;
+  creerCanaux();
   NATIF.addListener('localNotificationActionPerformed', ({ notification: n }) => {
     const t = n.extra && n.extra.type;
     if (t === 'lire') lireAujourdhui();
@@ -3676,7 +3808,7 @@ function nomRef(code) {
 }
 var cacheXref = {};
 async function chargerXref(b) {
-  if (!cacheXref[b]) cacheXref[b] = fetch(`data/xref/${String(b).padStart(2, '0')}.json`).then(r => r.json()).catch(() => ({}));
+  if (!cacheXref[b]) cacheXref[b] = fetch(`data/xref/${String(b).padStart(2, '0')}.json`).then(r => r.json()).catch(() => { delete cacheXref[b]; return {}; });
   return cacheXref[b];
 }
 async function texteRef(r) {
@@ -3829,19 +3961,19 @@ async function priereDuJour() {
   requestAnimationFrame(() => f.classList.add('vu'));
   let voix = true;
   let fermerSon = () => {};
-  const fermer = () => { fermerSon(); try { speechSynthesis.cancel(); } catch (e) {} f.classList.remove('vu'); setTimeout(() => f.remove(), 500); };
-  const amen = () => { fermerSon(); try { speechSynthesis.cancel(); } catch (e) {} noterJour('priere'); faitEtape('prier'); fete(); vibrer([60, 40, 60]); afficherPriereCarte();
+  const fermer = () => { fermerSon(); taireVoix(); f.classList.remove('vu'); setTimeout(() => f.remove(), 500); };
+  const amen = () => { fermerSon(); taireVoix(); noterJour('priere'); faitEtape('prier'); fete(); vibrer([60, 40, 60]); afficherPriereCarte();
     boite.replaceChildren(el('div', { class: 'tc-ic' }, '🙌'), el('h2', {}, 'Amen'), el('p', { class: 'tc-txt' }, 'Que la paix de Dieu garde ton cœur aujourd\'hui.'), el('button', { class: 'btn principal', onclick: fermer }, 'Terminer')); };
   const txt = el('p', { class: 'tc-txt verset entre' }, `« ${t} »`), pr = el('p', { class: 'tc-txt pj-priere' });
-  const bVoix = el('button', { class: 'tc-pill on', onclick: () => { voix = !voix; bVoix.classList.toggle('on', voix); if (!voix) speechSynthesis.cancel(); } }, '🗣️ Voix');
+  const bVoix = el('button', { class: 'tc-pill on', onclick: () => { voix = !voix; bVoix.classList.toggle('on', voix); if (!voix) taireVoix(); } }, '🗣️ Voix');
   boite.append(el('p', { class: 'etiquette' }, `${ic} ${titre}`), txt, el('p', { class: 'tc-ref' }, ref), pr,
     el('div', { class: 'tc-ctrl' }, bVoix, el('button', { class: 'btn principal', onclick: amen }, '🙏 Amen'), el('button', { class: 'rond', 'aria-label': 'Fermer', onclick: fermer }, '✕')));
   const mots = priere.split(' ');
   const ecrire = () => { let i = 0; const tic = setInterval(() => { if (!f.isConnected) return clearInterval(tic); pr.textContent = mots.slice(0, ++i).join(' '); if (i >= mots.length) clearInterval(tic); }, 260); };
   const ip = numJour() % PRIERES_JOUR.length, son = new Audio(`audio/prieres/p${String(ip).padStart(2, '0')}.mp3`);
-  const voixTel = () => { if ('speechSynthesis' in window) { speechSynthesis.cancel(); dire(`${t}. ${ref.replace(':', ', verset ')}.`, () => { if (voix && f.isConnected) dire(priere); }); } };
+  const voixTel = () => { if (VOIX_TEL) { taireVoix(); dire(`${t}. ${ref.replace(':', ', verset ')}.`, () => { if (voix && f.isConnected) dire(priere); }); } };
   son.play().catch(() => voixTel());
-  bVoix.onclick = () => { voix = !voix; bVoix.classList.toggle('on', voix); if (voix) son.play().catch(() => {}); else { son.pause(); try { speechSynthesis.cancel(); } catch (e) {} } };
+  bVoix.onclick = () => { voix = !voix; bVoix.classList.toggle('on', voix); if (voix) son.play().catch(() => {}); else { son.pause(); taireVoix(); } };
   fermerSon = () => son.pause();
   setTimeout(ecrire, 2500);
 }
@@ -3878,7 +4010,7 @@ async function ouvrirHistoire(i) {
   const [nom, b, c, v1, v2, sous] = HISTOIRES[i], l = livre(b);
   const vs = ((await chargerLivre(b))[c - 1] || []).slice(v1 - 1, v2), ref = `${l.name} ${c}:${v1}-${v2}`;
   const img = `img/scenes/${String(b).padStart(2, '0')}.webp`;
-  const f = el('div', { class: 'al-feuille' }), fermer = () => { try { speechSynthesis.cancel(); } catch (e) {} f.remove(); };
+  const f = el('div', { class: 'al-feuille' }), fermer = () => { taireVoix(); f.remove(); };
   const marquer = () => { etat.histVues = { ...(etat.histVues || {}), [i]: 1 }; sauver(); afficherHistoires(); };
   f.append(el('div', { class: 'al-feuille-boite at-feuille hist-feuille' },
     el('div', { class: 'hist-image', style: `background-image:url(${img})` }, el('div', {}, el('b', {}, nom), el('small', {}, `${ref} · ${sous}`))),
@@ -3897,11 +4029,11 @@ function regarderHistoire(nom, ref, img, vs, marquer, num = -1) {
   const f = el('div', { class: 'tc pj hist-film' }, el('div', { class: 'pj-fond zoom', style: `background-image:url(${img})` }));
   const boite = el('div', { class: 'tc-boite' }); f.append(boite); document.body.append(f);
   requestAnimationFrame(() => f.classList.add('vu'));
-  let i = -1, pause = false, voix = 'speechSynthesis' in window, tm = null;
+  let i = -1, pause = false, voix = VOIX_TEL, tm = null;
   const titre = el('h2', {}, nom), sous = el('p', { class: 'tc-txt verset entre' }), compte = el('p', { class: 'tc-ref' }, ref);
   const barre = el('div', { class: 'hist-barre' }, el('i'));
   const son = num >= 0 ? new Audio(`audio/histoires/h${String(num).padStart(2, '0')}.mp3`) : null;
-  const fermer = () => { clearTimeout(tm); i = 1e9; if (son) son.pause(); try { speechSynthesis.cancel(); } catch (e) {} f.classList.remove('vu'); setTimeout(() => f.remove(), 500); };
+  const fermer = () => { clearTimeout(tm); i = 1e9; if (son) son.pause(); taireVoix(); f.classList.remove('vu'); setTimeout(() => f.remove(), 500); };
   const finFilm = () => { marquer(); fete(); boite.replaceChildren(el('div', { class: 'tc-ic' }, '🎬'), el('h2', {}, 'Fin'), el('p', { class: 'tc-txt' }, nom), compte,
       el('div', { class: 'tc-ctrl' }, el('button', { class: 'btn principal', onclick: fermer }, 'Terminer'))); };
   const montrer = k => { if (k === i || k >= vs.length) return; i = k; sous.classList.remove('entre'); void sous.offsetWidth; sous.classList.add('entre'); sous.textContent = vs[i]; barre.firstChild.style.width = `${(i + 1) / vs.length * 100}%`; };
@@ -3920,11 +4052,11 @@ function regarderHistoire(nom, ref, img, vs, marquer, num = -1) {
     if (voix) dire(vs[i], () => { tm = setTimeout(suivant, 400); });
     else tm = setTimeout(suivant, 1500 + vs[i].split(' ').length * 380);
   };
-  const bP = el('button', { class: 'rond', 'aria-label': 'Pause', onclick: () => { pause = !pause; bP.textContent = pause ? '▶' : '⏸'; if (modeSon) { pause ? son.pause() : son.play(); return; } if (pause) { clearTimeout(tm); try { speechSynthesis.cancel(); } catch (e) {} } else { i--; suivant(); } } }, '⏸');
-  const bV = el('button', { class: 'tc-pill' + (voix ? ' on' : ''), onclick: () => { voix = !voix; bV.classList.toggle('on', voix); try { speechSynthesis.cancel(); } catch (e) {} } }, '🗣️ Voix');
+  const bP = el('button', { class: 'rond', 'aria-label': 'Pause', onclick: () => { pause = !pause; bP.textContent = pause ? '▶' : '⏸'; if (modeSon) { pause ? son.pause() : son.play(); return; } if (pause) { clearTimeout(tm); taireVoix(); } else { i--; suivant(); } } }, '⏸');
+  const bV = el('button', { class: 'tc-pill' + (voix ? ' on' : ''), onclick: () => { voix = !voix; bV.classList.toggle('on', voix); taireVoix(); } }, '🗣️ Voix');
   boite.append(el('p', { class: 'etiquette' }, '📽️ Histoire de la Bible'), titre, sous, barre,
     el('div', { class: 'tc-ctrl' }, bP, bV, el('button', { class: 'rond', 'aria-label': 'Fermer', onclick: fermer }, '✕')));
-  try { speechSynthesis.cancel(); } catch (e) {}
+  taireVoix();
   const voixTel = () => { if (voix) dire(nom, () => { tm = setTimeout(suivant, 300); }); else tm = setTimeout(suivant, 1200); };
   if (!son) { voixTel(); return; }
   son.play().then(() => { modeSon = true; bV.remove(); }).catch(voixTel);
@@ -3946,7 +4078,7 @@ async function voixHumaine(titre) {
   const a = new Audio(r.url); a.playbackRate = V.vitesse;
   try { await a.play(); } catch (e) { V.raisonIA = 'lecture:' + e.name; return false; }
   if (!V.actif || V.b !== b || V.c !== c) { a.pause(); return true; }
-  try { speechSynthesis.cancel(); } catch (e) {} V.jeton = null; V.audio = a; V.i = -1;
+  taireVoix(); V.jeton = null; V.audio = a; V.i = -1;
   a.ontimeupdate = () => {
     if (!a.duration || V.audio !== a) return;
     const { p, tot } = poidsAudio(); let x = a.currentTime / a.duration * tot - p[0], k = 0; if (x < 0) return;
@@ -3956,4 +4088,110 @@ async function voixHumaine(titre) {
   a.onended = () => { if (V.audio !== a) return; V.audio = null; V.spans.forEach(s => s.classList.remove('voix')); finChapitreVoix(); };
   a.onerror = () => { if (V.audio !== a) return; V.audio = null; lireVerset(Math.max(0, V.i)); };
   return true;
+}
+
+/* ================= Recherche dans toute la Bible (v5.30) ================= */
+const sansAccent = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/’/g, "'").toLowerCase();
+async function chercherBible(saisie) {
+  const q = sansAccent(saisie.trim());
+  // « jean 3:16 », « 1 corinthiens 13 »
+  const m = /^(.+?)\s+(\d{1,3})(?:\s*[:.,]\s*(\d{1,3}))?$/.exec(q);
+  const l = m && (LIVRES.find(x => sansAccent(x.name) === m[1]) || LIVRES.find(x => sansAccent(x.name).startsWith(m[1])));
+  if (l && +m[2] >= 1 && +m[2] <= l.chapters) return ouvrirRef({ dataset: { b: l.n, c: +m[2], v: +m[3] || '' } });
+  const zone = $('#lireContenu'), r = $('#lireRetour');
+  $('#lireTitre').textContent = 'Recherche'; r.classList.remove('cache'); r.onclick = () => afficherLivres();
+  const info = el('p', { class: 'petit' }, 'Recherche…'), liste = el('div', { class: 'resultats' });
+  zone.replaceChildren(info, liste); window.scrollTo(0, 0);
+  const mots = q.split(/\s+/).filter(Boolean), MAX = 200;
+  let n = 0, absents = 0;
+  for (const x of LIVRES) {
+    let chap;
+    try { chap = await chargerVersion(x.n); } catch (e) { absents++; continue; }
+    if (!info.isConnected) return; // la personne est partie ailleurs
+    chap.forEach((vs, c) => vs.forEach((t, v) => {
+      const simple = sansAccent(t || '');
+      if (!mots.every(k => simple.includes(k)) || ++n > MAX) return;
+      liste.append(el('button', { class: 'resultat', onclick: () => ouvrirRef({ dataset: { b: x.n, c: c + 1, v: v + 1 } }) }, el('b', {}, `${x.name} ${c + 1}:${v + 1}`), el('span', {}, t)));
+    }));
+  }
+  info.textContent = (n ? `${n} verset${n > 1 ? 's' : ''} pour « ${saisie.trim()} »` + (n > MAX ? `, voici les ${MAX} premiers` : '') : `Aucun verset avec « ${saisie.trim()} »`)
+    + (absents ? `. ${absents} livres pas encore gardés sur ton appareil n'ont pas été lus.` : '');
+}
+
+/* ================= Toute la Bible hors ligne (v5.30) ================= */
+let bibleEnCours = false;
+async function telechargerBible(visible) {
+  if (bibleEnCours) { if (visible) toast('Téléchargement déjà en cours…'); return; }
+  bibleEnCours = true;
+  const e = $('#pHorsLigneEtat');
+  try {
+    const cache = 'caches' in window ? await caches.open('parolia-bible') : null;
+    if (!cache) throw new Error('cache');
+    for (let n = 1; n <= 66; n++) {
+      const u = `data/b${String(n).padStart(2, '0')}.json`;
+      if (!(await cache.match(u))) { const r = await fetch(u); if (!r.ok) throw new Error(u); if (!(await cache.match(u))) await cache.put(u, r); }
+      e.textContent = `${n} / 66 livres`;
+    }
+    etat.bibleLocale = true; sauver();
+    if (visible) toast('Toute la Bible est sur ton appareil ✓');
+  } catch (er) {
+    if (visible) toast('Téléchargement arrêté. Vérifie ta connexion, puis réessaie : il reprendra où il était.');
+  }
+  bibleEnCours = false; majBibleLocale();
+}
+function majBibleLocale() { $('#pHorsLigneEtat').textContent = etat.bibleLocale ? 'Déjà sur ton appareil ✓' : 'Environ 4 Mo'; }
+// Sans rien demander, mais seulement sur une bonne connexion
+function bibleHorsLigneAuto() {
+  const c = navigator.connection;
+  if (etat.bibleLocale || navigator.onLine === false || (c && (c.saveData || c.type === 'cellular' || (c.effectiveType && c.effectiveType !== '4g')))) return;
+  telechargerBible(false);
+}
+
+/* ================= Sauvegarde de la progression (v5.30) ================= */
+function sauvegarder() {
+  telecharger(new Blob([JSON.stringify({ parolia: 1, date: new Date().toISOString(), etat })], { type: 'application/json' }), `parolia_sauvegarde_${jourCle()}.json`,
+    'Sauvegarde enregistrée. Garde ce fichier pour ton prochain téléphone 💾');
+}
+async function restaurer(e) {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let d;
+  try { d = JSON.parse(await f.text()); } catch (er) {}
+  const x = d && d.parolia === 1 && d.etat;
+  if (!x || typeof x !== 'object' || !Array.isArray(x.favoris) || !Array.isArray(x.lus)) { toast('Ce fichier n\'est pas une sauvegarde Parolia'); return; }
+  if (!confirm('Remplacer la progression de cet appareil par celle de la sauvegarde ?')) return;
+  // le compte de cet appareil reste le même
+  const compte = etat.email ? { email: etat.email, prenom: etat.prenom } : {};
+  etat = Object.assign({}, DEFAUT, x, compte, { bibleLocale: false }); sauver();
+  toast('Progression restaurée ✓'); setTimeout(() => location.reload(), 900);
+}
+
+/* ================= Bouton Retour du téléphone (v5.30) ================= */
+// Sans cela, « Retour » fermait l'appli depuis n'importe quel écran.
+function fermerDessus() {
+  if ($('#alSonne')) { arreterSonnerie(); return true; }
+  const clic = s => { const b = [...document.querySelectorAll(s)].pop(); if (b) b.click(); return !!b; };
+  if (clic('.fete:not(.fin) .fete-go')) return true;
+  if (clic('.al-feuille')) return true; // toucher le fond ferme la fenêtre
+  if (clic('.gi-fond') || clic('.ph-fond .gi-fermer') || clic('.df-jeu .df-quitter') || clic('.df-jeu .btn')) return true;
+  if ($('.tc.vu')) return clic('.tc.vu .tc-plus-tard') || clic('.tc.vu [aria-label=Quitter]') || clic('.tc.vu [aria-label=Fermer]') || clic('.tc.vu .btn.principal');
+  if (!$('#tour').classList.contains('cache')) { $('#tourPasser').click(); return true; }
+  if (!$('#feuille').classList.contains('cache')) { fermerFeuille(); return true; }
+  if (document.body.classList.contains('zen')) { $('#medZen').click(); return true; }
+  return false;
+}
+let retourPret = false;
+function brancherRetour() {
+  if (retourPret) return; retourPret = true;
+  const garder = () => history.pushState({ parolia: 1 }, '');
+  garder();
+  addEventListener('popstate', () => {
+    if (history.state && history.state.parolia) return;
+    if (fermerDessus()) return garder();
+    const vue = $('.vue.active'), retour = $('#lireRetour');
+    if (vue && vue.id === 'v-lire' && !retour.classList.contains('cache')) { retour.click(); return garder(); }
+    if (vue && vue.id === 'v-quiz' && !$('#quizJeu').classList.contains('cache')) { $('#qjQuitter').click(); return garder(); }
+    if (vue && vue.id !== 'v-accueil') { allerVue('accueil'); return garder(); }
+    toast('Appuie encore sur Retour pour quitter', 2400);
+    setTimeout(() => { if (!(history.state && history.state.parolia)) garder(); }, 2400);
+  });
 }
