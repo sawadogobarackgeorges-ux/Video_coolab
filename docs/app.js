@@ -2204,8 +2204,9 @@ function brancherPhoto() {
   };
 }
 
-// Adresse actuelle du serveur, puis l'ancienne en secours
+// Adresse actuelle du serveur, puis les anciennes en secours
 const SERVEURS = [
+  'https://script.google.com/macros/s/AKfycbyIBNxPrdCveZYV6UznXghs7DQ7WPSd1UWar026M2kPifD1BaE4CBxlak_XBhiDk9pd/exec',
   'https://script.google.com/macros/s/AKfycbzrFtFO7sRlxJV0FOm0kro07SPHR27i-k6ZUzZPriJkJlZySKQceIeVm-22be6YKv2M/exec',
   'https://script.google.com/macros/s/AKfycbwHD0bEtzfmt8w-SGIe0Q3Y_iFp_qOOr2j3U0WaotMn30EQr6jCXDGUXgCeIYqE-O-Q/exec',
 ];
