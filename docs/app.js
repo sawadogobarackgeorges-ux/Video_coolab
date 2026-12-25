@@ -97,8 +97,7 @@ function paysage(graine, W = 1200, H = 900) {
   }
   return s + '</svg>';
 }
-const VUES = ['matin', 'lac', 'rocher', 'vallee', 'soir', 'galaxie', 'mont', 'arbre', 'plage', 'aube', 'etoile', 'riviere', 'midi', 'phare', 'nuit', 'ble', 'pic', 'ciel'];
-const urlPaysage = g => `url(img/vues/${VUES[((Math.floor(g) % VUES.length) + VUES.length) % VUES.length]}-p.webp)`;
+const urlPaysage = g => `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(paysage(g))}")`;
 
 /* ---------- Plans ---------- */
 function chapitres(de, a) { const r = []; LIVRES.filter(l => l.n >= de && l.n <= a).forEach(l => { for (let c = 1; c <= l.chapters; c++) r.push([l.n, c]); }); return r; }
@@ -171,12 +170,6 @@ function salutation() {
   const mot = h < 5 ? 'Bonne nuit' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
   return `${mot}${etat.prenom ? ', ' + etat.prenom : ''} 👋`;
 }
-function dessinerSalut() {
-  const mot = salutation().replace(/ 👋$/, '').split(', ')[0];
-  const jour = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-  $('#salut').replaceChildren(
-    el('span', {}, el('small', {}, jour), el('b', {}, etat.prenom ? `${mot}, ${etat.prenom}` : mot)));
-}
 const initiale = () => (etat.prenom || '✦').trim().charAt(0).toUpperCase();
 function majCompteurs() {
   compter($('#cSerie'), serie());
@@ -198,7 +191,7 @@ function cielDeLHeure() {
 function afficherVerset(anime = true) {
   const v = versetDuJour();
   const fond = $('#heroFond'); fond.style.opacity = 0;
-  setTimeout(() => { if (document.body.dataset.page === 'accueil' || !document.body.dataset.page) decor('accueil'); fond.style.opacity = 1; }, anime ? 150 : 0);
+  setTimeout(() => { fond.style.backgroundImage = urlPaysage(cielDeLHeure() + 7 * (numJour() + etat.decalage)); fond.style.opacity = 1; }, anime ? 150 : 0);
   const bq = $('#vjTexte'); bq.innerHTML = '';
   `« ${v.text} »`.split(' ').forEach((m, k) => bq.append(el('span', { style: anime ? `animation-delay:${.2 + k * .04}s` : 'animation:none;opacity:1;filter:none;transform:none' }, m), ' '));
   $('#vjRef').textContent = v.ref;
@@ -263,7 +256,7 @@ function afficherParcours() {
   }));
 }
 function afficherAccueil() {
-  dessinerSalut();
+  $('#salut').textContent = salutation();
   majCompteurs(); afficherVerset(); afficherBulle(); afficherParcours();
 
   const s = serie();
@@ -405,7 +398,7 @@ function afficherLivres(focus = false) {
   $('#lireEcouter').classList.add('cache'); $('#lireEspace').classList.remove('cache');
   $('#lireTitre').textContent = 'La Bible'; $('#lireRetour').classList.add('cache'); $('#progLecture').style.width = 0;
   const zone = $('#lireContenu'); zone.innerHTML = '';
-  const champ = el('input', { class: 'recherche', type: 'search', placeholder: 'Un livre, un mot ou Jean 3:16' });
+  const champ = el('input', { class: 'recherche', type: 'search', placeholder: '🔎  Un livre, un mot ou Jean 3:16' });
   const seg = el('div', { class: `segment${testament === 'NT' ? ' nt' : ''}` }, el('i'));
   const liste = el('div', { class: 'liste-livres' });
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -515,8 +508,8 @@ function afficherPlans() {
   Object.entries(PLANS).forEach(([id, p], i) => {
     const n = planJours(id).length, actif = id === etat.plan;
     zone.append(el('div', { class: `carte plan${actif ? ' actif' : ''}`, style: `animation-delay:${i * .06}s` },
-      el('div', { class: 'plan-haut', style: `background-image:url(img/vues/${{ jean21: 'aube', marc16: 'rocher', proverbes31: 'livres', psaumes30: 'lac' }[id] || ['matin', 'vallee', 'riviere'][i % 3]}-p.webp)` }, el('h3', {}, p.nom)),
-      el('div', { class: 'plan-corps' }, el('p', { class: 'petit' }, p.desc),
+      el('div', { class: 'plan-haut', style: `background:${p.couleur}` }, p.emoji),
+      el('div', { class: 'plan-corps' }, el('h3', {}, p.nom), el('p', { class: 'petit' }, p.desc),
         el('div', { class: 'meta' },
           el('span', { class: 'pastille' }, actif ? `En cours · jour ${Math.min(etat.planJour + 1, n)}/${n}` : `${n} jours`),
           actif ? el('button', { class: 'btn', onclick: () => { if (confirm('Recommencer ce plan depuis le jour 1 ?')) { etat.planJour = 0; sauver(); afficherPlans(); } } }, '↺ Recommencer')
@@ -926,19 +919,7 @@ function placerIndic(nom) {
     ind.style.transform = `translateY(${b.offsetTop}px)`; ind.style.height = b.offsetHeight + 'px';
   } else { ind.style.transform = `translateX(${i * 100}%)`; ind.style.height = ''; }
 }
-/* Vraies vues (v5.44) : une photo de paysage en haut de chaque page ; sur l'accueil, elle suit l'heure */
-const VUES_PAGE = { lire: 'mont', commu: 'lac', ia: 'galaxie', menu: 'phare', plans: 'aube', quiz: 'midi', mediter: 'nuit', favoris: 'arbre', histoires: 'soir', param: 'ciel' };
-function vueDeLHeure() {
-  const h = new Date().getHours();
-  const l = h < 5 ? ['nuit', 'galaxie', 'etoile'] : h < 10 ? ['aube', 'matin', 'phare'] : h < 16 ? ['midi', 'matin', 'mont'] : h < 19 ? ['soir', 'lac', 'arbre'] : ['galaxie', 'nuit', 'ciel', 'etoile'];
-  const n = numJour() + etat.decalage; return l[((n % l.length) + l.length) % l.length];
-}
-function decor(nom) {
-  document.body.dataset.page = nom;
-  $('#decor').style.backgroundImage = `url(img/vues/${nom === 'accueil' ? vueDeLHeure() : VUES_PAGE[nom] || 'ciel'}.webp)`;
-}
 function allerVue(nom, rafraichir = true) {
-  decor(nom);
   if (nom !== 'lire' && typeof V !== 'undefined' && V.actif) arreterVoix();
   if (nom !== 'quiz') arreterQuiz();
   document.querySelectorAll('.vue').forEach(v => v.classList.toggle('active', v.id === `v-${nom}`));
@@ -952,7 +933,6 @@ addEventListener('resize', () => { const a = document.querySelector('.menu-liens
 
 /* ================= Fond animé ================= */
 function fondAnime() {
-  return; // style sobre (v5.44) : plus de points qui flottent
   const cv = $('#fond'), x = cv.getContext('2d'); let W, H; const pts = [];
   const taille = () => { W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; };
   taille(); addEventListener('resize', taille);
@@ -1118,10 +1098,6 @@ async function demarrer() {
   $('#pPure').checked = !!etat.pure;
   $('#pPure').onchange = e => { etat.pure = e.target.checked; sauver(); appliquerLecture(); };
   $('#lirePure').onclick = () => { etat.pure = !etat.pure; sauver(); appliquerLecture(); $('#pPure').checked = etat.pure; toast(etat.pure ? 'Lecture pure : rien que le texte 📖' : 'Numéros des versets affichés'); };
-  document.querySelectorAll('#acces button').forEach(b => b.onclick = () => ({
-    lire: () => allerVue('lire'), priere: priereDuJour, histoires: () => allerVue('histoires'), mediter: () => allerVue('mediter'), favoris: () => allerVue('favoris')
-  })[b.dataset.acces]());
-  $('#iaAccueil').onclick = () => allerVue('ia');
   $('#btnTempsCalme').onclick = tempsCalme;
   $('#btnPriereJour').onclick = priereDuJour;
   $('#fNote').onclick = () => noteVerset(versetFeuille);
@@ -1274,7 +1250,7 @@ function assemblerApp(intro) {
     ], { duration: 950, delay: delai, easing: 'cubic-bezier(.18,1.12,.32,1)', fill: 'backwards' });
   };
   [...document.querySelectorAll('#v-accueil > *')].filter(visible).forEach((e, i) => venir(e, .75, 60 + i * 90));
-  document.querySelectorAll('.haut-gauche > *,.haut-centre,.haut-droite > *').forEach((e, i) => venir(e, .6, 250 + i * 55));
+  document.querySelectorAll('.compteur,.haut-droite > *').forEach((e, i) => venir(e, .6, 250 + i * 55));
   $('#menu').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 350, fill: 'backwards' });
   document.querySelectorAll('.menu-liens button').forEach((e, i) => venir(e, .6, 300 + i * 55));
   setTimeout(() => coquille.classList.remove('assemble'), 2000);
@@ -1449,14 +1425,13 @@ function afficherChemin() {
   $('#nivSous').textContent = `${livre(livreDuNiveau(act)).name || ''} · ${['', 'Facile 🌱', 'Moyen 🔥', 'Expert 👑'][difficulte(act)]}${tourDuNiveau(act) > 1 ? ` · Tour ${tourDuNiveau(act)}` : ''}`;
   const ch = $('#nivChemin'); ch.replaceChildren();
   for (let n = 1; n <= max; n++) {
-    if ((n - 1) % 66 === 0) ch.append(el('div', { class: 'niv-palier' },
-      el('span', {}, el('b', {}, `Tour ${tourDuNiveau(n)}`), el('small', {}, tourDuNiveau(n) === 1 ? 'De la Genèse à l\'Apocalypse' : 'Encore plus difficile'))));
+    if ((n - 1) % 66 === 0) ch.append(el('div', { class: 'niv-palier' }, tourDuNiveau(n) === 1 ? '📖 Tour 1 · De la Genèse à l\'Apocalypse' : `🔥 Tour ${tourDuNiveau(n)} · encore plus difficile`));
     const x = Math.round(Math.sin(n * 0.9) * 70), c = COULEURS_NIV[n % COULEURS_NIV.length];
     if (n > 1 && (n - 1) % 66 !== 0) ch.append(el('div', { class: 'niv-trait', style: `--x:${Math.round((x + Math.sin((n - 1) * 0.9) * 70) / 2)}` }));
     const verrou = n > act, et = niv[n] || 0;
     ch.append(el('div', { class: `niv-noeud${verrou ? ' verrou' : ''}${n === act ? ' actuel' : ''}`, style: `--x:${x};--c1:${c[0]};--c2:${c[1]};animation-delay:${Math.min(n, 12) * .03}s` },
       el('button', { class: 'niv-rond', 'aria-label': `Niveau ${n}`, onclick: () => verrou ? (toast('Termine d\'abord les niveaux précédents 🔒'), vibrer(20)) : lancerNiveau(n) },
-        el('img', { class: 'niv-photo', src: `img/vues/${vueLivre(livreDuNiveau(n))}-p.webp`, alt: '', loading: 'lazy' }),
+        aIllus(n) ? el('img', { class: 'niv-photo', src: rondLivre(n), alt: '', loading: 'lazy' }) : el('img', { class: 'niv-img', src: imgLivre(n), alt: '', loading: 'lazy' }),
         el('span', { class: 'niv-num' }, verrou ? '🔒' : String(n))),
       el('div', { class: 'niv-etoiles' }, et ? '★'.repeat(et) + '☆'.repeat(3 - et) : ''),
       el('div', { class: 'niv-livre' }, livre(livreDuNiveau(n)).name || '')));
@@ -1470,10 +1445,7 @@ const nn = n => String(livreDuNiveau(n)).padStart(2, '0');
 const aIllus = n => ILLUS.has(livreDuNiveau(n));
 const imgLivre = n => `img/livres/${nn(n)}.webp`;
 const rondLivre = n => aIllus(n) ? `img/ronds/${nn(n)}.webp` : imgLivre(n);
-// Une vue par famille de livres : Loi, Histoire, Poésie, Prophètes, Évangiles, Lettres
-const FAMILLES_VUES = [[5, ['rocher', 'mont', 'vallee']], [17, ['pic', 'riviere', 'ble']], [22, ['lac', 'arbre', 'ciel']], [39, ['etoile', 'soir', 'phare']], [44, ['aube', 'matin', 'midi']], [66, ['plage', 'livre', 'galaxie']]];
-const vueLivre = b => { const l = FAMILLES_VUES.find(f => b <= f[0])[1]; return l[b % l.length]; };
-const sceneLivre = n => `img/vues/${vueLivre(livreDuNiveau(n))}-p.webp`;
+const sceneLivre = n => `img/scenes/${nn(n)}.webp`;
 const nomLivre = s => (s || '').replace(/\s*\d+[:.]\d+.*$/, '').trim().toLowerCase();
 async function questionsVerset(b, nb, d = 1) {
   // Questions toujours justes, tirées du texte de la Bible : « complète le verset » et « de quel livre ? »
@@ -2160,42 +2132,18 @@ function iconiserTout(rac) {
   rac.querySelectorAll('button, .btn')
     .forEach(iconiser);
 }
-/* Style sobre (v5.44) : aucun émoji dans l'interface. Seul, il devient une icône au trait ;
-   dans une phrase, il disparaît. Les messages des gens et de l'IA ne sont pas touchés. */
-const EMOJI = '(?:\\p{Emoji_Presentation}|\\p{Extended_Pictographic}\\uFE0F)[\\u{1F3FB}-\\u{1F3FF}\\uFE0F]*(?:\\u200D\\p{Extended_Pictographic}\\uFE0F?)*';
-const RE_EMOJI = new RegExp(EMOJI, 'gu'), RE_QUE_EMOJI = new RegExp(`^\\s*(?:${EMOJI}\\s*)+$`, 'u');
-const TRAITS = {
-  'i-colombe': '🕊', 'i-bouclier': '🛡', 'i-ble': '🌾🌱🌿🍞', 'i-note': '🎵🎶🎹🥁🎼', 'i-duo': '🎭', 'i-parchemin': '📜', 'i-croix': '✝⛪', 'i-agenda': '🗓📅📆',
-  'i-lampe': '💡🧠', 'i-lune': '🌙🌌🌃', 'i-soleil': '🌅☀🌤🌄🌞', 'i-bougie': '🙏🕯🔥', 'i-couronne': '👑🦁', 'i-trophee': '🏆⭐🌟🥇🎖🎯', 'i-cadenas': '🔒',
-  'i-coeur': '❤💛💙💜🧡💚💖💞💝', 'i-video': '🎬📺', 'i-cloche': '🔔⏰', 'i-tel': '📲📱', 'i-livre': '📖📚📕📗📘📙', 'i-pluie': '🌧☁⛈☔', 'i-vague': '🌊💧', 'i-muet': '🔇🔕', 'i-son': '🔊', 'i-hp': '🔈🔉📢', 'i-chrono': '⏱⏳⌛',
-  'i-groupe': '👥👪🤝', 'i-loupe': '🔎🔍', 'i-plume': '✍📝🖋', 'i-image': '🖼📷📸', 'i-casque': '🎧', 'i-partager': '📤', 'i-telecharger': '⬇💾📥', 'i-check': '✅', 'i-x': '❌', 'i-poubelle': '🗑', 'i-micro': '🎤🎙'
-};
-const HORS_SOBRE = '#iaFil,.commu-texte,.commu-rep p,.texte-chapitre,textarea,input,script,style,.tour,.intro';
-function traitDe(t) { for (const [ic, l] of Object.entries(TRAITS)) if ([...l].some(c => t.includes(c))) return ic; return 'i-ia'; }
-function sobre(rac) {
-  if (!rac || rac.nodeType !== 1 || rac.closest(HORS_SOBRE)) return;
-  const w = document.createTreeWalker(rac, NodeFilter.SHOW_TEXT), l = [];
-  let t; while ((t = w.nextNode())) if (t.data.search(RE_EMOJI) >= 0 && !t.parentElement.closest(HORS_SOBRE)) l.push(t);
-  for (const x of l) {
-    if (RE_QUE_EMOJI.test(x.data) && x.parentElement.childNodes.length === 1) { const s = svgIc(traitDe(x.data)); s.classList.add('ic-l'); x.replaceWith(s); }
-    else x.data = x.data.replace(RE_EMOJI, '').replace(/ {2,}/g, ' ').replace(/^ | $/g, m => x.previousSibling || x.nextSibling ? m : '');
-  }
-}
 iconiserTout(document.body);
-sobre(document.body);
 new MutationObserver(ms => ms.forEach(m => {
   if (m.type === 'characterData') {
     const b = m.target.parentElement
       && m.target.parentElement.closest('button, .btn');
     if (b) iconiser(b);
-    sobre(m.target.parentElement);
   } else {
     m.addedNodes.forEach(n => {
-      if (n.nodeType === 1) { iconiserTout(n); sobre(n); }
+      if (n.nodeType === 1) iconiserTout(n);
       else if (n.parentElement) {
         const b = n.parentElement.closest('button, .btn');
         if (b) iconiser(b);
-        sobre(n.parentElement);
       }
     });
   }
@@ -2462,15 +2410,14 @@ function ouvrirPro(raison) {
 }
 // Carte Parolia Pro, la même dans le Menu et dans les Réglages
 function cartePro() {
-  const atout = (ic, nb, texte) => el('span', {}, el('i', {}, svgIc(ic)), el('b', {}, nb), texte);
-  return el('button', { class: 'pro-carte', type: 'button', style: 'background-image:url(img/vues/galaxie-p.webp)', onclick: () => ouvrirPro() },
-    el('span', { class: 'pro-carte-haut' }, el('span', { class: 'pro-sceau' }, svgIc('i-couronne'), 'Parolia Pro'), el('small', {}, 'Bientôt disponible')),
-    el('b', { class: 'pro-carte-titre' }, 'Va plus loin ', el('em', {}, 'avec Dieu')),
+  return el('button', { class: 'pro-carte', type: 'button', onclick: () => ouvrirPro() },
+    el('span', { class: 'pro-carte-haut' }, el('span', { class: 'pro-badge' }, 'PRO'), el('small', {}, 'Bientôt disponible')),
+    el('b', { class: 'pro-carte-titre' }, 'Va plus loin avec Parolia Pro'),
     el('span', { class: 'pro-carte-points' },
-      atout('m-ia', PRO_IA, 'questions à l\'IA par jour'),
-      atout('i-hp', PRO_VOIX, 'chapitres en voix IA par jour'),
-      atout('i-check', '0', 'pub, même plus tard')),
-    el('span', { class: 'pro-carte-cta' }, 'Voir la différence', svgIc('i-chevron')));
+      el('span', {}, el('b', {}, PRO_IA), 'questions à l\'IA par jour'),
+      el('span', {}, el('b', {}, PRO_VOIX), 'chapitres en voix IA par jour'),
+      el('span', {}, el('b', {}, '0'), 'pub, même plus tard')),
+    el('span', { class: 'pro-carte-cta' }, 'Voir la différence'));
 }
 
 /* ================= Menu (v5.43) ================= */
@@ -2478,7 +2425,7 @@ const inviterAmis = () => partagerTexte(`📖 Je lis la Bible chaque jour avec P
 function afficherMenu() {
   const ic = n => svgIc(`i-${n}`);
   const aller = (vue, cible) => () => { allerVue(vue); if (cible) setTimeout(() => $(cible)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); };
-  const tuile = (titre, texte, img, go) => el('button', { class: 'menu-tuile', type: 'button', style: `background-image:url(img/vues/${img}-p.webp)`, onclick: go }, el('b', {}, titre), el('small', {}, texte));
+  const tuile = (titre, texte, img, go) => el('button', { class: 'menu-tuile', type: 'button', style: `background-image:url(img/scenes/${img}.webp)`, onclick: go }, el('b', {}, titre), el('small', {}, texte));
   const ligne = (icone, titre, texte, go) => el('button', { class: 'ligne menu-ligne', type: 'button', onclick: go }, ic(icone), el('span', {}, titre, texte ? el('small', { class: 'petit sous-ligne' }, texte) : null), ic('chevron'));
   const groupe = (titre, ...l) => [el('p', { class: 'groupe-titre' }, titre), el('div', { class: 'groupe' }, ...l)];
   const avatar = el('span', { class: 'avatar', id: 'menuAvatar' });
@@ -2486,10 +2433,10 @@ function afficherMenu() {
     el('button', { class: 'carte menu-profil', type: 'button', onclick: aller('param') }, avatar,
       el('span', {}, el('b', {}, etat.prenom || 'Mon profil'), el('small', {}, 'Mon profil et mes réglages')), ic('chevron')),
     el('div', { class: 'menu-tuiles' },
-      tuile('Plans', 'Lire jour après jour', 'aube', aller('plans')),
-      tuile('Quiz', 'Teste tes connaissances', 'pic', aller('quiz')),
-      tuile('Méditer', 'Prière, sons et alarmes', 'plage', aller('mediter')),
-      tuile('Histoires', 'À lire et à écouter', 'soir', aller('histoires'))),
+      tuile('Plans', 'Lire jour après jour', '05', aller('plans')),
+      tuile('Quiz', 'Teste tes connaissances', '27', aller('quiz')),
+      tuile('Méditer', 'Prière, sons et alarmes', '18', aller('mediter')),
+      tuile('Histoires', 'À lire et à écouter', '32', aller('histoires'))),
     cartePro(),
     ...groupe('Chaque jour',
       ligne('bougie', 'Temps calme', '5, 15 ou 30 minutes avec Dieu', () => tempsCalme()),
@@ -2778,8 +2725,7 @@ const STYLES_APPLI = [
   { id: 'or', nom: 'Or', desc: 'Sombre et doré', c: ['#14110d', '#e2b766', '#fff1c4'], meta: '#14110d' },
   { id: 'rose', nom: 'Rose', desc: 'Doux et lumineux', c: ['#fdf4f7', '#d6457a', '#f0a35e'], meta: '#fdf4f7' },
   { id: 'nature', nom: 'Nature', desc: 'Vert et paisible', c: ['#f3f8f2', '#2f8a4f', '#d8a43a'], meta: '#f3f8f2' },
-  { id: 'royal', nom: 'Royal', desc: 'Violet profond', c: ['#151027', '#9a7bff', '#ffd27a'], meta: '#151027' },
-  { id: 'doree', nom: 'Nuit dorée', desc: 'Bleu nuit et or', c: ['#091122', '#ecc069', '#1d3f86'], meta: '#091122' }
+  { id: 'royal', nom: 'Royal', desc: 'Violet profond', c: ['#151027', '#9a7bff', '#ffd27a'], meta: '#151027' }
 ];
 function appliquerTheme(id) {
   if (id) document.documentElement.dataset.theme = id; else delete document.documentElement.dataset.theme;
@@ -3019,7 +2965,6 @@ function menuCommu(p) {
 }
 function brancherCommu() {
   if (!$('#commuPublier')) return;
-  $('#hautCentre').onclick = () => { allerVue('accueil'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   document.querySelectorAll('#commuOnglets button').forEach(b => b.onclick = () => ongletCommu(b.dataset.o));
   document.querySelectorAll('#commuTypes button').forEach(b => b.onclick = () => {
     COM.type = b.dataset.t; document.querySelectorAll('#commuTypes button').forEach(x => x.classList.toggle('on', x === b));
@@ -3034,9 +2979,9 @@ function brancherCommu() {
     const t = $('#commuTexte').value.trim();
     if (t.length < 3) { toast('Écris d\'abord ton message ✍️'); return; }
     if (!etat.email) { toast(ERREURS_COM.compte); return; }
-    const b = $('#commuPublier'); b.disabled = true; const lib = $('#commuPublier span'); lib.textContent = 'Vérification…';
+    const b = $('#commuPublier'); b.disabled = true; b.textContent = 'Vérification…';
     const r = await serveur('commu_poster', { email: etat.email, prenom: etat.prenom, type: COM.type, texte: t });
-    b.disabled = false; lib.textContent = 'Publier';
+    b.disabled = false; b.textContent = 'Publier';
     if (r.ok) { $('#commuTexte').value = ''; $('#commuCompte').textContent = '0 / 600'; fete(); toast('Publié dans la communauté 🎉'); chargerCommu(); }
     else toast(r.erreur === 'action inconnue' ? 'La communauté s\'ouvre bientôt 🕊️' : (ERREURS_COM[r.erreur] || 'Impossible de publier pour le moment'));
   };
@@ -3339,7 +3284,7 @@ async function defiWhatsApp() {
 async function choisirJoueur(action = lancerDefi, titre = '⚔️ Qui veux-tu défier ?', verbe = 'Défier ⚔️') {
   const f = el('div', { class: 'al-feuille' });
   const boite = el('div', { class: 'al-feuille-boite df-choix' }, el('h3', {}, titre));
-  const champ = el('input', { class: 'recherche', type: 'search', placeholder: 'Cherche un prénom' });
+  const champ = el('input', { class: 'recherche', type: 'search', placeholder: '🔎  Cherche un prénom' });
   const liste = el('div', { class: 'df-joueurs' }, el('p', { class: 'petit' }, 'Chargement des joueurs…'));
   boite.append(champ, liste, el('button', { class: 'al-stop', onclick: () => f.remove() }, 'Fermer'));
   f.append(boite); f.addEventListener('click', e => { if (e.target === f) f.remove(); });
@@ -4096,8 +4041,8 @@ function momentPriere() { const h = new Date().getHours(); return h < 12 ? ['Pri
 function afficherPriereCarte() {
   const b = $('#btnPriereJour'); if (!b) return;
   const [t, ic] = momentPriere(), fait = (etat.joursAct.priere || []).includes(jourCle());
-  const h0 = new Date().getHours();
-  b.style.backgroundImage = `url(img/vues/${h0 < 12 ? 'matin' : h0 >= 18 ? 'etoile' : 'vallee'}-p.webp)`;
+  const n = numJour() % 66 + 1;
+  b.style.backgroundImage = `linear-gradient(90deg,rgba(10,16,50,.82),rgba(10,16,50,.25)),url(img/scenes/${String(n).padStart(2, '0')}.webp)`;
   b.replaceChildren(el('span', { class: 'pj-ic' }, ic), el('span', {}, el('b', {}, t), el('small', {}, fait ? '✓ Faite aujourd\'hui · tu peux la refaire' : '1 minute pour fortifier ta foi')), el('span', { class: 'tc-carte-go' }, '▶'));
 }
 async function priereDuJour() {
@@ -4105,7 +4050,7 @@ async function priereDuJour() {
   const [b, c, v, priere] = PRIERES_JOUR[numJour() % PRIERES_JOUR.length];
   const t = ((await chargerLivre(b))[c - 1] || [])[v - 1] || '', ref = `${livre(b).name} ${c}:${v}`;
   const [titre, ic] = momentPriere(), n = numJour() % 66 + 1;
-  const f = el('div', { class: 'tc pj' }, el('div', { class: 'pj-fond', style: `background-image:url(img/vues/${vueDeLHeure()}.webp)` }));
+  const f = el('div', { class: 'tc pj' }, el('div', { class: 'pj-fond', style: `background-image:url(img/scenes/${String(n).padStart(2, '0')}.webp)` }));
   const boite = el('div', { class: 'tc-boite' }); f.append(boite); document.body.append(f);
   requestAnimationFrame(() => f.classList.add('vu'));
   let voix = true;
@@ -4146,10 +4091,8 @@ var HISTOIRES = [
   ['Lazare revient à la vie', 43, 11, 32, 44, 'Lazare, sors !'],
   ['La résurrection', 40, 28, 1, 10, 'Il n\'est point ici, il est ressuscité']
 ];
-const VUES_HISTOIRES = ['matin', 'phare', 'rocher', 'arbre', 'plage', 'aube', 'vallee', 'pic', 'nuit', 'midi', 'etoile', 'lac', 'ble', 'soir', 'mont', 'ciel'];
-const vueHistoire = i => `img/vues/${VUES_HISTOIRES[i % VUES_HISTOIRES.length]}-p.webp`;
 const vignetteHistoire = (h, i) => el('button', { class: 'vignette hist-v', style: `animation-delay:${i * .05}s`, onclick: () => ouvrirHistoire(i) },
-  el('div', { class: 'image', style: `background-image:url(${vueHistoire(i)})` },
+  el('div', { class: 'image', style: `background-image:url(img/scenes/${String(h[1]).padStart(2, '0')}.webp)` },
     el('span', { class: 'lecture' }, '▶'), (etat.histVues || {})[i] ? el('span', { class: 'hist-vu' }, '✓') : null),
   el('h4', {}, h[0]), el('p', {}, `${livre(h[1]).name} ${h[2]} · ${h[5]}`));
 function afficherHistoires() {
@@ -4160,7 +4103,7 @@ function afficherToutesHistoires() { $('#listeHistoires').replaceChildren(...HIS
 async function ouvrirHistoire(i) {
   const [nom, b, c, v1, v2, sous] = HISTOIRES[i], l = livre(b);
   const vs = ((await chargerLivre(b))[c - 1] || []).slice(v1 - 1, v2), ref = `${l.name} ${c}:${v1}-${v2}`;
-  const img = vueHistoire(i);
+  const img = `img/scenes/${String(b).padStart(2, '0')}.webp`;
   const f = el('div', { class: 'al-feuille' }), fermer = () => { taireVoix(); f.remove(); };
   const marquer = () => { etat.histVues = { ...(etat.histVues || {}), [i]: 1 }; sauver(); afficherHistoires(); };
   f.append(el('div', { class: 'al-feuille-boite at-feuille hist-feuille' },
