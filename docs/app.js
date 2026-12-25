@@ -1082,6 +1082,8 @@ async function demarrer() {
   $('#pInterligne').oninput = e => { etat.interligne = +e.target.value; appliquerLecture(); };
   $('#pInterligne').onchange = sauver;
   $('#pPro').onclick = () => ouvrirPro();
+  $('#pDon').classList.toggle('cache', !LIEN_DON);
+  $('#pDon').onclick = () => open(LIEN_DON, '_blank', 'noopener');
   $('#pVoixIA').checked = etat.voixIA !== false;
   $('#pVoixIA').onchange = e => { etat.voixIA = e.target.checked; sauver(); };
   $('#pPure').checked = !!etat.pure;
@@ -2396,28 +2398,40 @@ function majReste() {
     el('button', { type: 'button', class: 'pro-lien', onclick: () => ouvrirPro() }, '👑 En avoir plus'));
 }
 // Parolia Pro : l'abonnement n'est pas encore en vente (il faudra Google Play Billing dans l'appli Android).
+// Page de don de Barack (PayPal, Ko-fi…). Vide : la ligne « Faire un don » reste cachée.
+// Google Play l'accepte sans son paiement si 100 % va au créateur et si le don ne débloque rien dans l'appli.
+const LIEN_DON = '';
+const PRO_IA = 100, PRO_VOIX = 30;
 const PRO = [
   ['Toute la Bible, 7 versions', true, true],
   ['Plans, quiz et prières', true, true],
   ['Alarmes et communauté', true, true],
-  ['Questions à l\'IA par jour', IA_PAR_JOUR, 100],
-  ['Chapitres en voix IA par jour', VOIX_PAR_JOUR, 30],
+  ['Zéro pub, même plus tard', false, true],
+  ['Questions à l\'IA par jour', IA_PAR_JOUR, PRO_IA],
+  ['Chapitres en voix IA par jour', VOIX_PAR_JOUR, PRO_VOIX],
 ];
 function ouvrirPro(raison) {
-  $('.gi-fond')?.remove();
-  const f = el('div', { class: 'gi-fond' }), fermer = () => f.remove();
-  const cel = v => el('td', {}, v === true ? el('span', { class: 'pro-oui', role: 'img', 'aria-label': 'Inclus' }, '✓') : el('b', {}, v));
-  f.append(el('div', { class: 'gi-boite pro', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Parolia Pro' },
-    el('button', { class: 'gi-fermer', 'aria-label': 'Fermer', onclick: fermer }, '✕'),
-    el('h3', {}, '👑 Parolia Pro'),
-    el('p', { class: 'pro-intro' }, raison || 'Si tu veux plus de questions, abonne-toi et passe à la version Pro.'),
-    el('table', { class: 'pro-table' },
-      el('thead', {}, el('tr', {}, el('td'), el('th', { scope: 'col' }, 'Simple'), el('th', { scope: 'col' }, 'Pro'))),
-      el('tbody', {}, ...PRO.map(([t, a, b]) => el('tr', {}, el('th', { scope: 'row' }, t), cel(a), cel(b))))),
-    el('button', { class: 'btn principal large', disabled: '' }, 'S\'abonner : bientôt disponible'),
-    el('button', { class: 'btn large', onclick: fermer }, 'Continuer avec Simple, gratuit')));
-  f.addEventListener('click', e => { if (e.target === f) fermer(); });
-  document.body.append(f);
+  $('.pro-plein')?.remove();
+  const f = el('div', { class: 'pro-plein', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Parolia Pro' });
+  const fermer = () => { f.remove(); document.body.classList.remove('pro-ouvert'); };
+  const cel = v => el('td', {}, v === true ? el('span', { class: 'pro-oui', role: 'img', 'aria-label': 'Inclus' }, '✓') : v === false ? el('span', { class: 'pro-nope', role: 'img', 'aria-label': 'Non inclus' }, '–') : el('b', {}, v));
+  const ciel = el('div', { class: 'pro-ciel', 'aria-hidden': 'true' });
+  ciel.innerHTML = '<i class="pro-rayon"></i><img src="icons/app.png" alt="">'
+    + '<svg viewBox="0 0 1200 260" preserveAspectRatio="none"><path fill="#cfe0ff" d="M0 150C80 60 210 60 280 150C350 90 470 90 540 160C640 90 760 90 850 150C930 40 1110 40 1200 130V260H0Z"/>'
+    + '<path fill="#fff" d="M0 210C90 120 230 130 310 205C400 140 520 150 600 210C700 150 820 150 900 205C980 120 1120 120 1200 190V260H0Z"/></svg>';
+  f.append(
+    el('div', { class: 'pro-haut' }, el('button', { class: 'pro-x', 'aria-label': 'Fermer', onclick: fermer }, '✕'), el('span', { class: 'pro-badge' }, 'PRO')),
+    el('div', { class: 'pro-titre' }, el('h2', {}, 'Pose ', el('em', {}, `${PRO_IA / IA_PAR_JOUR}x`), ' plus de questions sur la Bible\u00a0!'),
+      raison ? el('p', {}, raison) : ''),
+    ciel,
+    el('div', { class: 'pro-bas' },
+      el('table', { class: 'pro-table' },
+        el('thead', {}, el('tr', {}, el('td'), el('th', { scope: 'col' }, 'SIMPLE'), el('th', { scope: 'col' }, el('span', { class: 'pro-badge' }, 'PRO')))),
+        el('tbody', {}, ...PRO.map(([t, a, b]) => el('tr', {}, el('th', { scope: 'row' }, t), cel(a), cel(b)))))),
+    el('div', { class: 'pro-pied' },
+      el('button', { class: 'pro-cta', disabled: '' }, 'Bientôt disponible'),
+      el('button', { class: 'pro-non', onclick: fermer }, 'Continuer avec Simple, gratuit')));
+  document.body.append(f); document.body.classList.add('pro-ouvert');
 }
 let iaOccupe = false;
 async function envoyerIA(texte, affiche) {
@@ -4216,6 +4230,7 @@ async function restaurer(e) {
 function fermerDessus() {
   if ($('#alSonne')) { arreterSonnerie(); return true; }
   const clic = s => { const b = [...document.querySelectorAll(s)].pop(); if (b) b.click(); return !!b; };
+  if (clic('.pro-plein .pro-x')) return true;
   if (clic('.fete:not(.fin) .fete-go')) return true;
   if (clic('.al-feuille')) return true; // toucher le fond ferme la fenêtre
   if (clic('.gi-fond') || clic('.ph-fond .gi-fermer') || clic('.df-jeu .df-quitter') || clic('.df-jeu .btn')) return true;
