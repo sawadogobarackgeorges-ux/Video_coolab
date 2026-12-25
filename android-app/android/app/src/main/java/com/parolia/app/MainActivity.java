@@ -25,6 +25,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(ParoliaPont.class);
+        registerPlugin(ParoliaAchat.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         dictee = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), resultat -> {

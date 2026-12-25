@@ -2406,17 +2406,22 @@ function afficherIA() {
   setTimeout(() => fil.lastElementChild && fil.lastElementChild.scrollIntoView({ block: 'end' }), 50);
 }
 // Limites par personne et par jour : la clé gratuite est partagée entre tout le monde.
-const IA_PAR_JOUR = 20, VOIX_PAR_JOUR = 5;
-const iaRestant = () => Math.max(0, IA_PAR_JOUR - (etat.iaJour && etat.iaJour.j === jourCle() ? etat.iaJour.n : 0));
+const IA_PAR_JOUR = 20, VOIX_PAR_JOUR = 5, PRO_IA = 100, PRO_VOIX = 30;
+// Parolia Pro : abonnement Google Play (module « ParoliaAchat » de l'appli Android, absent des anciennes versions).
+const ACHAT = EST_APPLI && window.Capacitor.Plugins?.ParoliaAchat || null;
+// Sans internet, l'abonnement déjà vu reste valable quelques jours.
+const estPro = () => !!(ACHAT && etat.pro && Date.now() - etat.pro.vu < 7 * 864e5);
+const iaMax = () => estPro() ? PRO_IA : IA_PAR_JOUR;
+const voixMax = () => estPro() ? PRO_VOIX : VOIX_PAR_JOUR;
+const iaRestant = () => Math.max(0, iaMax() - (etat.iaJour && etat.iaJour.j === jourCle() ? etat.iaJour.n : 0));
 const voixDuJour = () => etat.voixJour && etat.voixJour.j === jourCle() ? etat.voixJour.l : [];
-function compterIA() { etat.iaJour = { j: jourCle(), n: IA_PAR_JOUR - iaRestant() + 1 }; sauver(); majReste(); }
+function compterIA() { etat.iaJour = { j: jourCle(), n: iaMax() - iaRestant() + 1 }; sauver(); majReste(); }
 function majReste() {
   const z = $('#iaReste'); if (!z) return;
   const n = iaRestant();
   z.replaceChildren(el('span', {}, n ? `${n} question${n > 1 ? 's' : ''} restante${n > 1 ? 's' : ''} aujourd'hui` : 'Plus de question aujourd\'hui'),
-    el('button', { type: 'button', class: 'pro-lien', onclick: () => ouvrirPro() }, '👑 En avoir plus'));
+    estPro() ? el('span', { class: 'pro-badge' }, 'PRO') : el('button', { type: 'button', class: 'pro-lien', onclick: () => ouvrirPro() }, '👑 En avoir plus'));
 }
-// Parolia Pro : l'abonnement n'est pas encore en vente (il faudra Google Play Billing dans l'appli Android).
 // Widget de l'appli Android : fenêtre du téléphone si possible, sinon les étapes à la main.
 async function ajouterWidget() {
   try { if (PONT && (await PONT.ajouterWidget()).ok) return; } catch (e) {}
@@ -2430,7 +2435,6 @@ async function ajouterWidget() {
 // Page de don de Barack (PayPal, Ko-fi…). Vide : la ligne « Faire un don » reste cachée.
 // Google Play l'accepte sans son paiement si 100 % va au créateur et si le don ne débloque rien dans l'appli.
 const LIEN_DON = 'https://ko-fi.com/parolia';
-const PRO_IA = 100, PRO_VOIX = 30;
 const PRO = [
   ['Toute la Bible, 7 versions', true, true],
   ['Plans, quiz et prières', true, true],
@@ -2461,17 +2465,72 @@ function ouvrirPro(raison) {
       el('button', { class: 'pro-cta', disabled: '' }, 'Bientôt disponible'),
       el('button', { class: 'pro-non', onclick: fermer }, 'Continuer avec Simple, gratuit')));
   document.body.append(f); document.body.classList.add('pro-ouvert');
+  piedPro(f.querySelector('.pro-pied'), fermer);
 }
+const LIEN_ABONNEMENT = 'https://play.google.com/store/account/subscriptions?sku=parolia_pro&package=com.parolia.bible';
+// Bas de l'écran Pro : les prix de Google Play si l'abonnement est en vente, sinon « Bientôt disponible » reste.
+async function piedPro(pied, fermer) {
+  if (!ACHAT) return;
+  if (estPro()) {
+    pied.replaceChildren(el('p', { class: 'pro-merci' }, 'Tu as Parolia Pro. Merci pour ton soutien !'),
+      el('a', { class: 'pro-cta', href: LIEN_ABONNEMENT, target: '_blank', rel: 'noopener' }, 'Gérer mon abonnement'),
+      el('button', { class: 'pro-non', onclick: fermer }, 'Fermer'));
+    return;
+  }
+  let forfaits = [];
+  try { ({ forfaits } = await ACHAT.forfaits()); } catch (e) { return; }
+  const mois = forfaits.find(p => p.plan === 'mensuel'), an = forfaits.find(p => p.plan === 'annuel');
+  const vendus = [an, mois].filter(Boolean);
+  if (!vendus.length || !pied.isConnected) return;
+  let choix = vendus[0].plan;
+  const gain = an && mois && an.monnaie === mois.monnaie ? Math.round(100 - an.micros / (mois.micros * 12) * 100) : 0;
+  const cta = el('button', { class: 'pro-cta' }, 'Passer à Pro');
+  const carte = p => el('label', { class: 'pro-prix' },
+    el('input', { type: 'radio', name: 'proPlan', value: p.plan, ...(p.plan === choix ? { checked: '' } : {}), onchange: () => { choix = p.plan; } }),
+    el('span', {}, el('b', {}, p === an ? 'Par an' : 'Par mois'), p === an && gain > 0 ? el('small', {}, `−${gain} %`) : ''),
+    el('strong', { translate: 'no' }, p.prix));
+  cta.addEventListener('click', async () => {
+    cta.disabled = true;
+    try {
+      const r = await ACHAT.acheter({ plan: choix });
+      noterPro(r);
+      if (r.pro) { fermer(); toast('Bienvenue dans Parolia Pro !'); }
+      else if (r.attente) toast('Paiement en attente. Pro s\'ouvrira dès que Google l\'aura accepté.');
+    } catch (e) {
+      const m = e && e.message;
+      if (m === 'deja') { await verifierPro(); if (estPro()) { fermer(); return; } }
+      if (m !== 'annule') toast('Le paiement n\'a pas marché. Réessaie.');
+    }
+    cta.disabled = false;
+  });
+  pied.replaceChildren(
+    el('div', { class: 'pro-choix', role: 'radiogroup', 'aria-label': 'Choisis ton abonnement' }, ...vendus.map(carte)), cta,
+    el('p', { class: 'pro-regle' }, 'L\'abonnement se renouvelle tout seul. Tu peux l\'arrêter quand tu veux dans Google Play.'),
+    el('div', { class: 'pro-liens' },
+      el('button', { class: 'pro-non', onclick: async () => { await verifierPro(); if (estPro()) { fermer(); toast('Ton abonnement Pro est retrouvé'); } else toast('Aucun abonnement Pro sur ce compte Google Play'); } }, 'J\'ai déjà payé'),
+      el('button', { class: 'pro-non', onclick: fermer }, 'Continuer avec Simple, gratuit')));
+}
+function noterPro(r) {
+  etat.pro = r.pro ? { jeton: r.jeton, vu: Date.now() } : null;
+  sauver(); majReste();
+  if ($('#v-menu').classList.contains('active')) afficherMenu();
+  if ($('#v-param').classList.contains('active')) $('#pPro').replaceChildren(cartePro());
+}
+async function verifierPro() {
+  if (!ACHAT) return;
+  try { noterPro(await ACHAT.etat()); } catch (e) {} // Google Play injoignable : on garde le dernier état connu
+}
+if (ACHAT) { ACHAT.addListener('achat', noterPro); setTimeout(verifierPro, 3000); }
 // Carte Parolia Pro, la même dans le Menu et dans les Réglages
 function cartePro() {
   return el('button', { class: 'pro-carte', type: 'button', onclick: () => ouvrirPro() },
-    el('span', { class: 'pro-carte-haut' }, el('span', { class: 'pro-badge' }, 'PRO'), el('small', {}, 'Bientôt disponible')),
-    el('b', { class: 'pro-carte-titre' }, 'Va plus loin avec Parolia Pro'),
+    el('span', { class: 'pro-carte-haut' }, el('span', { class: 'pro-badge' }, 'PRO'), el('small', {}, estPro() ? 'Actif' : ACHAT ? '' : 'Bientôt disponible')),
+    el('b', { class: 'pro-carte-titre' }, estPro() ? 'Tu as Parolia Pro' : 'Va plus loin avec Parolia Pro'),
     el('span', { class: 'pro-carte-points' },
       el('span', {}, el('b', {}, PRO_IA), 'questions à l\'IA par jour'),
       el('span', {}, el('b', {}, PRO_VOIX), 'chapitres en voix IA par jour'),
       el('span', {}, el('b', {}, '0'), 'pub, même plus tard')),
-    el('span', { class: 'pro-carte-cta' }, 'Voir la différence'));
+    el('span', { class: 'pro-carte-cta' }, estPro() ? 'Gérer mon abonnement' : 'Voir la différence'));
 }
 
 /* ================= Menu (v5.43) ================= */
@@ -2515,7 +2574,7 @@ function afficherMenu() {
   majAvatars();
 }
 async function eglises() {
-  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.46'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.47'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirEglises === 'function') ouvrirEglises(); else toast('Pas de connexion internet.');
 }
 let iaOccupe = false;
@@ -2525,7 +2584,8 @@ async function envoyerIA(texte, affiche) {
   if (!SERVEUR) { toast('Le cerveau IA sera branché très bientôt ✨'); return; }
   if ($('#v-ia').classList.contains('active') === false) allerVue('ia');
   majReste();
-  if (!iaRestant()) { ouvrirPro(`Tu as posé tes ${IA_PAR_JOUR} questions du jour. Reviens demain. La version Pro, avec plus de questions, arrive bientôt.`); return; }
+  if (!iaRestant() && estPro()) { toast('Tu as posé toutes tes questions du jour. Reviens demain.'); return; }
+  if (!iaRestant()) { ouvrirPro(ACHAT ? 'Tu as posé toutes tes questions du jour. Reviens demain, ou passe à Pro.' : `Tu as posé tes ${IA_PAR_JOUR} questions du jour. Reviens demain. La version Pro, avec plus de questions, arrive bientôt.`); return; }
   if (!etat.ia.length) $('#iaFil').replaceChildren();
   $('#iaSugg').replaceChildren(); $('#iaTexte').value = ''; ajusterSaisie();
   const m = affiche ? { role: 'moi', text: affiche, prompt: texte } : { role: 'moi', text: texte };
@@ -2539,7 +2599,7 @@ async function envoyerIA(texte, affiche) {
   ecrit.scrollIntoView({ behavior: 'smooth', block: 'end' });
   iaOccupe = true; $('#iaEnvoyer').disabled = true;
   const r = await Promise.race([
-    serveur('ia', { email: etat.email, prenom: etat.prenom, messages: etat.ia.slice(-12).map((x, i, l) => ({ role: x.role, text: (x.prompt || x.text) + (i === l.length - 1 ? consigneLangue() : '') })) }),
+    serveur('ia', { email: etat.email, prenom: etat.prenom, ...(estPro() ? { jeton: etat.pro.jeton } : {}), messages: etat.ia.slice(-12).map((x, i, l) => ({ role: x.role, text: (x.prompt || x.text) + (i === l.length - 1 ? consigneLangue() : '') })) }),
     new Promise(ok => setTimeout(() => ok({ ok: false, erreur: 'lent' }), 90000))]);
   iaOccupe = false; $('#iaEnvoyer').disabled = false; ecrit.remove();
   const erreurs = { limite: 'Tu as posé beaucoup de questions aujourd\'hui 🙏 Reviens demain pour continuer.', occupe: 'Je suis très demandé en ce moment. Réessaie dans une minute 🙏', reseau: 'Pas de connexion internet. Vérifie ta connexion et réessaie.', cle: 'Le cerveau IA n\'est pas encore activé sur le serveur.', lent: 'Le serveur met trop de temps à répondre. Réessaie 🙏', serveur: 'Le serveur Parolia ne répond pas pour le moment. Ton internet marche, réessaie un peu plus tard 🙏' };
@@ -2894,7 +2954,7 @@ async function lancerReseau() {
     $('#commuOnglets').replaceChildren(...[['fil', 'Fil'], ['groupes', 'Groupes'], ['defis', 'Défis'], ['profil', 'Profil']].map(([k, t]) => el('button', { 'data-r': k, onclick: () => { if (R.moi || k === 'defis') allerR({ nom: k }); } }, t, k === 'defis' ? el('b', { id: 'defiBadge', class: 'cache' }) : null)));
     v.append(el('div', { id: 'reseau' }));
   }
-  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.46'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.47'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirReseau !== 'function') { $('#reseau').replaceChildren(el('div', { class: 'commu-vide' }, el('h3', {}, 'Pas de connexion'), el('p', {}, 'Vérifie ta connexion internet, puis réessaie.'), el('button', { class: 'btn principal', onclick: lancerReseau }, 'Réessayer'))); return; }
   ouvrirReseau();
 }
@@ -4252,9 +4312,9 @@ function sautAudio(k) {
 async function voixHumaine(titre) {
   const b = V.b, c = V.c;
   const cle = `${b}-${c}`, deja = voixDuJour();
-  if (!deja.includes(cle) && deja.length >= VOIX_PAR_JOUR) {
+  if (!deja.includes(cle) && deja.length >= voixMax()) {
     V.raisonIA = 'limite';
-    if (VOIX_TEL) toast(`Tes ${VOIX_PAR_JOUR} chapitres en voix IA du jour sont écoutés. Je continue avec la voix du téléphone`);
+    if (VOIX_TEL) toast(`Tes ${voixMax()} chapitres en voix IA du jour sont écoutés. Je continue avec la voix du téléphone`);
     return false;
   }
   toast('🎙️ Préparation de la voix…');
