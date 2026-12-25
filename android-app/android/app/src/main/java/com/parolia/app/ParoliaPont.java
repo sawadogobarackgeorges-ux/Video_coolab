@@ -1,8 +1,10 @@
 package com.parolia.app;
 
 import android.app.Activity;
+import android.appwidget.AppWidgetManager;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.ComponentName;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.net.Uri;
@@ -67,6 +69,18 @@ public class ParoliaPont extends Plugin {
         }
         JSObject r = new JSObject();
         r.put("texte", texte);
+        call.resolve(r);
+    }
+
+    /* ---------- Widget : la fenêtre « Ajouter à l'écran d'accueil » du téléphone ---------- */
+
+    @PluginMethod
+    public void ajouterWidget(PluginCall call) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(getContext());
+        boolean demande = manager.isRequestPinAppWidgetSupported()
+            && manager.requestPinAppWidget(new ComponentName(getContext(), VersetWidget.class), null, null);
+        JSObject r = new JSObject();
+        r.put("ok", demande);
         call.resolve(r);
     }
 
