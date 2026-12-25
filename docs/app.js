@@ -2429,7 +2429,7 @@ async function ajouterWidget() {
 }
 // Page de don de Barack (PayPal, Ko-fi…). Vide : la ligne « Faire un don » reste cachée.
 // Google Play l'accepte sans son paiement si 100 % va au créateur et si le don ne débloque rien dans l'appli.
-const LIEN_DON = '';
+const LIEN_DON = 'https://ko-fi.com/parolia';
 const PRO_IA = 100, PRO_VOIX = 30;
 const PRO = [
   ['Toute la Bible, 7 versions', true, true],
