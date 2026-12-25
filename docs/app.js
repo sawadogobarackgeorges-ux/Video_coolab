@@ -2866,6 +2866,20 @@ function afficherPolices() {
 })();
 
 /* ================= Communauté ================= */
+// Réseau chrétien (Supabase). Vide = l'ancienne Communauté reste. La clé est la clé publique « publishable ».
+const RESEAU = { url: '', cle: '' };
+async function lancerReseau() {
+  const v = $('#v-commu');
+  if (!$('#reseau')) {
+    $('#commuMsg').classList.add('cache'); $('#commuRafraichir').onclick = () => allerR(R.page);
+    v.querySelector('.commu-intro').remove();
+    $('#commuOnglets').replaceChildren(...[['fil', 'Fil'], ['groupes', 'Groupes'], ['defis', 'Défis'], ['profil', 'Profil']].map(([k, t]) => el('button', { 'data-r': k, onclick: () => { if (R.moi || k === 'defis') allerR({ nom: k }); } }, t, k === 'defis' ? el('b', { id: 'defiBadge', class: 'cache' }) : null)));
+    v.append(el('div', { id: 'reseau' }));
+  }
+  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.45'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirReseau !== 'function') { $('#reseau').replaceChildren(el('div', { class: 'commu-vide' }, el('h3', {}, 'Pas de connexion'), el('p', {}, 'Vérifie ta connexion internet, puis réessaie.'), el('button', { class: 'btn principal', onclick: lancerReseau }, 'Réessayer'))); return; }
+  ouvrirReseau();
+}
 const COM = { posts: [], reponses: [], filtre: '', type: 'priere', minuteur: null, ouverts: {}, charge: false };
 const TYPES_COM = {
   priere: ['🙏', 'Prière', 'Partage un sujet de prière avec la communauté…'],
@@ -2910,6 +2924,7 @@ async function chargerCommu(silence = false) {
   else if (!silence) dessinerCommu();
 }
 function afficherCommu() {
+  if (RESEAU.url) { lancerReseau(); return; }
   if (DEFI.onglet === 'defis') dessinerDefis();
   chargerDefis();
   document.querySelectorAll('#commuTypes button').forEach(b => b.classList.toggle('on', b.dataset.t === COM.type));
