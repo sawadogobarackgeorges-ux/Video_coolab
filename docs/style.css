@@ -948,26 +948,26 @@ html[data-theme=or]{--fond:#14110d;--fond2:#1b1712;--surface:#1f1a14;--surface2:
 html[data-theme=royal]{--fond:#151027;--fond2:#1c1533;--surface:#1f1838;--surface2:#2a2148;--bleu:#a98cff;--violet:#a98cff;--rose:#ff8fd0;--or:#ffd27a;
   --texte:#f4f0ff;--doux:#a9a0c8;--bord:rgba(169,140,255,.14);--degrade:linear-gradient(100deg,#a98cff,#ffffff 45%,#ffd27a);
   --bouton:linear-gradient(180deg,#b9a0ff,#7652e8);--ombre:0 10px 28px rgba(0,0,0,.5);--clair-btn:#2c2350;--clair-btn2:#221b3f;--ombre-acc:rgba(118,82,232,.4);--bas-btn:#4d32b0}
-html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]){color-scheme:dark}
-html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) body{background:radial-gradient(70% 45% at 90% -5%,var(--ombre-acc),transparent 60%),radial-gradient(60% 40% at 0% 100%,rgba(255,255,255,.03),transparent 60%),var(--fond)}
-html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .degrade{background:var(--degrade);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
-html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) :is(.btn,.pilule,.rond,.micro){background:linear-gradient(180deg,var(--clair-btn),var(--clair-btn2));border:1px solid var(--bord);color:var(--texte);
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal],[data-theme=doree]){color-scheme:dark}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal],[data-theme=doree]) body{background:radial-gradient(70% 45% at 90% -5%,var(--ombre-acc),transparent 60%),radial-gradient(60% 40% at 0% 100%,rgba(255,255,255,.03),transparent 60%),var(--fond)}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal],[data-theme=doree]) .degrade{background:var(--degrade);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal],[data-theme=doree]) :is(.btn,.pilule,.rond,.micro){background:linear-gradient(180deg,var(--clair-btn),var(--clair-btn2));border:1px solid var(--bord);color:var(--texte);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 2px 0 rgba(0,0,0,.4),0 6px 14px rgba(0,0,0,.3)}
-html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) :is(.btn.principal,.ia-envoyer,.voix-jouer.on,#iaMicro.envoi){background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),var(--bouton);color:#fff;
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal],[data-theme=doree]) :is(.btn.principal,.ia-envoyer,.voix-jouer.on,#iaMicro.envoi){background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),var(--bouton);color:#fff;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 0 var(--bas-btn),0 8px 18px var(--ombre-acc)}
 html[data-theme=or] :is(.btn.principal,.ia-envoyer,.voix-jouer.on,#iaMicro.envoi,.menu-liens button.actif,.ia-msg.moi){color:#1d160c}
-html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) :is(.voix-jouer,.ia-msg .ia-outils button,.priere .bas button,.al-actions button){background:var(--surface2);border:1px solid var(--bord);color:var(--texte)}
-html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .menu{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),color-mix(in srgb,var(--surface) 70%,transparent)!important;
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal],[data-theme=doree]) :is(.voix-jouer,.ia-msg .ia-outils button,.priere .bas button,.al-actions button){background:var(--surface2);border:1px solid var(--bord);color:var(--texte)}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal],[data-theme=doree]) .menu{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02)),color-mix(in srgb,var(--surface) 70%,transparent)!important;
   border:1px solid rgba(255,255,255,.1)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 18px 40px rgba(0,0,0,.5)!important}
-html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .indic{box-shadow:0 6px 16px var(--ombre-acc)}
-html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) :is(.ia-saisie,.ia-enreg,.ia-verrou,.voix-puce){background:var(--surface);border-color:var(--bord);box-shadow:0 10px 26px rgba(0,0,0,.4)}
-html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) :is(.zone-priere,.recherche,.champ input,.champ-nu,.heure input,.al-nouvelle input[type=time]){background:var(--surface2);color:var(--texte);border-color:var(--bord)}
-html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) input[type=time]{color-scheme:dark}
-html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .photo-badge{border-color:var(--surface)}
-html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .al-jours button{background:var(--surface2);border-color:var(--bord)}
-html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .al-inter i{background:#45454f}
-html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .parcours-anneau circle{stroke:rgba(255,255,255,.1)}
-html:is([data-theme=nuit],[data-theme=or],[data-theme=royal]) .al-feuille-boite .al-stop{color:var(--doux)}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal],[data-theme=doree]) .indic{box-shadow:0 6px 16px var(--ombre-acc)}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal],[data-theme=doree]) :is(.ia-saisie,.ia-enreg,.ia-verrou,.voix-puce){background:var(--surface);border-color:var(--bord);box-shadow:0 10px 26px rgba(0,0,0,.4)}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal],[data-theme=doree]) :is(.zone-priere,.recherche,.champ input,.champ-nu,.heure input,.al-nouvelle input[type=time]){background:var(--surface2);color:var(--texte);border-color:var(--bord)}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal],[data-theme=doree]) input[type=time]{color-scheme:dark}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal],[data-theme=doree]) .photo-badge{border-color:var(--surface)}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal],[data-theme=doree]) .al-jours button{background:var(--surface2);border-color:var(--bord)}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal],[data-theme=doree]) .al-inter i{background:#45454f}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal],[data-theme=doree]) .parcours-anneau circle{stroke:rgba(255,255,255,.1)}
+html:is([data-theme=nuit],[data-theme=or],[data-theme=royal],[data-theme=doree]) .al-feuille-boite .al-stop{color:var(--doux)}
 
 /* ===== Versions de la Bible ===== */
 .version-pill{display:flex;align-items:center;gap:8px;margin:0 auto 14px;padding:7px 14px 7px 7px;border-radius:999px;background:var(--surface);border:1px solid var(--bord);box-shadow:var(--ombre);color:var(--texte);font-weight:600;font-size:.9rem;max-width:100%}
@@ -1671,3 +1671,46 @@ body.zen .retour-menu{display:none}
 html[data-theme=royal] .avatar:not(.a-photo){color:#2a1f52;text-shadow:none}
 .grille-favoris{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
 @media(max-width:300px){.menu-liens button[data-vue=commu] span{font-size:7.3px;letter-spacing:-.4px}}
+
+/* ===== Thème Nuit dorée (v5.44) : bleu nuit, boutons et filets dorés ===== */
+html[data-theme=doree]{--fond:#091122;--fond2:#0d1830;--surface:#101d38;--surface2:#182849;--bleu:#ecc069;--violet:#ecc069;--rose:#ecc069;--or:#ecc069;--acc:#ecc069;
+  --texte:#f3f1ea;--doux:#a5b0c8;--bord:rgba(236,192,105,.2);--degrade:linear-gradient(100deg,#ecc069,#fff3cf 45%,#d9a441);
+  --bouton:linear-gradient(180deg,#f8dc97,#dba745);--ombre:0 10px 26px rgba(2,6,18,.45);--clair-btn:#1b2c50;--clair-btn2:#13213f;--ombre-acc:rgba(236,192,105,.22);--bas-btn:#8d6521}
+html[data-theme=doree] body{background:radial-gradient(80% 42% at 50% -8%,#1c3a68 0%,transparent 70%),linear-gradient(#0a1429,#070d1b);background-attachment:fixed}
+html[data-theme=doree] :is(.btn.principal,.ia-envoyer,.voix-jouer.on,#iaMicro.envoi){color:#1f1604;border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 0 0 1px rgba(236,192,105,.35),0 6px 18px rgba(236,192,105,.22)}
+html[data-theme=doree] :is(.vp-court,.ia-msg.moi,.avatar:not(.a-photo),.commu-types button.on,.commu-filtres button.on,.commu-onglets button.on){color:#1f1604;text-shadow:none}
+html[data-theme=doree] :is(.commu-onglets button.on){background:var(--bouton);box-shadow:none}
+html[data-theme=doree] .hero{border:1.5px solid rgba(236,192,105,.75);box-shadow:0 0 26px rgba(236,192,105,.18),0 14px 34px rgba(2,6,18,.5)}
+html[data-theme=doree] .hero-voile{background:linear-gradient(180deg,rgba(9,17,34,.1),rgba(9,17,34,.55) 50%,rgba(9,17,34,.95))}
+html[data-theme=doree] :is(.tc-carte,.banniere-quiz){border:1px solid rgba(236,192,105,.4)}
+/* Barre du bas : pleine largeur, le bouton choisi est doré avec un trait au-dessus */
+html[data-theme=doree] .menu-liens button.actif{color:var(--or)}
+html[data-theme=doree] .indic{background:none;box-shadow:none;border-radius:0}
+html[data-theme=doree] .indic::before{content:"";position:absolute;background:linear-gradient(90deg,transparent,var(--or) 25%,var(--or) 75%,transparent);box-shadow:0 0 12px var(--or)}
+@media(max-width:859px){
+  html[data-theme=doree] .menu{left:0;right:0;bottom:0;transform:none;width:100%;max-width:none;border-radius:20px 20px 0 0;padding:6px 8px calc(8px + env(safe-area-inset-bottom));border-width:1px 0 0!important;border-color:rgba(236,192,105,.28)!important;background:#0c1730!important;box-shadow:0 -10px 30px rgba(2,6,18,.5)!important}
+  html[data-theme=doree] .indic::before{left:18%;right:18%;top:-7px;height:2.5px}
+}
+@media(min-width:860px){
+  html[data-theme=doree] .menu{background:#0c1730!important;border-width:0 1px 0 0!important;border-color:rgba(236,192,105,.22)!important}
+  html[data-theme=doree] .indic{background:linear-gradient(90deg,rgba(236,192,105,.18),transparent);border-radius:14px}
+  html[data-theme=doree] .indic::before{left:-12px;top:18%;bottom:18%;width:3px;background:var(--or)}
+}
+
+/* ===== Accès rapide et carte Parolia IA de l'accueil (v5.44) ===== */
+.acces{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:2px 0 18px}
+.acces button{display:grid;justify-items:center;gap:7px;min-height:76px;padding:10px 2px 8px;border-radius:18px;color:var(--texte);font-size:13px;font-weight:600;transition:transform .2s var(--ease)}
+.acces button:active{transform:scale(.94)}
+.acces svg{width:32px;height:32px;color:var(--or)}
+.accueil-titre{margin:4px 4px 6px;font:700 13px var(--sans);letter-spacing:.02em;color:var(--doux)}
+.ia-accueil{position:relative;display:block;width:100%;overflow:hidden;margin:0 0 16px;padding:20px;border-radius:26px;text-align:left;color:#fff;border:1.5px solid rgba(236,192,105,.6);background:radial-gradient(80% 130% at 100% 0,#3560b8,transparent 65%),linear-gradient(120deg,#0f2147,#1d3f86);box-shadow:0 0 22px rgba(236,192,105,.12),var(--ombre)}
+.ia-accueil>svg{position:absolute;right:18px;top:16px;width:46px;height:46px;color:#f6d489}
+.ia-accueil b{display:block;padding-right:60px;font:700 22px/1.2 var(--titre)}
+.ia-accueil small{display:block;margin:6px 60px 16px 0;font-size:14.5px;line-height:1.4;color:#d5def2}
+.ia-accueil span{display:inline-block;padding:11px 20px;border-radius:99px;background:linear-gradient(180deg,#f8dc97,#dba745);color:#1f1604;font-weight:800;font-size:15px}
+@media(max-width:340px){.acces button{font-size:11px}.acces svg{width:27px;height:27px}}
+html[data-theme=doree] .segment button.on{color:#1f1604}
+html[data-theme=doree] :is(#nivJouer,.bq-jouer){background:var(--bouton)!important;color:#1f1604!important}
+html[data-theme=doree] :is(.niv-num,.niv-noeud.actuel::before){color:#1f1604}html[data-theme=doree] .niv-noeud.actuel::before{color:#7a4d00}
+html[data-theme=doree] .hero-voile{background:linear-gradient(180deg,transparent 45%,rgba(9,17,34,.9)),linear-gradient(120deg,rgba(18,82,104,.8),rgba(15,29,64,.86) 52%,rgba(66,30,82,.82))}
+@media(max-width:480px){.tc-carte{gap:12px;padding:16px}.tc-carte b{font-size:1.15rem}.tc-carte-go{padding:8px 12px;font-size:14px}}

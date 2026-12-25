@@ -1098,6 +1098,10 @@ async function demarrer() {
   $('#pPure').checked = !!etat.pure;
   $('#pPure').onchange = e => { etat.pure = e.target.checked; sauver(); appliquerLecture(); };
   $('#lirePure').onclick = () => { etat.pure = !etat.pure; sauver(); appliquerLecture(); $('#pPure').checked = etat.pure; toast(etat.pure ? 'Lecture pure : rien que le texte 📖' : 'Numéros des versets affichés'); };
+  document.querySelectorAll('#acces button').forEach(b => b.onclick = () => ({
+    lire: () => allerVue('lire'), priere: priereDuJour, histoires: () => allerVue('histoires'), mediter: () => allerVue('mediter'), favoris: () => allerVue('favoris')
+  })[b.dataset.acces]());
+  $('#iaAccueil').onclick = () => allerVue('ia');
   $('#btnTempsCalme').onclick = tempsCalme;
   $('#btnPriereJour').onclick = priereDuJour;
   $('#fNote').onclick = () => noteVerset(versetFeuille);
@@ -2725,7 +2729,8 @@ const STYLES_APPLI = [
   { id: 'or', nom: 'Or', desc: 'Sombre et doré', c: ['#14110d', '#e2b766', '#fff1c4'], meta: '#14110d' },
   { id: 'rose', nom: 'Rose', desc: 'Doux et lumineux', c: ['#fdf4f7', '#d6457a', '#f0a35e'], meta: '#fdf4f7' },
   { id: 'nature', nom: 'Nature', desc: 'Vert et paisible', c: ['#f3f8f2', '#2f8a4f', '#d8a43a'], meta: '#f3f8f2' },
-  { id: 'royal', nom: 'Royal', desc: 'Violet profond', c: ['#151027', '#9a7bff', '#ffd27a'], meta: '#151027' }
+  { id: 'royal', nom: 'Royal', desc: 'Violet profond', c: ['#151027', '#9a7bff', '#ffd27a'], meta: '#151027' },
+  { id: 'doree', nom: 'Nuit dorée', desc: 'Bleu nuit et or', c: ['#091122', '#ecc069', '#1d3f86'], meta: '#091122' }
 ];
 function appliquerTheme(id) {
   if (id) document.documentElement.dataset.theme = id; else delete document.documentElement.dataset.theme;
