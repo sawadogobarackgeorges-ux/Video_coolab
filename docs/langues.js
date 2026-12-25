@@ -121,7 +121,7 @@ const LANGUES_BIBLE = [
 /* ================= Langue de l'application (v5.46) =================
    Les textes français du code servent de clés : data/i18n/xx.json donne { "texte français": "traduction" }.
    {0}, {1}… tiennent la place des parties qui changent. Un texte absent reste en français. */
-const LANGUES_MENUS = {"bm": {"nom": "Bamanankan", "langue": "Bambara (Mali)", "z": "Af"}, "de": {}, "dyu": {"nom": "Julakan", "langue": "Dioula (Burkina Faso, Côte d'Ivoire)", "z": "Af"}, "ee": {}, "en": {}, "es": {}, "ff": {"nom": "Fulfulde", "langue": "Peul (Afrique de l'Ouest)", "z": "Af"}, "fon": {"nom": "Fɔngbe", "langue": "Fon (Bénin)", "z": "Af"}, "ha": {}, "ht": {}, "ig": {}, "it": {}, "ln": {}, "mos": {"nom": "Mooré", "langue": "Mooré (Burkina Faso)", "z": "Af"}, "pt": {}, "sw": {}, "twi": {}, "wo": {"nom": "Wolof", "langue": "Wolof (Sénégal)", "z": "Af"}, "yo": {}};
+const LANGUES_MENUS = {"af": {"nom": "Afrikaans", "langue": "Afrikaans (Afrique du Sud)", "z": "Af"}, "am": {"nom": "አማርኛ", "langue": "Amharique (Éthiopie)", "z": "Af"}, "ar": {}, "ben": {}, "bm": {"nom": "Bamanankan", "langue": "Bambara (Mali)", "z": "Af"}, "ces": {}, "cmn": {}, "dan": {}, "de": {}, "dyu": {"nom": "Julakan", "langue": "Dioula (Burkina Faso, Côte d'Ivoire)", "z": "Af"}, "ee": {}, "el": {"nom": "Ελληνικά", "langue": "Grec", "z": "Eu"}, "en": {}, "es": {}, "ff": {"nom": "Fulfulde", "langue": "Peul (Afrique de l'Ouest)", "z": "Af"}, "fi": {"nom": "Suomi", "langue": "Finnois", "z": "Eu"}, "fon": {"nom": "Fɔngbe", "langue": "Fon (Bénin)", "z": "Af"}, "gaz": {}, "ha": {}, "heb": {}, "hin": {}, "hrv": {}, "ht": {}, "hun": {}, "ig": {}, "ind": {}, "it": {}, "jpn": {}, "kg": {"nom": "Kikongo", "langue": "Kikongo (Congo)", "z": "Af"}, "kik": {}, "ko": {"nom": "한국어", "langue": "Coréen", "z": "As"}, "ln": {}, "lug": {}, "mg": {"nom": "Malagasy", "langue": "Malgache (Madagascar)", "z": "Af"}, "mos": {"nom": "Mooré", "langue": "Mooré (Burkina Faso)", "z": "Af"}, "nld": {}, "nob": {}, "nya": {}, "pes": {}, "pol": {}, "pt": {}, "ron": {}, "rus": {}, "rw": {"nom": "Ikinyarwanda", "langue": "Kinyarwanda (Rwanda)", "z": "Af"}, "sna": {}, "so": {"nom": "Soomaali", "langue": "Somali (Somalie)", "z": "Af"}, "srp": {}, "sv": {"nom": "Svenska", "langue": "Suédois", "z": "Eu"}, "sw": {}, "tam": {}, "tel": {}, "tgl": {}, "th": {"nom": "ไทย", "langue": "Thaï", "z": "As"}, "tr": {"nom": "Türkçe", "langue": "Turc", "z": "As"}, "tsn": {}, "twi": {}, "ukr": {}, "urd": {}, "vie": {}, "wo": {"nom": "Wolof", "langue": "Wolof (Sénégal)", "z": "Af"}, "xh": {"nom": "isiXhosa", "langue": "Xhosa (Afrique du Sud)", "z": "Af"}, "yo": {}, "zu": {"nom": "isiZulu", "langue": "Zoulou (Afrique du Sud)", "z": "Af"}};
 const LG = { dico: null, motifs: [], livres: null, vus: new WeakMap() };
 const langueChoisie = () => etat.langue || 'fr';
 const locale = () => ({ fr: 'fr-FR', en: 'en-GB', ht: 'fr-FR' })[langueChoisie()] || langueChoisie();
@@ -165,6 +165,9 @@ const guetteur = new MutationObserver(l => { for (const m of l) { if (m.type ===
 async function appliquerLangue() {
   const c = langueChoisie();
   document.documentElement.lang = c;
+  const rtl = ['ar', 'heb', 'pes', 'urd'].includes(c);
+  document.documentElement.toggleAttribute('data-rtl', rtl && !!LANGUES_MENUS[c]);
+  document.documentElement.toggleAttribute('data-rtl-verset', !!versionActuelle().rtl);
   guetteur.disconnect();
   if (LANGUES_MENUS[c]) {
     try { LG.dico = await fetch(`data/i18n/${c}.json?v=5.46`).then(r => { if (!r.ok) throw r; return r.json(); }); } catch (e) { LG.dico = null; }

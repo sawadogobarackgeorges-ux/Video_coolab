@@ -314,7 +314,7 @@ function afficherAccueil() {
   const box = $('#joursSemaine'); box.innerHTML = ''; let nb = 0;
   for (let i = 6; i >= 0; i--) {
     const d = new Date(); d.setDate(d.getDate() - i); const lu = etat.lus.includes(jourCle(d)); if (lu) nb++;
-    box.append(el('div', { class: `jour${lu ? ' lu' : ''}${i === 0 ? ' aujourdhui' : ''}` }, d.toLocaleDateString(locale(), { weekday: 'short' }).replace('.', ''), el('i', {}, lu ? '🔥' : '')));
+    box.append(el('div', { class: `jour${lu ? ' lu' : ''}${i === 0 ? ' aujourdhui' : ''}` }, d.toLocaleDateString(locale(), { weekday: 'short' }).replace('.', '').slice(0, 4), el('i', {}, lu ? '🔥' : '')));
   }
   $('#semaineMsg').textContent = nb === 7 ? 'Semaine parfaite ! 🏆' : nb ? `${nb} jour${nb > 1 ? 's' : ''} de lecture cette semaine. Continue !` : 'Commence ta série aujourd\'hui ✨';
 
