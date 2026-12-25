@@ -364,7 +364,7 @@ function afficherFavoris() {
   afficherEtude();
   const z = $('#listeFavoris'); z.innerHTML = '';
   if (!etat.favoris.length) {
-    z.append(el('div', { class: 'vide', style: 'grid-column:1/-1' }, el('img', { src: 'icons/app.png', alt: '' }), el('p', {}, 'Pas encore de favoris. Touche ❤️ sur un verset pour le garder ici.')));
+    z.append(el('div', { class: 'vide', style: 'grid-column:1/-1' }, el('img', { src: 'icons/app.webp', alt: '' }), el('p', {}, 'Pas encore de favoris. Touche ❤️ sur un verset pour le garder ici.')));
     return;
   }
   [...etat.favoris].reverse().forEach((f, i) => z.append(carteCitation(f, i)));
@@ -414,7 +414,7 @@ async function imageVerset(v, graine) {
   x.drawImage(await chargerImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(paysage(graine, W, H))), 0, 0, W, H);
   const voile = x.createLinearGradient(0, 0, 0, H); voile.addColorStop(0, 'rgba(17,12,36,.15)'); voile.addColorStop(.45, 'rgba(17,12,36,.5)'); voile.addColorStop(1, 'rgba(17,12,36,.9)');
   x.fillStyle = voile; x.fillRect(0, 0, W, H);
-  try { const logo = await chargerImage('icons/app.png'); x.drawImage(logo, W / 2 - 60, 80, 120, 120); } catch (e) {}
+  try { const logo = await chargerImage('icons/app.webp'); x.drawImage(logo, W / 2 - 60, 80, 120, 120); } catch (e) {}
   x.textAlign = 'center';
   let taille = 66, lignes;
   do { x.font = `italic 500 ${taille}px Lora, Georgia, serif`; lignes = decouperLignes(x, `« ${v.text} »`, W - 170); taille -= 2; } while (lignes.length * taille * 1.42 > 720 && taille > 32);
@@ -2367,7 +2367,7 @@ function bulleIA(m, animer = false) {
     el('button', { onclick: async () => { try { await navigator.clipboard.writeText(texteSimple(m.text)); toast('Copié ✓'); } catch (e) {} } }, '📋 Copier'),
     el('button', { onclick: () => partagerTexte(`${texteSimple(m.text)}\n\n✨ Parolia IA : ${LIEN_APP}`) }, '📤 Partager'));
   const b = el('div', { class: 'ia-msg ia' + (m.err ? ' erreur' : '') },
-    el('div', { class: 'ia-tete' }, el('img', { src: 'icons/app.png', alt: '' }), el('b', {}, 'Parolia IA')), corps);
+    el('div', { class: 'ia-tete' }, el('img', { src: 'icons/app.webp', alt: '' }), el('b', {}, 'Parolia IA')), corps);
   corps.addEventListener('click', e => { const a = e.target.closest('.ia-ref'); if (a) { e.preventDefault(); ouvrirRef(a); } });
   if (m.err) {
     corps.innerHTML = texteRiche(m.text);
@@ -2391,7 +2391,7 @@ function afficherIA() {
   majReste();
   const fil = $('#iaFil');
   if (!etat.ia.length) {
-    fil.replaceChildren(el('div', { class: 'ia-bienvenue' }, el('div', { class: 'ia-orbe' }, el('img', { src: 'icons/app.png', alt: '' })),
+    fil.replaceChildren(el('div', { class: 'ia-bienvenue' }, el('div', { class: 'ia-orbe' }, el('img', { src: 'icons/app.webp', alt: '' })),
       el('h3', {}, `${etat.prenom ? etat.prenom + ', q' : 'Q'}ue veux-tu découvrir ?`),
       el('p', {}, 'Je connais toute la Bible. Pose-moi une question, demande un verset, une prière ou une explication.')));
   } else fil.replaceChildren(...etat.ia.map(m => bulleIA(m)));
@@ -2442,7 +2442,7 @@ function ouvrirPro(raison) {
   const fermer = () => { f.remove(); document.body.classList.remove('pro-ouvert'); };
   const cel = v => el('td', {}, v === true ? el('span', { class: 'pro-oui', role: 'img', 'aria-label': 'Inclus' }, '✓') : v === false ? el('span', { class: 'pro-nope', role: 'img', 'aria-label': 'Non inclus' }, '–') : el('b', {}, v));
   const ciel = el('div', { class: 'pro-ciel', 'aria-hidden': 'true' });
-  ciel.innerHTML = '<i class="pro-rayon"></i><img src="icons/app.png" alt="">'
+  ciel.innerHTML = '<i class="pro-rayon"></i><img src="icons/app.webp" alt="">'
     + '<svg viewBox="0 0 1200 260" preserveAspectRatio="none"><path fill="#cfe0ff" d="M0 150C80 60 210 60 280 150C350 90 470 90 540 160C640 90 760 90 850 150C930 40 1110 40 1200 130V260H0Z"/>'
     + '<path fill="#fff" d="M0 210C90 120 230 130 310 205C400 140 520 150 600 210C700 150 820 150 900 205C980 120 1120 120 1200 190V260H0Z"/></svg>';
   f.append(
@@ -2526,7 +2526,7 @@ async function envoyerIA(texte, affiche) {
     try { const c = 'i' + Date.now(); await garderVoix(c, v.blob); m.a = c; m.s = Math.round(v.sec); } catch (e) {}
   }
   etat.ia.push(m); $('#iaFil').append(bulleIA(m)); mission('ia');
-  const ecrit = el('div', { class: 'ia-msg ia ia-ecrit' }, el('img', { src: 'icons/app.png', alt: '' }), el('span', {}, 'Parolia réfléchit'), el('i'), el('i'), el('i')); $('#iaFil').append(ecrit);
+  const ecrit = el('div', { class: 'ia-msg ia ia-ecrit' }, el('img', { src: 'icons/app.webp', alt: '' }), el('span', {}, 'Parolia réfléchit'), el('i'), el('i'), el('i')); $('#iaFil').append(ecrit);
   ecrit.scrollIntoView({ behavior: 'smooth', block: 'end' });
   iaOccupe = true; $('#iaEnvoyer').disabled = true;
   const r = await Promise.race([
@@ -3053,7 +3053,7 @@ function feteBienvenue() {
   ];
   const cv = el('canvas', { class: 'fete-ciel' });
   const boite = el('div', { class: 'fete-boite' },
-    el('img', { class: 'fete-logo', src: 'icons/app.png', alt: '' }),
+    el('img', { class: 'fete-logo', src: 'icons/app.webp', alt: '' }),
     ...lignes.map(([c, t]) => el('p', { class: 'fete-l ' + c }, t)));
   const bouton = el('button', { class: 'btn principal large fete-go' }, 'Commencer mon aventure 🚀');
   const o = el('div', { class: 'fete' }, cv, boite, bouton);
@@ -3136,7 +3136,7 @@ function ecranGuide(e, os) {
     const apps = ['📷', '💬', '🎵', '📞', '⚙️', '🗓️', '🧭', ''];
     const grille = el('div', { class: 'gi-maison' });
     apps.forEach((a, i) => grille.append(i === 5
-      ? el('div', { class: 'gi-app gi-vise' }, el('img', { src: 'icons/app.png', alt: '' }), el('small', {}, 'Parolia'))
+      ? el('div', { class: 'gi-app gi-vise' }, el('img', { src: 'icons/app.webp', alt: '' }), el('small', {}, 'Parolia'))
       : el('div', { class: 'gi-app' }, el('span', {}, a), el('small', {}, ''))));
     t.append(etat_, el('div', { class: 'gi-heure' }, '9:41'), grille);
     return t;
@@ -3149,18 +3149,18 @@ function ecranGuide(e, os) {
     if (c) r.append(el('span', { class: 'gi-cible gi-vise', style: 'left:' + c[0] + '%;top:' + c[1] + '%;width:' + c[2] + '%;height:' + c[3] + '%' }));
     if (e === 'confirmer') r.append(el('div', { class: 'gi-voile' }), el('div', { class: 'gi-dialogue' },
       el('p', {}, 'Installer l’application'),
-      el('div', { class: 'gi-mini' }, el('img', { src: 'icons/app.png', alt: '' }), el('div', {}, el('b', {}, 'Parolia'), el('small', {}, dom))),
+      el('div', { class: 'gi-mini' }, el('img', { src: 'icons/app.webp', alt: '' }), el('div', {}, el('b', {}, 'Parolia'), el('small', {}, dom))),
       el('div', { class: 'gi-btns' }, el('span', {}, 'Annuler'), el('span', { class: 'gi-vise gi-ok' }, 'Installer'))));
     return r;
   }
   t.append(etat_, page);
   if (e === 'menuIos') t.append(el('div', { class: 'gi-voile' }), el('div', { class: 'gi-menu ios' },
-    el('div', { class: 'gi-mini' }, el('img', { src: 'icons/app.png', alt: '' }), el('div', {}, el('b', {}, 'Parolia'), el('small', {}, dom))),
+    el('div', { class: 'gi-mini' }, el('img', { src: 'icons/app.webp', alt: '' }), el('div', {}, el('b', {}, 'Parolia'), el('small', {}, dom))),
     el('div', {}, 'Copier'), el('div', {}, 'Ajouter à la liste de lecture'), el('div', {}, 'Ajouter un signet'), el('div', {}, 'Ajouter aux favoris'),
     el('div', { class: 'gi-vise' }, 'Sur l’écran d’accueil  ⊞'), el('div', {}, 'Imprimer')));
   if (e === 'ajouter') t.append(el('div', { class: 'gi-voile' }), el('div', { class: 'gi-ios-ajout' },
     el('div', { class: 'gi-ios-tete' }, el('span', {}, 'Annuler'), el('b', {}, 'Ajouter à l’écran'), el('span', { class: 'gi-vise gi-ok' }, 'Ajouter')),
-    el('div', { class: 'gi-mini' }, el('img', { src: 'icons/app.png', alt: '' }), el('div', {}, el('b', {}, 'Parolia'), el('small', {}, dom)))));
+    el('div', { class: 'gi-mini' }, el('img', { src: 'icons/app.webp', alt: '' }), el('div', {}, el('b', {}, 'Parolia'), el('small', {}, dom)))));
   t.append(el('div', { class: 'gi-barre bas' }, el('span', { class: 'gi-adr' + (e === 'adresse' ? ' gi-vise' : '') }, 'ᴀA  ' + dom + '  ↻')),
     el('div', { class: 'gi-ios-outils' }, el('span', {}, '‹'), el('span', {}, '›'),
       el('span', { class: e === 'partager' ? 'gi-vise' : '' }, '⬆'), el('span', {}, '📖'), el('span', {}, '⧉')));
@@ -3217,7 +3217,7 @@ function ouvrirDansNavigateur() {
 function banniereNavInterne() {
   if (!navInterne() || $('.gi-banniere.interne')) return;
   const b = el('div', { class: 'gi-banniere interne' },
-    el('img', { src: 'icons/app.png', alt: '' }),
+    el('img', { src: 'icons/app.webp', alt: '' }),
     el('div', {}, el('b', {}, 'Ouvre Parolia dans ' + (/android/i.test(navigator.userAgent) ? 'Chrome' : 'Safari')), el('small', {}, 'Ici, l\'appli ne peut pas s\'installer')),
     el('button', { class: 'gi-voir', onclick: ouvrirDansNavigateur }, 'Ouvrir'),
     el('button', { class: 'gi-x', 'aria-label': 'Fermer', onclick: () => b.remove() }, '✕'));
@@ -3228,7 +3228,7 @@ function banniereInstallation() {
   if (navInterne()) return banniereNavInterne();
   if (estInstallee() || etat.banInst || $('.gi-banniere')) return;
   const b = el('div', { class: 'gi-banniere' },
-    el('img', { src: 'icons/app.png', alt: '' }),
+    el('img', { src: 'icons/app.webp', alt: '' }),
     el('div', {}, el('b', {}, 'Installe Parolia'), el('small', {}, 'Comme une vraie appli, en 1 minute')),
     el('button', { class: 'gi-voir', onclick: () => { b.remove(); guideInstallation(); } }, 'Voir comment'),
     el('button', { class: 'gi-x', 'aria-label': 'Fermer', onclick: () => { etat.banInst = 1; sauver(); b.remove(); } }, '✕'));
@@ -3803,7 +3803,7 @@ async function dessinerPhoto(c, v, o) {
   x.font = '800 44px Jakarta, system-ui, sans-serif'; x.fillStyle = '#ffd76a';
   x.fillText(v.ref, W / 2, y0 + lignes.length * hl + 70);
   x.shadowBlur = 0;
-  try { const logo = await chargerImage('icons/app.png'); x.drawImage(logo, W / 2 - 110, H - 96, 44, 44); } catch (e) {}
+  try { const logo = await chargerImage('icons/app.webp'); x.drawImage(logo, W / 2 - 110, H - 96, 44, 44); } catch (e) {}
   x.font = '700 26px Jakarta, system-ui, sans-serif'; x.fillStyle = 'rgba(255,255,255,.85)'; x.textAlign = 'left';
   x.fillText('Parolia', W / 2 - 54, H - 64);
 }

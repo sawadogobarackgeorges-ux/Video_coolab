@@ -1,6 +1,7 @@
 /* Parolia — service worker : hors ligne + rappels */
+// À chaque mise en ligne : augmenter VERSION, et ?v= ici ET dans index.html (sinon l'ancienne copie reste)
 const VERSION = 'parolia-v90';
-const COQUILLE = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/app.png', 'img/ui/feu.webp', 'img/ui/eclair.webp', 'img/ui/coeur.webp', 'icons/logo.svg', 'fonts/Lora-italic.woff2', 'fonts/Lora-normal.woff2', 'fonts/PlusJakartaSans-normal.woff2', 'icons/badge.png', 'data/books.json', 'data/versets.json', 'data/quiz.json', 'audio/debut_h.mp3', 'audio/debut_l.mp3', 'icons/logo-512.webp', 'fonts/Cinzel-normal.woff2', 'fonts/PlayfairDisplay-italic.woff2'];
+const COQUILLE = ['./', 'index.html', 'style.css?v=5.44', 'app.js?v=5.44', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/app.webp', 'icons/favicon-48.png', 'img/ui/feu.webp', 'img/ui/eclair.webp', 'img/ui/coeur.webp', 'icons/logo.svg', 'fonts/Lora-italic.woff2', 'fonts/Lora-normal.woff2', 'fonts/PlusJakartaSans-normal.woff2', 'icons/badge.png', 'data/books.json', 'data/versets.json', 'data/quiz.json', 'audio/debut_h.mp3', 'audio/debut_l.mp3', 'icons/logo-512.webp', 'fonts/Cinzel-normal.woff2', 'fonts/PlayfairDisplay-italic.woff2', 'fonts/PlayfairDisplay-normal.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(COQUILLE)).then(() => self.skipWaiting()));
@@ -16,14 +17,23 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open('parolia-bible').then(async c => (await c.match(e.request)) || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; })));
     return;
   }
+  // Images, polices, sons et fichiers numérotés (?v=) : la copie d'abord, l'ouverture est immédiate.
+  // La copie est refaite quand VERSION change.
+  if (/\/(img|icons|fonts|audio)\/|\/data\/(books|versets|quiz)\.json$/.test(url.pathname) || url.searchParams.has('v')) {
+    e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(n => {
+      if (n.status === 200) { const c = n.clone(); caches.open(VERSION).then(x => x.put(e.request, c)).catch(() => {}); }
+      return n;
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(x => x || Response.error()))));
+    return;
+  }
   // Le reste : réseau d'abord (pour les mises à jour), sinon la copie hors ligne.
-  // Réseau très lent : au bout de 5 s, on montre la copie si elle existe.
+  // Réseau très lent : au bout de 2,5 s, on montre la copie si elle existe.
   const copie = () => caches.match(e.request, { ignoreSearch: true });
   const reseau = fetch(e.request).then(r => {
     if (r.status === 200) { const c = r.clone(); caches.open(VERSION).then(x => x.put(e.request, c)).catch(() => {}); }
     return r;
   });
-  const lent = new Promise(ok => setTimeout(ok, 5000)).then(copie).then(r => r || reseau);
+  const lent = new Promise(ok => setTimeout(ok, 2500)).then(copie).then(r => r || reseau);
   e.respondWith(Promise.race([reseau, lent]).catch(() => copie().then(r => r || (e.request.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
 });
 

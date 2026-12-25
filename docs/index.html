@@ -8,9 +8,12 @@
 <meta name="theme-color" content="#f4f7fc">
 <script>try{var e=JSON.parse(localStorage.getItem('parolia')||'{}');if(e.theme)document.documentElement.dataset.theme=e.theme;if(e.police)document.documentElement.dataset.police=e.police}catch(x){}</script>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/favicon-48.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css">
+<link rel="preload" as="font" type="font/woff2" href="fonts/PlusJakartaSans-normal.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/PlayfairDisplay-normal.woff2" crossorigin>
+<link rel="preload" as="script" href="app.js?v=5.44">
+<link rel="stylesheet" href="style.css?v=5.44">
 </head>
 <body>
 <canvas id="fond" aria-hidden="true"></canvas>
@@ -114,7 +117,7 @@
   <div class="tour-piste" id="tourPiste">
     <section class="tour-slide" style="--c1:#ffb347;--c2:#ff7a59">
       <div class="ts-visuel">
-        <div class="ts-tel"><div class="ts-notif"><img src="icons/icon-192.png" alt=""><div><b>📖 Psaume 23:1</b><span>« L'Éternel est mon berger : je ne manquerai de rien. »</span></div></div><div class="ts-notif n2"><img src="icons/icon-192.png" alt=""><div><b>⏰ 06:00</b><span>C'est l'heure de ta lecture 🙏</span></div></div></div>
+        <div class="ts-tel"><div class="ts-notif"><img src="icons/app.webp" alt=""><div><b>📖 Psaume 23:1</b><span>« L'Éternel est mon berger : je ne manquerai de rien. »</span></div></div><div class="ts-notif n2"><img src="icons/app.webp" alt=""><div><b>⏰ 06:00</b><span>C'est l'heure de ta lecture 🙏</span></div></div></div>
       </div>
       <h2>Un verset <span class="degrade">chaque jour</span></h2><p>Le verset arrive en entier dans tes notifications, avec un rappel pour lire ta Bible.</p>
     </section>
@@ -169,7 +172,7 @@
 <!-- Bienvenue (première ouverture) -->
 <div id="bienvenue" class="ecran-plein cache">
   <div class="bv">
-    <img class="bv-logo" src="icons/app.png" alt="">
+    <img class="bv-logo" src="icons/app.webp" alt="">
     <div class="bv-etapes"><i class="on"></i><i></i></div>
     <div class="bv-etape" id="bvE1">
       <h2>Bienvenue sur <span class="degrade">Parolia</span></h2>
@@ -207,7 +210,7 @@
 <div id="coquille" class="coquille cache">
   <!-- Menu latéral (tablette) / barre du bas (téléphone) -->
   <nav class="menu" id="menu">
-    <img class="menu-logo" src="icons/app.png" alt="Parolia">
+    <img class="menu-logo" src="icons/app.webp" alt="Parolia">
     <div class="menu-liens">
       <i class="indic" id="indic"></i>
       <button data-vue="accueil" class="actif"><svg><use href="#m-accueil"/></svg><span>Accueil</span></button>
@@ -253,7 +256,7 @@
           </div>
           <div class="points-hero" id="pointsHero"></div>
         </div>
-        <img class="hero-logo" src="icons/app.png" alt="">
+        <img class="hero-logo" src="icons/app.webp" alt="">
       </article>
 
       <!-- Mission du jour -->
@@ -280,7 +283,7 @@
 
       <!-- Bulle « As-tu lu ? » -->
       <div class="bulle-zone" id="bulleZone">
-        <div class="bulle-perso"><img src="icons/app.png" alt=""><i></i><i></i></div>
+        <div class="bulle-perso"><img src="icons/app.webp" alt=""><i></i><i></i></div>
         <div class="bulle" id="bulle">
           <p id="bulleTexte">As-tu lu ta Bible aujourd'hui&nbsp;?</p>
         </div>
@@ -686,6 +689,6 @@
 </div>
 
 <div id="toast" class="toast"></div>
-<script src="app.js"></script>
+<script src="app.js?v=5.44"></script>
 </body>
 </html>
