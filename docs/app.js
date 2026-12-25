@@ -171,11 +171,10 @@ function salutation() {
   return `${mot}${etat.prenom ? ', ' + etat.prenom : ''} 👋`;
 }
 function dessinerSalut() {
-  const h = new Date().getHours(), mot = salutation().replace(/ 👋$/, '').split(', ')[0];
+  const mot = salutation().replace(/ 👋$/, '').split(', ')[0];
   const jour = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   $('#salut').replaceChildren(
-    el('i', { class: 'salut-astre' }, svgIc(h >= 6 && h < 18 ? 'i-soleil' : 'i-lune')),
-    el('span', {}, el('b', {}, etat.prenom ? `${mot}, ` : mot, etat.prenom ? el('em', {}, etat.prenom) : null), el('small', {}, jour.charAt(0).toUpperCase() + jour.slice(1))));
+    el('span', {}, el('small', {}, jour), el('b', {}, etat.prenom ? `${mot}, ${etat.prenom}` : mot)));
 }
 const initiale = () => (etat.prenom || '✦').trim().charAt(0).toUpperCase();
 function majCompteurs() {
@@ -198,7 +197,7 @@ function cielDeLHeure() {
 function afficherVerset(anime = true) {
   const v = versetDuJour();
   const fond = $('#heroFond'); fond.style.opacity = 0;
-  setTimeout(() => { fond.style.backgroundImage = urlPaysage(cielDeLHeure() + 7 * (numJour() + etat.decalage)); fond.style.opacity = 1; }, anime ? 150 : 0);
+  setTimeout(() => { fond.style.backgroundImage = `url(img/scenes/${['18', '31', '01', '32', '05'][(((numJour() + etat.decalage) % 5) + 5) % 5]}.webp)`; fond.style.opacity = 1; }, anime ? 150 : 0);
   const bq = $('#vjTexte'); bq.innerHTML = '';
   `« ${v.text} »`.split(' ').forEach((m, k) => bq.append(el('span', { style: anime ? `animation-delay:${.2 + k * .04}s` : 'animation:none;opacity:1;filter:none;transform:none' }, m), ' '));
   $('#vjRef').textContent = v.ref;
@@ -515,7 +514,7 @@ function afficherPlans() {
   Object.entries(PLANS).forEach(([id, p], i) => {
     const n = planJours(id).length, actif = id === etat.plan;
     zone.append(el('div', { class: `carte plan${actif ? ' actif' : ''}`, style: `animation-delay:${i * .06}s` },
-      el('div', { class: 'plan-haut', style: `background:${p.couleur}` }, p.emoji),
+      el('div', { class: 'plan-haut' }, p.emoji),
       el('div', { class: 'plan-corps' }, el('h3', {}, p.nom), el('p', { class: 'petit' }, p.desc),
         el('div', { class: 'meta' },
           el('span', { class: 'pastille' }, actif ? `En cours · jour ${Math.min(etat.planJour + 1, n)}/${n}` : `${n} jours`),
@@ -940,6 +939,7 @@ addEventListener('resize', () => { const a = document.querySelector('.menu-liens
 
 /* ================= Fond animé ================= */
 function fondAnime() {
+  return; // style sobre (v5.44) : plus de points qui flottent
   const cv = $('#fond'), x = cv.getContext('2d'); let W, H; const pts = [];
   const taille = () => { W = cv.width = innerWidth * devicePixelRatio; H = cv.height = innerHeight * devicePixelRatio; };
   taille(); addEventListener('resize', taille);
@@ -1261,7 +1261,7 @@ function assemblerApp(intro) {
     ], { duration: 950, delay: delai, easing: 'cubic-bezier(.18,1.12,.32,1)', fill: 'backwards' });
   };
   [...document.querySelectorAll('#v-accueil > *')].filter(visible).forEach((e, i) => venir(e, .75, 60 + i * 90));
-  document.querySelectorAll('.compteur,.haut-droite > *').forEach((e, i) => venir(e, .6, 250 + i * 55));
+  document.querySelectorAll('.haut-gauche > *,.haut-centre,.haut-droite > *').forEach((e, i) => venir(e, .6, 250 + i * 55));
   $('#menu').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 350, fill: 'backwards' });
   document.querySelectorAll('.menu-liens button').forEach((e, i) => venir(e, .6, 300 + i * 55));
   setTimeout(() => coquille.classList.remove('assemble'), 2000);
@@ -1437,7 +1437,6 @@ function afficherChemin() {
   const ch = $('#nivChemin'); ch.replaceChildren();
   for (let n = 1; n <= max; n++) {
     if ((n - 1) % 66 === 0) ch.append(el('div', { class: 'niv-palier' },
-      el('i', { class: 'med', style: `background-image:url(img/med/${tourDuNiveau(n) === 1 ? 'question' : 'priere'}.webp)` }),
       el('span', {}, el('b', {}, `Tour ${tourDuNiveau(n)}`), el('small', {}, tourDuNiveau(n) === 1 ? 'De la Genèse à l\'Apocalypse' : 'Encore plus difficile'))));
     const x = Math.round(Math.sin(n * 0.9) * 70), c = COULEURS_NIV[n % COULEURS_NIV.length];
     if (n > 1 && (n - 1) % 66 !== 0) ch.append(el('div', { class: 'niv-trait', style: `--x:${Math.round((x + Math.sin((n - 1) * 0.9) * 70) / 2)}` }));
@@ -2145,18 +2144,42 @@ function iconiserTout(rac) {
   rac.querySelectorAll('button, .btn')
     .forEach(iconiser);
 }
+/* Style sobre (v5.44) : aucun émoji dans l'interface. Seul, il devient une icône au trait ;
+   dans une phrase, il disparaît. Les messages des gens et de l'IA ne sont pas touchés. */
+const EMOJI = '(?:\\p{Emoji_Presentation}|\\p{Extended_Pictographic}\\uFE0F)[\\u{1F3FB}-\\u{1F3FF}\\uFE0F]*(?:\\u200D\\p{Extended_Pictographic}\\uFE0F?)*';
+const RE_EMOJI = new RegExp(EMOJI, 'gu'), RE_QUE_EMOJI = new RegExp(`^\\s*(?:${EMOJI}\\s*)+$`, 'u');
+const TRAITS = {
+  'i-colombe': '🕊', 'i-bouclier': '🛡', 'i-ble': '🌾🌱🌿🍞', 'i-note': '🎵🎶🎹🥁🎼', 'i-duo': '🎭', 'i-parchemin': '📜', 'i-croix': '✝⛪', 'i-agenda': '🗓📅📆',
+  'i-lampe': '💡🧠', 'i-lune': '🌙🌌🌃', 'i-soleil': '🌅☀🌤🌄🌞', 'i-bougie': '🙏🕯🔥', 'i-couronne': '👑🦁', 'i-trophee': '🏆⭐🌟🥇🎖🎯', 'i-cadenas': '🔒',
+  'i-coeur': '❤💛💙💜🧡💚💖💞💝', 'i-video': '🎬📺', 'i-cloche': '🔔⏰', 'i-tel': '📲📱', 'i-livre': '📖📚📕📗📘📙', 'i-pluie': '🌧☁⛈☔', 'i-vague': '🌊💧', 'i-muet': '🔇🔕', 'i-son': '🔊', 'i-hp': '🔈🔉📢', 'i-chrono': '⏱⏳⌛',
+  'i-groupe': '👥👪🤝', 'i-loupe': '🔎🔍', 'i-plume': '✍📝🖋', 'i-image': '🖼📷📸', 'i-casque': '🎧', 'i-partager': '📤', 'i-telecharger': '⬇💾📥', 'i-check': '✅', 'i-x': '❌', 'i-poubelle': '🗑', 'i-micro': '🎤🎙'
+};
+const HORS_SOBRE = '#iaFil,.commu-texte,.commu-rep p,.texte-chapitre,textarea,input,script,style,.tour,.intro';
+function traitDe(t) { for (const [ic, l] of Object.entries(TRAITS)) if ([...l].some(c => t.includes(c))) return ic; return 'i-ia'; }
+function sobre(rac) {
+  if (!rac || rac.nodeType !== 1 || rac.closest(HORS_SOBRE)) return;
+  const w = document.createTreeWalker(rac, NodeFilter.SHOW_TEXT), l = [];
+  let t; while ((t = w.nextNode())) if (t.data.search(RE_EMOJI) >= 0 && !t.parentElement.closest(HORS_SOBRE)) l.push(t);
+  for (const x of l) {
+    if (RE_QUE_EMOJI.test(x.data) && x.parentElement.childNodes.length === 1) { const s = svgIc(traitDe(x.data)); s.classList.add('ic-l'); x.replaceWith(s); }
+    else x.data = x.data.replace(RE_EMOJI, '').replace(/ {2,}/g, ' ').replace(/^ | $/g, m => x.previousSibling || x.nextSibling ? m : '');
+  }
+}
 iconiserTout(document.body);
+sobre(document.body);
 new MutationObserver(ms => ms.forEach(m => {
   if (m.type === 'characterData') {
     const b = m.target.parentElement
       && m.target.parentElement.closest('button, .btn');
     if (b) iconiser(b);
+    sobre(m.target.parentElement);
   } else {
     m.addedNodes.forEach(n => {
-      if (n.nodeType === 1) iconiserTout(n);
+      if (n.nodeType === 1) { iconiserTout(n); sobre(n); }
       else if (n.parentElement) {
         const b = n.parentElement.closest('button, .btn');
         if (b) iconiser(b);
+        sobre(n.parentElement);
       }
     });
   }
