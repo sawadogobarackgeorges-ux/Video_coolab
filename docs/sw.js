@@ -1,5 +1,5 @@
 /* Parolia — service worker : hors ligne + rappels */
-const VERSION = 'parolia-v75';
+const VERSION = 'parolia-v76';
 const COQUILLE = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/app.png', 'img/ui/feu.webp', 'img/ui/eclair.webp', 'img/ui/coeur.webp', 'icons/logo.svg', 'fonts/Lora-italic.woff2', 'fonts/Lora-normal.woff2', 'fonts/PlusJakartaSans-normal.woff2', 'icons/badge.png', 'data/books.json', 'data/versets.json', 'data/quiz.json', 'audio/generique.mp3'];
 
 self.addEventListener('install', e => {
@@ -16,9 +16,15 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open('parolia-bible').then(async c => (await c.match(e.request)) || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; })));
     return;
   }
-  // Le reste : réseau d'abord (pour les mises à jour), sinon la copie hors ligne
-  e.respondWith(fetch(e.request).then(r => { if (r.ok) caches.open(VERSION).then(c => c.put(e.request, r.clone())); return r; })
-    .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
+  // Le reste : réseau d'abord (pour les mises à jour), sinon la copie hors ligne.
+  // Réseau très lent : au bout de 5 s, on montre la copie si elle existe.
+  const copie = () => caches.match(e.request, { ignoreSearch: true });
+  const reseau = fetch(e.request).then(r => {
+    if (r.status === 200) { const c = r.clone(); caches.open(VERSION).then(x => x.put(e.request, c)).catch(() => {}); }
+    return r;
+  });
+  const lent = new Promise(ok => setTimeout(ok, 5000)).then(copie).then(r => r || reseau);
+  e.respondWith(Promise.race([reseau, lent]).catch(() => copie().then(r => r || (e.request.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
 });
 
 const jourCle = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

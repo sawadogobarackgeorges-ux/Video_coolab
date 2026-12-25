@@ -17,7 +17,7 @@ android {
         applicationId "com.parolia.app"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode parolia_versionCode
-        versionName "1.0"
+        versionName "5.30"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

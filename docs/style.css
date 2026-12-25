@@ -1583,3 +1583,31 @@ html.lecture-pure .texte-chapitre{text-align:justify;hyphens:auto}
   .jour i{width:28px;height:28px;font-size:13px}.jour{min-width:0}
   .bd{font-size:1.1rem}.bd-ligne{gap:3px}
 }
+
+/* ===== v5.30 ===== */
+.sous-ligne{display:block;margin-top:2px;font-weight:500}
+a.ligne{color:inherit;text-decoration:none}
+.chercher-tout{width:100%;grid-column:1/-1;white-space:normal}
+.resultats{display:grid;gap:10px}
+.resultat{display:grid;gap:4px;text-align:left;padding:14px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--bord);color:var(--texte)}
+.resultat span{font-family:var(--serif);line-height:1.5;overflow-wrap:anywhere}
+/* Écrans courts (téléphone couché, petit téléphone) : tout reste visible ou défile */
+.tour-piste{min-height:0}
+.tour-slide{overflow-y:auto;justify-content:safe center}
+.fete,.al-sonne,.df-jeu{overflow-y:auto}
+.fete,.al-sonne{justify-content:safe center}
+.fete>*,.al-sonne>*,.df-jeu>*{flex-shrink:0}
+.df-zone{flex-shrink:0;justify-content:safe center}
+@media (max-height:700px){
+  .ts-visuel{zoom:.72}.tour-slide h2{font-size:26px;margin:14px 0 6px}.tour-slide p{font-size:15px}
+  .tour-bas{padding-top:10px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  .fete{gap:12px;padding-top:16px}.fete-boite{gap:8px}.fete-logo{width:64px;height:64px}.fete-l{font-size:15px}.fete-l.grand{font-size:26px}.fete-l.verset{font-size:17px}
+}
+@media (max-width:340px){#tourSuivant{min-width:0}.tour-bas{gap:8px;padding-left:14px;padding-right:14px}.tour-points{gap:4px}.tour-points i{width:6px}.tour-points i.on{width:16px}}
+@media (orientation:landscape) and (max-height:480px){
+  .tour-slide{display:grid;grid-template-columns:auto minmax(0,420px);grid-template-rows:1fr 1fr;column-gap:36px;justify-content:center;align-content:safe center;text-align:left;padding:8px 6vw 0}
+  .tour-slide .ts-visuel{grid-row:1/3;zoom:.68}
+  .tour-slide h2{align-self:end;font-size:24px}.tour-slide p{align-self:start}
+  .al-sonne{gap:6px;padding:10px 30px}.al-cloche{font-size:2.4rem}.al-heure{font-size:1.9rem}.al-sonne h2{font-size:1.2rem}
+  .df-zone{gap:10px}.df-reps{grid-template-columns:1fr 1fr}
+}
