@@ -2259,6 +2259,7 @@ function texteRiche(t) {
   esc.split('\n').forEach(l => {
     const ligne = l.trim(); let m;
     if (!ligne) { fermer(); return; }
+    if (/^([*_-])(\s*\1){2,}$/.test(ligne)) { fermer(); out.push('<hr class="ia-sep">'); return; }
     if ((m = ligne.match(/^#{1,4}\s*(.+)$/))) { fermer(); out.push(`<h4>${inlineRiche(m[1])}</h4>`); return; }
     if ((m = ligne.match(/^&gt;\s?(.*)$/))) { fermer(); out.push(`<blockquote>${inlineRiche(m[1])}</blockquote>`); return; }
     if ((m = ligne.match(/^(\d+)[.)]\s+(.+)$/))) { if (liste !== 'ol') { fermer(); out.push('<ol>'); liste = 'ol'; } out.push(`<li>${inlineRiche(m[2])}</li>`); return; }
@@ -2275,7 +2276,7 @@ async function ouvrirRef(a) {
     if (s) { s.scrollIntoView({ behavior: 'smooth', block: 'center' }); s.classList.add('ia-eclaire'); setTimeout(() => s.classList.remove('ia-eclaire'), 2600); }
   }, 350);
 }
-const texteSimple = t => t.replace(/\*\*/g, '').replace(/^#{1,4}\s*/gm, '');
+const texteSimple = t => t.replace(/^\s*([*_-])(\s*\1){2,}\s*$/gm, '').replace(/\*\*/g, '').replace(/^#{1,4}\s*/gm, '');
 function bulleIA(m, animer = false) {
   if (m.role !== 'ia') {
     const b = el('div', { class: 'ia-msg moi' }); b.textContent = m.text;
