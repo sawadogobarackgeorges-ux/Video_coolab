@@ -1671,3 +1671,21 @@ body.zen .retour-menu{display:none}
 html[data-theme=royal] .avatar:not(.a-photo){color:#2a1f52;text-shadow:none}
 .grille-favoris{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
 @media(max-width:300px){.menu-liens button[data-vue=commu] span{font-size:7.3px;letter-spacing:-.4px}}
+/* ===== Mission du jour (v5.44) ===== */
+.mj{margin:14px 0;padding:18px}
+.mj-tete{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mj-tete .etiquette{margin:0}
+.mj-nb{color:var(--doux);font-size:13px;font-weight:700;white-space:nowrap}
+.mj-corps{display:flex;align-items:center;gap:14px;margin:12px 0 14px}
+.mj-corps>div{min-width:0}
+.mj-corps h3{margin:0;font-family:var(--titre);font-size:21px;line-height:1.2}
+.mj-corps p{margin:4px 0 0;color:var(--doux);font-size:14.5px;line-height:1.4}
+.mj-ic{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);border:1px solid var(--bord);color:var(--or)}
+.mj-ic .ic{width:24px;height:24px}
+.mj.fait .mj-ic{background:#2f9e5b;border-color:transparent;color:#fff}
+.mj-points{display:flex;gap:5px}
+.mj-points i{flex:1;height:6px;border-radius:3px;background:var(--bord)}
+.mj-points i.ok{background:var(--or)}
+.mj-points i.la{background:color-mix(in srgb,var(--or) 40%,var(--bord))}
+.mj-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin-top:16px}
+.mj-autre{color:var(--doux);font-size:14px;font-weight:600;padding:10px 6px}

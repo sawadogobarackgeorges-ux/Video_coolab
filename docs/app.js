@@ -255,7 +255,57 @@ function afficherParcours() {
       el('span', { class: 'va' }, ok ? 'Fait' : e === suiv ? 'Go ›' : '›'));
   }));
 }
+/* ================= Mission du jour (v5.44) ================= */
+// Une petite mission par jour. ev = l'action qui la valide.
+const MISSIONS = [
+  { ev: 'lire:19:23', ic: 'i-livre', t: 'Lis le Psaume 23', d: '« L\'Éternel est mon berger ». Touche « Marquer lu » à la fin.', go: () => ouvrirChapitre(19, 23) },
+  { ev: 'quiz', ic: 'i-trophee', t: 'Joue une partie de quiz', d: '10 questions pour tester ce que tu sais.', go: () => allerVue('quiz') },
+  { ev: 'favori', ic: 'i-coeur', t: 'Garde un verset en favori', d: 'Dans Jean 3, touche le verset qui te parle, puis le cœur.', go: () => ouvrirChapitre(43, 3) },
+  { ev: 'priere', ic: 'i-bougie', t: 'Prie une minute', d: 'Ouvre la prière du jour et dis « Amen ».', go: () => priereDuJour() },
+  { ev: 'histoire', ic: 'i-play', t: 'Regarde une histoire de la Bible', d: 'Noé, David, Jonas… Choisis celle que tu veux.', go: () => allerVue('histoires') },
+  { ev: 'lire:19:121', ic: 'i-livre', t: 'Lis le Psaume 121', d: 'Seulement 8 versets. Touche « Marquer lu » à la fin.', go: () => ouvrirChapitre(19, 121) },
+  { ev: 'carnet', ic: 'i-plume', t: 'Écris une prière', d: 'Dans ton carnet de prière. Personne d\'autre ne la voit.', go: () => { allerVue('mediter'); setTimeout(() => $('#priereTexte').scrollIntoView({ behavior: 'smooth', block: 'center' }), 500); } },
+  { ev: 'ia', ic: 'i-ia', t: 'Pose une question à Parolia IA', d: 'Sur un verset, un personnage ou ta vie.', go: () => allerVue('ia') },
+  { ev: 'surligner', ic: 'i-plume', t: 'Surligne un verset', d: 'Dans Romains 8, touche un verset et choisis une couleur.', go: () => ouvrirChapitre(45, 8) },
+  { ev: 'partager', ic: 'i-partager', t: 'Envoie un verset à quelqu\'un', d: 'Un ami ou ta famille : ça peut changer sa journée.', go: () => partagerTexte(texteVerset(versetDuJour())) },
+  { ev: 'calme', ic: 'i-mediter', t: 'Prends 5 minutes de calme', d: 'Silence, un psaume, puis ta prière.', go: () => tempsCalme() },
+  { ev: 'commu', ic: 'i-groupe', t: 'Encourage la communauté', d: 'Prie pour un message, ou écris le tien.', go: () => allerVue('commu') },
+  { ev: 'lire:43:15', ic: 'i-livre', t: 'Lis Jean 15', d: 'Jésus est la vigne. Touche « Marquer lu » à la fin.', go: () => ouvrirChapitre(43, 15) },
+  EST_APPLI
+    ? { ev: 'avis', ic: 'i-coeur', t: 'Donne ton avis sur Parolia', d: 'Dis ce que tu aimes et ce qui ne marche pas.', go: () => { mission('avis'); window.open('https://play.google.com/store/apps/details?id=com.parolia.bible', '_blank'); } }
+    : { ev: 'partager', ic: 'i-partager', t: 'Invite un ami sur Parolia', d: 'Envoie-lui le lien de l\'application.', go: () => partagerTexte(`Je lis la Bible chaque jour avec Parolia. Viens essayer : ${LIEN_APP}`) }
+];
+// k = mission en cours, nb = missions réussies, j = jour de la dernière réussite
+function missionDuJour() {
+  const m = etat.mission = { k: 0, nb: 0, j: '', ...(etat.mission || {}) };
+  if (m.fait && m.j !== jourCle()) { m.fait = false; m.k++; sauver(); }
+  return m;
+}
+function mission(ev) {
+  const m = missionDuJour();
+  if (m.fait || MISSIONS[m.k % MISSIONS.length].ev !== ev) return;
+  m.fait = true; m.nb++; m.j = jourCle(); sauver();
+  const tour = m.nb % MISSIONS.length === 0;
+  setTimeout(() => { fete(); toast(tour ? `${MISSIONS.length} missions réussies, bravo ! 🏆` : 'Mission du jour réussie 🎉'); }, 900);
+  afficherMission();
+}
+function afficherMission() {
+  const z = $('#missionJour'); if (!z) return;
+  const m = missionDuJour(), x = MISSIONS[m.k % MISSIONS.length], N = MISSIONS.length;
+  const faites = m.nb ? (m.nb - (m.fait ? 1 : 0)) % N + (m.fait ? 1 : 0) : 0;
+  const ic = svgIc(m.fait ? 'i-check' : x.ic); ic.classList.add('ic');
+  z.classList.toggle('fait', !!m.fait);
+  z.replaceChildren(
+    el('div', { class: 'mj-tete' }, el('p', { class: 'etiquette' }, 'Mission du jour'), el('span', { class: 'mj-nb' }, `${faites} sur ${N}`)),
+    el('div', { class: 'mj-corps' }, el('span', { class: 'mj-ic' }, ic),
+      el('div', {}, el('h3', {}, m.fait ? 'Mission réussie !' : x.t), el('p', {}, m.fait ? 'Bravo. Reviens demain pour la suivante.' : x.d))),
+    el('div', { class: 'mj-points' }, ...MISSIONS.map((_, i) => el('i', { class: i < faites ? 'ok' : i === faites && !m.fait ? 'la' : '' }))),
+    m.fait ? '' : el('div', { class: 'mj-actions' },
+      el('button', { class: 'btn principal', onclick: () => { vibrer(8); x.go(); } }, 'Commencer'),
+      el('button', { class: 'mj-autre', onclick: () => { m.k++; sauver(); afficherMission(); } }, 'Une autre mission')));
+}
 function afficherAccueil() {
+  afficherMission();
   $('#salut').textContent = salutation();
   majCompteurs(); afficherVerset(); afficherBulle(); afficherParcours();
 
@@ -336,13 +386,14 @@ const estFavori = ref => etat.favoris.some(f => f.ref === ref);
 function basculerFavori(v) {
   if (estFavori(v.ref)) { etat.favoris = etat.favoris.filter(f => f.ref !== v.ref); toast('Retiré des favoris'); }
   else { etat.favoris.push({ ref: v.ref, text: v.text }); toast('Ajouté à tes favoris ❤️'); vibrer(15); }
-  sauver(); majCompteurs(); return estFavori(v.ref);
+  sauver(); majCompteurs(); if (estFavori(v.ref)) mission('favori'); return estFavori(v.ref);
 }
 function majCoeur(b, oui) { b.classList.toggle('aime', oui); }
 
 /* ================= Partage ================= */
 const LIEN_APP = location.origin + location.pathname.replace(/index\.html$/, '');
 async function partagerTexte(texte) {
+  mission('partager');
   if (PONT) { try { await PONT.partager({ texte }); return; } catch (e) {} }
   if (navigator.share) { try { await navigator.share({ text: texte }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   location.href = 'https://wa.me/?text=' + encodeURIComponent(texte);
@@ -785,7 +836,7 @@ function brancherMediter() {
       $('#priereTexte').dispatchEvent(new Event('voix'));
     }
     faitEtape('prier');
-    etat.prieres = [...(etat.prieres || []), p]; sauver(); noterJour('priere'); $('#priereTexte').value = ''; afficherPrieres(); toast('Prière gardée 🙏');
+    etat.prieres = [...(etat.prieres || []), p]; sauver(); noterJour('priere'); mission('carnet'); $('#priereTexte').value = ''; afficherPrieres(); toast('Prière gardée 🙏');
   };
 }
 
@@ -2474,7 +2525,7 @@ async function envoyerIA(texte, affiche) {
     delete voixAttente.iaTexte; $('#iaTexte').dispatchEvent(new Event('voix'));
     try { const c = 'i' + Date.now(); await garderVoix(c, v.blob); m.a = c; m.s = Math.round(v.sec); } catch (e) {}
   }
-  etat.ia.push(m); $('#iaFil').append(bulleIA(m));
+  etat.ia.push(m); $('#iaFil').append(bulleIA(m)); mission('ia');
   const ecrit = el('div', { class: 'ia-msg ia ia-ecrit' }, el('img', { src: 'icons/app.png', alt: '' }), el('span', {}, 'Parolia réfléchit'), el('i'), el('i'), el('i')); $('#iaFil').append(ecrit);
   ecrit.scrollIntoView({ behavior: 'smooth', block: 'end' });
   iaOccupe = true; $('#iaEnvoyer').disabled = true;
@@ -2689,6 +2740,7 @@ function ouvrirAgenda(a) {
 const enBase64 = blob => new Promise((ok, ko) => { const l = new FileReader(); l.onload = () => ok(l.result.split(',')[1]); l.onerror = () => ko(l.error); l.readAsDataURL(blob); });
 // true = partagé (ou annulé par la personne), false = partage impossible ici
 async function partagerFichier(fichier, texte) {
+  mission('partager');
   if (PONT) { try { await PONT.partager({ texte, nom: fichier.name, type: fichier.type, donnees: await enBase64(fichier) }); return true; } catch (e) { return false; } }
   if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
     try { await navigator.share({ files: [fichier], text: texte }); return true; } catch (e) { return e.name === 'AbortError'; }
@@ -2911,7 +2963,7 @@ function carteCommu(p) {
     if (annuler) delete prie()[p.id]; else prie()[p.id] = 1;
     p.prieres = Math.max(0, p.prieres + (annuler ? -1 : 1)); sauver();
     b.classList.toggle('on', !annuler); b.querySelector('b').textContent = p.prieres || '';
-    if (!annuler) { vibrer(15); b.classList.add('pop'); setTimeout(() => b.classList.remove('pop'), 500); toast(p.type === 'priere' ? 'Merci de prier pour ce sujet 🙏' : 'Amen 🙏'); }
+    if (!annuler) { mission('commu'); vibrer(15); b.classList.add('pop'); setTimeout(() => b.classList.remove('pop'), 500); toast(p.type === 'priere' ? 'Merci de prier pour ce sujet 🙏' : 'Amen 🙏'); }
     serveur('commu_prier', { id: p.id, annuler });
   } }, p.type === 'priere' ? '🙏 Je prie' : '🙌 Amen', el('b', {}, p.prieres ? String(p.prieres) : ''));
   const zoneRep = el('div', { class: 'commu-reponses' + (COM.ouverts[p.id] ? '' : ' cache') },
@@ -2938,7 +2990,7 @@ function formReponse(p) {
     const btn = f.querySelector('button'); btn.disabled = true;
     const r = await serveur('commu_poster', { email: etat.email, prenom: etat.prenom, type: p.type, texte: t, parent: p.id });
     btn.disabled = false;
-    if (r.ok) { champ.value = ''; COM.ouverts[p.id] = true; toast('Réponse publiée 💬'); chargerCommu(); }
+    if (r.ok) { champ.value = ''; COM.ouverts[p.id] = true; toast('Réponse publiée 💬'); mission('commu'); chargerCommu(); }
     else toast(ERREURS_COM[r.erreur] || 'Impossible de publier pour le moment');
   } }, champ, el('button', { class: 'ia-envoyer', 'aria-label': 'Envoyer' }, '➤'));
   return f;
@@ -2982,7 +3034,7 @@ function brancherCommu() {
     const b = $('#commuPublier'); b.disabled = true; b.textContent = 'Vérification…';
     const r = await serveur('commu_poster', { email: etat.email, prenom: etat.prenom, type: COM.type, texte: t });
     b.disabled = false; b.textContent = 'Publier';
-    if (r.ok) { $('#commuTexte').value = ''; $('#commuCompte').textContent = '0 / 600'; fete(); toast('Publié dans la communauté 🎉'); chargerCommu(); }
+    if (r.ok) { $('#commuTexte').value = ''; $('#commuCompte').textContent = '0 / 600'; fete(); toast('Publié dans la communauté 🎉'); mission('commu'); chargerCommu(); }
     else toast(r.erreur === 'action inconnue' ? 'La communauté s\'ouvre bientôt 🕊️' : (ERREURS_COM[r.erreur] || 'Impossible de publier pour le moment'));
   };
 }
@@ -3404,6 +3456,7 @@ const TYPES_LEC = {
 };
 const totalLec = L => L.type === 'livre' ? (livre(L.livre).chapters || 1) : L.type === 'chapitres' ? (L.livre || 10) : L.jours;
 function noterJour(k) {
+  mission(k);
   const a = etat.joursAct[k] || [], auj = jourCle();
   if (a.includes(auj)) return;
   etat.joursAct = { ...etat.joursAct, [k]: [...a.slice(-400), auj] }; sauver();
@@ -3417,7 +3470,7 @@ const titreLec = L => L.type === 'livre' ? `Finir ${livre(L.livre).name || 'le l
   : `Lire la Bible chaque jour pendant ${L.jours} jours`;
 function noterLecture(b, c) {
   const k = `${b}:${c}`;
-  etat.chapLus[k] = 1; etat.chapDate[k] = Date.now();
+  etat.chapLus[k] = 1; etat.chapDate[k] = Date.now(); mission('lire:' + k);
   const auj = jourCle(); if (!etat.joursLec.includes(auj)) etat.joursLec = [...etat.joursLec.slice(-400), auj];
   sauver(); majCompteurs();
   clearTimeout(DEFI.minuterieLec); DEFI.minuterieLec = setTimeout(() => synchroLectures(true), 1500);
@@ -3606,7 +3659,7 @@ async function tempsCalme() {
     const finir = () => {
       clearInterval(tic); taireVoix();
       cloche(); vibrer([100, 80, 100]); fete();
-      etat.medTotal = (etat.medTotal || 0) + min; etat.tcFaits = (etat.tcFaits || 0) + 1; sauver(); noterJour('priere');
+      etat.medTotal = (etat.medTotal || 0) + min; etat.tcFaits = (etat.tcFaits || 0) + 1; sauver(); noterJour('priere'); mission('calme');
       if (musique) setTimeout(() => choisirAmbiance('aucune'), 4000);
       musique = false;
       boite.replaceChildren(el('div', { class: 'tc-ic' }, '🙌'), el('h2', {}, 'Amen'),
@@ -3937,7 +3990,7 @@ function surligner(v, id) {
   etat.surl = { ...(etat.surl || {}) };
   if (id) etat.surl[v.ref] = id; else delete etat.surl[v.ref];
   etat.surlDate = { ...(etat.surlDate || {}), [v.ref]: Date.now() };
-  sauver(); vibrer(8);
+  sauver(); vibrer(8); if (id) mission('surligner');
   if (spanFeuille) { if (id) spanFeuille.dataset.s = id; else delete spanFeuille.dataset.s; }
   etudeFeuille(v); if ($('#v-favoris').classList.contains('active')) afficherFavoris();
 }
@@ -4105,7 +4158,7 @@ async function ouvrirHistoire(i) {
   const vs = ((await chargerLivre(b))[c - 1] || []).slice(v1 - 1, v2), ref = `${l.name} ${c}:${v1}-${v2}`;
   const img = `img/scenes/${String(b).padStart(2, '0')}.webp`;
   const f = el('div', { class: 'al-feuille' }), fermer = () => { taireVoix(); f.remove(); };
-  const marquer = () => { etat.histVues = { ...(etat.histVues || {}), [i]: 1 }; sauver(); afficherHistoires(); };
+  const marquer = () => { etat.histVues = { ...(etat.histVues || {}), [i]: 1 }; sauver(); afficherHistoires(); mission('histoire'); };
   f.append(el('div', { class: 'al-feuille-boite at-feuille hist-feuille' },
     el('div', { class: 'hist-image', style: `background-image:url(${img})` }, el('div', {}, el('b', {}, nom), el('small', {}, `${ref} · ${sous}`))),
     el('div', { class: 'hist-onglets' },
