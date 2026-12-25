@@ -1199,11 +1199,11 @@ function generique(intro, fin) {
   };
   const partir = () => {
     if (lancee || finie) return; lancee = true;
-    lancerSon(); requestAnimationFrame(suivre);
+    intro.classList.add('joue'); lancerSon(); requestAnimationFrame(suivre);
     setTimeout(() => terminer(1200), 12000); // réseau qui coupe au milieu
   };
   // hors ligne, vidéo bloquée ou réseau trop lent : le logo et le titre seuls
-  const secours = () => { if (lancee || finie) return; vid.pause(); vid.style.visibility = 'hidden'; terminer(3000); };
+  const secours = () => { if (lancee || finie) return; vid.pause(); vid.remove(); terminer(3000); };
   if (mouvementReduit()) secours();
   else {
     vid.addEventListener('playing', partir, { once: true });
@@ -2292,7 +2292,7 @@ function bulleIA(m, animer = false) {
   corps.addEventListener('click', e => { const a = e.target.closest('.ia-ref'); if (a) { e.preventDefault(); ouvrirRef(a); } });
   if (m.err) {
     corps.innerHTML = texteRiche(m.text);
-    if (m.reessayer) b.append(el('div', { class: 'ia-outils' }, el('button', { onclick: () => { b.remove(); envoyerIA(m.reessayer); } }, '↻ Réessayer')));
+    if (m.reessayer) b.append(el('div', { class: 'ia-outils' }, el('button', { onclick: () => { b.remove(); envoyerIA(m.reessayer, m.affiche); } }, '↻ Réessayer')));
     return b;
   }
   if (!animer) { corps.innerHTML = texteRiche(m.text); b.append(outils); return b; }
@@ -2405,7 +2405,7 @@ async function envoyerIA(texte, affiche) {
     new Promise(ok => setTimeout(() => ok({ ok: false, erreur: 'lent' }), 90000))]);
   iaOccupe = false; $('#iaEnvoyer').disabled = false; ecrit.remove();
   const erreurs = { limite: 'Tu as posé beaucoup de questions aujourd\'hui 🙏 Reviens demain pour continuer.', occupe: 'Je suis très demandé en ce moment. Réessaie dans une minute 🙏', reseau: 'Pas de connexion internet. Vérifie ta connexion et réessaie.', cle: 'Le cerveau IA n\'est pas encore activé sur le serveur.', lent: 'Le serveur met trop de temps à répondre. Réessaie 🙏', serveur: 'Le serveur Parolia ne répond pas pour le moment. Ton internet marche, réessaie un peu plus tard 🙏' };
-  const rep = r.ok && r.texte ? { role: 'ia', text: r.texte } : { role: 'ia', err: true, reessayer: texte, text: erreurs[r.erreur] || 'Oups, je n\'ai pas pu répondre. Réessaie dans un instant 🙏' };
+  const rep = r.ok && r.texte ? { role: 'ia', text: r.texte } : { role: 'ia', err: true, reessayer: texte, affiche, text: erreurs[r.erreur] || 'Oups, je n\'ai pas pu répondre. Réessaie dans un instant 🙏' };
   if (!rep.err) { etat.ia.push(rep); etat.ia = etat.ia.slice(-30); compterIA(); } else etat.ia.pop();
   const b = bulleIA(rep, !rep.err); $('#iaFil').append(b); b.scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (r.ok) vibrer(8);
