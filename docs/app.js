@@ -1177,11 +1177,12 @@ function generique(intro, fin) {
   intro.addEventListener('pointerdown', () => ctx && ctx.resume().then(lancerSon).catch(() => {}));
 
   // ---------- déroulé, calé sur l'image réellement affichée ----------
+  const couche = sens === 'l'; // écran couché : les coins bleus passent plus tôt sur le verset
   const etapes = [
     [.15, () => dire('haut', 'Au commencement était la Parole…', 'Jean 1:1')],
-    [2.2, taire],
-    [2.45, () => dire('cote', 'Ta parole est une lampe à mes pieds.', 'Psaume 119:105')],
-    [4.0, taire],
+    [couche ? 1.8 : 2.2, taire],
+    [couche ? 2 : 2.45, () => dire('cote', 'Ta parole est une lampe à mes pieds.', 'Psaume 119:105')],
+    [couche ? 3.35 : 4, taire],
     [4.35, () => intro.classList.add('titre')],
     [5.1, () => intro.classList.add('logo')]
   ];
@@ -1202,7 +1203,7 @@ function generique(intro, fin) {
     setTimeout(() => terminer(1200), 12000); // réseau qui coupe au milieu
   };
   // hors ligne, vidéo bloquée ou réseau trop lent : le logo et le titre seuls
-  const secours = () => { if (!lancee) terminer(3000); };
+  const secours = () => { if (lancee || finie) return; vid.pause(); vid.style.visibility = 'hidden'; terminer(3000); };
   if (mouvementReduit()) secours();
   else {
     vid.addEventListener('playing', partir, { once: true });
