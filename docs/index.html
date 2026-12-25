@@ -53,6 +53,7 @@
   </symbol>
   <symbol id="i-maison" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-livre" viewBox="0 0 24 24"><path d="M12 6c-2-1.6-5-2-8-1.4V19c3-.6 6-.2 8 1.4 2-1.6 5-2 8-1.4V4.6C17 4 14 4.4 12 6zm0 0v14.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
   <symbol id="i-plan" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14l2.5 2.5L16 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-reglage" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="7" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="17" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
   <symbol id="i-coeur" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-9.2-9.3C1.6 7.3 4 4 7.3 4c2 0 3.6 1.1 4.7 2.8C13.1 5.1 14.7 4 16.7 4 20 4 22.4 7.3 21.2 10.7 19.5 15.4 12 20 12 20z" fill="var(--coeur,none)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
@@ -206,12 +207,9 @@
       <i class="indic" id="indic"></i>
       <button data-vue="accueil" class="actif"><svg><use href="#i-maison"/></svg><span>Accueil</span></button>
       <button data-vue="lire"><svg><use href="#i-livre"/></svg><span>Bible</span></button>
-      <button data-vue="plans"><svg><use href="#i-plan"/></svg><span>Plans</span></button>
-      <button data-vue="quiz"><svg><use href="#i-trophee"/></svg><span>Quiz</span></button>
-      <button data-vue="mediter"><svg><use href="#i-mediter"/></svg><span>Méditer</span></button>
-      <button data-vue="ia"><svg><use href="#i-ia"/></svg><span>Parolia IA</span></button>
       <button data-vue="commu"><svg><use href="#i-groupe"/></svg><span>Communauté</span></button>
-      <button data-vue="param"><svg><use href="#i-reglage"/></svg><span>Réglages</span></button>
+      <button data-vue="ia"><svg><use href="#i-ia"/></svg><span>Parolia IA</span></button>
+      <button data-vue="menu"><svg><use href="#i-menu"/></svg><span>Menu</span></button>
     </div>
   </nav>
 
@@ -347,6 +345,7 @@
 
     <!-- PLANS -->
     <section id="v-plans" class="vue">
+      <button class="retour-menu" type="button"><svg><use href="#i-retour"/></svg>Menu</button>
       <header class="entete"><h2>Plans de <span class="degrade">lecture</span></h2></header>
       <p class="intro-plans">Choisis un parcours. Parolia te guide jour après jour.</p>
       <div id="listePlans" class="grille-plans"></div>
@@ -355,6 +354,7 @@
 
     <!-- MÉDITER -->
     <section id="v-mediter" class="vue">
+      <button class="retour-menu" type="button"><svg><use href="#i-retour"/></svg>Menu</button>
       <div class="med-scene" id="medScene">
         <div class="aurore"><i></i><i></i><i></i></div>
         <button class="rond med-zen" id="medZen" aria-label="Plein écran">⛶</button>
@@ -435,6 +435,7 @@
     <!-- QUIZ -->
     <section id="v-quiz" class="vue">
       <div id="quizAccueil">
+      <button class="retour-menu" type="button"><svg><use href="#i-retour"/></svg>Menu</button>
         <header class="entete"><h2>Quiz <span class="degrade">biblique</span></h2></header>
         <div class="niv-tete carte">
           <div class="niv-art"><i class="niv-halo"></i><img id="nivImg" src="img/livres/01.webp" alt=""></div>
@@ -540,13 +541,27 @@
 
     <!-- FAVORIS -->
     <section id="v-favoris" class="vue">
+      <button class="retour-menu" type="button"><svg><use href="#i-retour"/></svg>Menu</button>
       <header class="entete"><h2>Mes <span class="degrade">favoris</span></h2></header>
       <div id="listeEtude" class="etude"></div>
       <div id="listeFavoris" class="grille-favoris"></div>
     </section>
 
     <!-- RÉGLAGES -->
+    <!-- MENU : tout ce qui n'est pas dans la barre -->
+    <section id="v-menu" class="vue etroite">
+      <header class="entete"><h2>Le <span class="degrade">menu</span></h2></header>
+      <div id="menuContenu"></div>
+    </section>
+
+    <section id="v-histoires" class="vue">
+      <button class="retour-menu" type="button"><svg><use href="#i-retour"/></svg>Menu</button>
+      <header class="entete"><h2>Histoires de la <span class="degrade">Bible</span></h2></header>
+      <div id="listeHistoires" class="grille-histoires"></div>
+    </section>
+
     <section id="v-param" class="vue etroite">
+      <button class="retour-menu" type="button"><svg><use href="#i-retour"/></svg>Menu</button>
       <header class="entete"><h2>Réglages</h2></header>
       <div class="profil carte">
         <div class="photo-zone">
@@ -575,7 +590,7 @@
       </div>
       <p class="note" id="pNotifEtat"></p>
 
-      <p class="groupe-titre">Lecture</p>
+      <p class="groupe-titre" id="titreLecture">Lecture</p>
       <div class="groupe">
         <div class="ligne colonne">
           <span>Taille du texte</span>
@@ -591,12 +606,12 @@
       </div>
 
       <p class="groupe-titre">Parolia Pro</p>
-      <div class="groupe">
-        <button class="ligne" id="pPro"><span>👑 Simple ou Pro : voir la différence<small class="petit sous-ligne">Plus de questions à l'IA et plus de voix IA, bientôt</small></span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
-        <button class="ligne cache" id="pDon"><span>❤️ Faire un don<small class="petit sous-ligne">Pour aider Parolia à rester gratuite</small></span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
+      <div id="pPro"></div>
+      <div class="groupe cache" id="pDonGroupe">
+        <button class="ligne" id="pDon"><span>❤️ Faire un don<small class="petit sous-ligne">Pour aider Parolia à rester gratuite</small></span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
       </div>
 
-      <p class="groupe-titre">Mes données</p>
+      <p class="groupe-titre" id="titreDonnees">Mes données</p>
       <div class="groupe">
         <button class="ligne" id="pHorsLigne"><span>Garder toute la Bible hors ligne<small class="petit sous-ligne" id="pHorsLigneEtat"></small></span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
         <button class="ligne" id="pSauvegarde"><span>Sauvegarder ma progression<small class="petit sous-ligne">Favoris, notes, prières, quiz (sans les enregistrements de ta voix)</small></span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
@@ -622,7 +637,7 @@
         <button class="ligne" id="pSupprimerCompte"><span>Supprimer mon compte</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
         <button class="ligne danger" id="pEffacer"><span>Tout effacer</span></button>
       </div>
-      <p class="version">Parolia · version 5.42 · créée par Sawadogo Barack · <a href="confidentialite.html" style="color:inherit">Confidentialité</a></p>
+      <p class="version">Parolia · version 5.43 · créée par Sawadogo Barack · <a href="confidentialite.html" style="color:inherit">Confidentialité</a></p>
     </section>
   </main>
 </div>

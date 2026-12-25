@@ -907,7 +907,10 @@ function brancherVoix() {
 }
 
 /* ================= Navigation ================= */
-const ORDRE = ['accueil', 'lire', 'plans', 'quiz', 'mediter', 'ia', 'commu', 'param'];
+const ORDRE = ['accueil', 'lire', 'commu', 'ia', 'menu'];
+// Écrans rangés dans le Menu : le bouton Menu reste allumé quand on y est
+const DANS_MENU = ['plans', 'quiz', 'mediter', 'histoires', 'favoris', 'param'];
+const boutonDe = nom => DANS_MENU.includes(nom) ? 'menu' : nom;
 
 function placerIndic(nom) {
   const i = ORDRE.indexOf(nom), ind = $('#indic'); ind.style.opacity = i < 0 ? 0 : 1; if (i < 0) return;
@@ -920,9 +923,9 @@ function allerVue(nom, rafraichir = true) {
   if (nom !== 'lire' && typeof V !== 'undefined' && V.actif) arreterVoix();
   if (nom !== 'quiz') arreterQuiz();
   document.querySelectorAll('.vue').forEach(v => v.classList.toggle('active', v.id === `v-${nom}`));
-  document.querySelectorAll('.menu-liens button').forEach(b => b.classList.toggle('actif', b.dataset.vue === nom));
-  placerIndic(nom);
-  if (rafraichir) ({ accueil: afficherAccueil, lire: () => afficherLivres(), plans: afficherPlans, mediter: afficherMediter, favoris: afficherFavoris, param: afficherParam, quiz: afficherQuiz, ia: afficherIA, commu: afficherCommu })[nom]();
+  document.querySelectorAll('.menu-liens button').forEach(b => b.classList.toggle('actif', b.dataset.vue === boutonDe(nom)));
+  placerIndic(boutonDe(nom));
+  if (rafraichir) ({ accueil: afficherAccueil, lire: () => afficherLivres(), plans: afficherPlans, mediter: afficherMediter, favoris: afficherFavoris, param: afficherParam, quiz: afficherQuiz, ia: afficherIA, commu: afficherCommu, menu: afficherMenu, histoires: afficherToutesHistoires })[nom]();
   if (nom !== 'commu') clearInterval(COM.minuteur);
   window.scrollTo(0, 0);
 }
@@ -1029,6 +1032,7 @@ async function demarrer() {
   $('#bvPlusTard').onclick = fin;
 
   document.querySelectorAll('.menu-liens button').forEach(b => b.onclick = () => { vibrer(6); allerVue(b.dataset.vue); });
+  document.querySelectorAll('.retour-menu').forEach(b => b.onclick = () => allerVue('menu'));
   $('#avatar').onclick = () => allerVue('param');
   brancherPhoto();
   $('#hautRecherche').onclick = () => { allerVue('lire', false); afficherLivres(true); };
@@ -1049,7 +1053,7 @@ async function demarrer() {
   document.querySelectorAll('#puces button').forEach(b => b.onclick = () => ({
     video: () => videoVerset(versetDuJour()), ia: () => allerVue('ia'), quiz: () => allerVue('quiz'), mediter: () => allerVue('mediter'), lire: () => allerVue('lire'), jour: lireAujourdhui, hasard: autreVerset, favoris: () => allerVue('favoris'),
     rappels: () => $('#hautCloche').click(),
-    inviter: () => partagerTexte(`📖 Je lis la Bible chaque jour avec Parolia : un verset par jour et un rappel pour ne pas oublier. C'est gratuit !\n${LIEN_APP}`)
+    inviter: () => inviterAmis()
   })[b.dataset.act]());
   // glisser sur le verset du jour pour en voir un autre
   let hx = null;
@@ -1084,10 +1088,10 @@ async function demarrer() {
   $('#pInterligne').value = etat.interligne || 1.8;
   $('#pInterligne').oninput = e => { etat.interligne = +e.target.value; appliquerLecture(); };
   $('#pInterligne').onchange = sauver;
-  $('#pPro').onclick = () => ouvrirPro();
+  $('#pPro').replaceChildren(cartePro());
   $('#pWidget').classList.toggle('cache', !EST_APPLI);
   $('#pWidget').onclick = ajouterWidget;
-  $('#pDon').classList.toggle('cache', !LIEN_DON);
+  $('#pDonGroupe').classList.toggle('cache', !LIEN_DON);
   $('#pDon').onclick = () => open(LIEN_DON, '_blank', 'noopener');
   $('#pVoixIA').checked = etat.voixIA !== false;
   $('#pVoixIA').onchange = e => { etat.voixIA = e.target.checked; sauver(); };
@@ -1099,7 +1103,7 @@ async function demarrer() {
   $('#fNote').onclick = () => noteVerset(versetFeuille);
   $('#fComparer').onclick = () => comparerVerset(versetFeuille);
   $('#pRevoirTour').onclick = () => presentation(() => {});
-  $('#pPartagerApp').onclick = () => partagerTexte(`📖 Je lis la Bible chaque jour avec Parolia : un verset par jour et un rappel pour ne pas oublier. C'est gratuit !\n${LIEN_APP}`);
+  $('#pPartagerApp').onclick = () => inviterAmis();
   $('#pInstaller').onclick = async () => { if (invite) { invite.prompt(); await invite.userChoice; invite = null; $('#pInstaller').classList.add('cache'); } };
   $('#pGuideInst').onclick = () => guideInstallation();
   if (EST_APPLI) $('#pGuideInst').classList.add('cache');
@@ -2149,7 +2153,7 @@ new MutationObserver(ms => ms.forEach(m => {
 // Photo de profil : gardée dans le téléphone
 // (carré 256 px, JPEG) dans etat.photo.
 function majAvatars() {
-  ['#avatar', '#pAvatar'].forEach(id => {
+  ['#avatar', '#pAvatar', '#menuAvatar'].forEach(id => {
     const a = $(id);
     if (!a) return;
     if (etat.photo) {
@@ -2403,6 +2407,56 @@ function ouvrirPro(raison) {
       el('button', { class: 'pro-cta', disabled: '' }, 'Bientôt disponible'),
       el('button', { class: 'pro-non', onclick: fermer }, 'Continuer avec Simple, gratuit')));
   document.body.append(f); document.body.classList.add('pro-ouvert');
+}
+// Carte Parolia Pro, la même dans le Menu et dans les Réglages
+function cartePro() {
+  return el('button', { class: 'pro-carte', type: 'button', onclick: () => ouvrirPro() },
+    el('span', { class: 'pro-carte-haut' }, el('span', { class: 'pro-badge' }, 'PRO'), el('small', {}, 'Bientôt disponible')),
+    el('b', { class: 'pro-carte-titre' }, 'Va plus loin avec Parolia Pro'),
+    el('span', { class: 'pro-carte-points' },
+      el('span', {}, el('b', {}, PRO_IA), 'questions à l\'IA par jour'),
+      el('span', {}, el('b', {}, PRO_VOIX), 'chapitres en voix IA par jour'),
+      el('span', {}, el('b', {}, '0'), 'pub, même plus tard')),
+    el('span', { class: 'pro-carte-cta' }, 'Voir la différence'));
+}
+
+/* ================= Menu (v5.43) ================= */
+const inviterAmis = () => partagerTexte(`📖 Je lis la Bible chaque jour avec Parolia : un verset par jour et un rappel pour ne pas oublier. C'est gratuit !\n${LIEN_APP}`);
+function afficherMenu() {
+  const ic = n => svgIc(`i-${n}`);
+  const aller = (vue, cible) => () => { allerVue(vue); if (cible) setTimeout(() => $(cible)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); };
+  const tuile = (titre, texte, img, go) => el('button', { class: 'menu-tuile', type: 'button', style: `background-image:url(img/scenes/${img}.webp)`, onclick: go }, el('b', {}, titre), el('small', {}, texte));
+  const ligne = (icone, titre, texte, go) => el('button', { class: 'ligne menu-ligne', type: 'button', onclick: go }, ic(icone), el('span', {}, titre, texte ? el('small', { class: 'petit sous-ligne' }, texte) : null), ic('chevron'));
+  const groupe = (titre, ...l) => [el('p', { class: 'groupe-titre' }, titre), el('div', { class: 'groupe' }, ...l)];
+  const avatar = el('span', { class: 'avatar', id: 'menuAvatar' });
+  $('#menuContenu').replaceChildren(
+    el('button', { class: 'carte menu-profil', type: 'button', onclick: aller('param') }, avatar,
+      el('span', {}, el('b', {}, etat.prenom || 'Mon profil'), el('small', {}, 'Mon profil et mes réglages')), ic('chevron')),
+    el('div', { class: 'menu-tuiles' },
+      tuile('Plans', 'Lire jour après jour', '05', aller('plans')),
+      tuile('Quiz', 'Teste tes connaissances', '27', aller('quiz')),
+      tuile('Méditer', 'Prière, sons et alarmes', '18', aller('mediter')),
+      tuile('Histoires', 'À lire et à écouter', '32', aller('histoires'))),
+    cartePro(),
+    ...groupe('Chaque jour',
+      ligne('bougie', 'Temps calme', '5, 15 ou 30 minutes avec Dieu', () => tempsCalme()),
+      ligne('hp', 'Prière du jour', 'Une minute, avec la voix', () => priereDuJour()),
+      ligne('chrono', 'Alarmes de prière', 'Choisis tes heures pour prier', aller('mediter', '#carteAlarmes')),
+      ligne('coeur', 'Mes favoris', 'Versets, notes et surlignages', aller('favoris'))),
+    ...groupe('Partager Parolia',
+      el('div', { class: 'ligne colonne menu-lien' }, el('span', {}, 'Le lien de Parolia'),
+        el('div', {}, el('code', {}, LIEN_APP.replace(/^https?:\/\//, '').replace(/\/$/, '')),
+          el('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(LIEN_APP); toast('Lien copié ✓'); } catch (e) { inviterAmis(); } } }, 'Copier'))),
+      ligne('partager', 'Inviter famille et amis', 'Envoie Parolia par message', inviterAmis),
+      EST_APPLI ? ligne('tel', 'Ajouter le widget', 'Parolia sur ton écran d\'accueil', ajouterWidget) : ligne('telecharger', 'Installer Parolia', 'Le guide en images', () => guideInstallation()),
+      LIEN_DON ? ligne('coeur', 'Faire un don', 'Pour aider Parolia à rester gratuite', () => open(LIEN_DON, '_blank', 'noopener')) : null),
+    ...groupe('Réglages',
+      ligne('image', 'Thème et couleurs', '', aller('param', '#titreTheme')),
+      ligne('cloche', 'Rappels', '', aller('param', '#titreRappels')),
+      ligne('livre', 'Lecture et voix', '', aller('param', '#titreLecture')),
+      ligne('telecharger', 'Bible hors ligne et sauvegarde', '', aller('param', '#titreDonnees')),
+      ligne('reglage', 'Tous les réglages', '', aller('param'))));
+  majAvatars();
 }
 let iaOccupe = false;
 async function envoyerIA(texte, affiche) {
@@ -4037,15 +4091,15 @@ var HISTOIRES = [
   ['Lazare revient à la vie', 43, 11, 32, 44, 'Lazare, sors !'],
   ['La résurrection', 40, 28, 1, 10, 'Il n\'est point ici, il est ressuscité']
 ];
+const vignetteHistoire = (h, i) => el('button', { class: 'vignette hist-v', style: `animation-delay:${i * .05}s`, onclick: () => ouvrirHistoire(i) },
+  el('div', { class: 'image', style: `background-image:url(img/scenes/${String(h[1]).padStart(2, '0')}.webp)` },
+    el('span', { class: 'lecture' }, '▶'), (etat.histVues || {})[i] ? el('span', { class: 'hist-vu' }, '✓') : null),
+  el('h4', {}, h[0]), el('p', {}, `${livre(h[1]).name} ${h[2]} · ${h[5]}`));
 function afficherHistoires() {
   const bloc = $('#blocHistoires'); if (!bloc) return; bloc.innerHTML = '';
-  const vues = etat.histVues || {};
-  bloc.append(titreSection('Histoires de la Bible'), el('div', { class: 'defile' }, HISTOIRES.map((h, i) =>
-    el('button', { class: 'vignette hist-v', style: `animation-delay:${i * .05}s`, onclick: () => ouvrirHistoire(i) },
-      el('div', { class: 'image', style: `background-image:url(img/scenes/${String(h[1]).padStart(2, '0')}.webp)` },
-        el('span', { class: 'lecture' }, '▶'), vues[i] ? el('span', { class: 'hist-vu' }, '✓') : null),
-      el('h4', {}, h[0]), el('p', {}, `${livre(h[1]).name} ${h[2]} · ${h[5]}`)))));
+  bloc.append(titreSection('Histoires de la Bible', () => allerVue('histoires')), el('div', { class: 'defile' }, HISTOIRES.map(vignetteHistoire)));
 }
+function afficherToutesHistoires() { $('#listeHistoires').replaceChildren(...HISTOIRES.map(vignetteHistoire)); }
 async function ouvrirHistoire(i) {
   const [nom, b, c, v1, v2, sous] = HISTOIRES[i], l = livre(b);
   const vs = ((await chargerLivre(b))[c - 1] || []).slice(v1 - 1, v2), ref = `${l.name} ${c}:${v1}-${v2}`;
@@ -4238,6 +4292,7 @@ function brancherRetour() {
     const vue = $('.vue.active'), retour = $('#lireRetour');
     if (vue && vue.id === 'v-lire' && !retour.classList.contains('cache')) { retour.click(); return garder(); }
     if (vue && vue.id === 'v-quiz' && !$('#quizJeu').classList.contains('cache')) { $('#qjQuitter').click(); return garder(); }
+    if (vue && DANS_MENU.includes(vue.id.slice(2))) { allerVue('menu'); return garder(); }
     if (vue && vue.id !== 'v-accueil') { allerVue('accueil'); return garder(); }
     toast('Appuie encore sur Retour pour quitter', 2400);
     setTimeout(() => { if (!(history.state && history.state.parolia)) garder(); }, 2400);
