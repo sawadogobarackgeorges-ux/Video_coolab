@@ -2867,7 +2867,13 @@ function afficherPolices() {
 
 /* ================= Communauté ================= */
 // Réseau chrétien (Supabase). Vide = l'ancienne Communauté reste. La clé est la clé publique « publishable ».
-const RESEAU = { url: '', cle: '' };
+// Pas encore ouvert à tous : le lien …/#reseau-essai l'allume sur un appareil, #reseau-fin l'éteint.
+const RESEAU = { url: 'https://dbkxguibwothuporljqa.supabase.co', cle: 'sb_publishable_2QXDuxZFrTCoMs2Gdr8aPw_MQmJAut2' };
+try {
+  if (location.hash === '#reseau-essai') localStorage.setItem('parolia-essai', '1');
+  if (location.hash === '#reseau-fin') localStorage.removeItem('parolia-essai');
+  if (!localStorage.getItem('parolia-essai')) RESEAU.url = '';
+} catch (e) { RESEAU.url = ''; }
 async function lancerReseau() {
   const v = $('#v-commu');
   if (!$('#reseau')) {
