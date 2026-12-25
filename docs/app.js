@@ -2811,12 +2811,27 @@ function afficherCommu() {
   clearInterval(COM.minuteur);
   COM.minuteur = setInterval(() => { if (document.visibilityState === 'visible') chargerCommu(true); }, 25000);
 }
+// Montre ce que répond chaque serveur, pour savoir quoi réparer
+async function verifierServeurs(bouton) {
+  bouton.disabled = true; bouton.textContent = 'Vérification…';
+  const actions = [['Messages', 'commu_lire'], ['Défis', 'defi_lire'], ['Lectures', 'lec_lire']];
+  const lignes = await Promise.all(SERVEURS.map(async (url, i) => {
+    const res = await Promise.all(actions.map(async ([nom, a]) => {
+      const r = await appelServeur(url, a, { email: etat.email });
+      return `${nom} : ${r.ok ? 'OK' : String(r.erreur || 'refusé').slice(0, 140)}`;
+    }));
+    return `Serveur ${i + 1} (…${url.slice(-10, -5)})\n${res.join('\n')}`;
+  }));
+  const version = ($('#v-param')?.textContent.match(/version ([\d.]+)/) || [])[1] || '?';
+  bouton.replaceWith(el('pre', { class: 'commu-detail' }, `Parolia ${version}\n\n${lignes.join('\n\n')}`));
+}
 function dessinerCommu() {
   const fil = $('#commuFil');
   if (COM.erreur) {
     fil.replaceChildren(el('div', { class: 'commu-vide' }, el('div', { class: 'commu-vide-ic' }, COM.erreur === 'reseau' ? '📡' : '🕊️'),
       el('h3', {}, COM.erreur === 'reseau' ? 'Pas de connexion' : COM.erreur === 'serveur' ? 'Le serveur ne répond pas' : 'La communauté s\'ouvre bientôt'),
-      el('p', {}, COM.erreur === 'reseau' ? 'Vérifie ta connexion internet, puis réessaie.' : COM.erreur === 'serveur' ? 'Ce n\'est pas ton internet : le serveur Parolia est en réglage. Réessaie un peu plus tard.' : 'Encore un petit instant : la communauté Parolia se prépare.')));
+      el('p', {}, COM.erreur === 'reseau' ? 'Vérifie ta connexion internet, puis réessaie.' : COM.erreur === 'serveur' ? 'Ce n\'est pas ton internet : le serveur Parolia est en réglage. Réessaie un peu plus tard.' : 'Encore un petit instant : la communauté Parolia se prépare.'),
+      COM.erreur === 'reseau' ? null : el('button', { class: 'commu-verif', onclick: e => verifierServeurs(e.currentTarget) }, 'Voir pourquoi')));
     return;
   }
   const caches = etat.commuCaches || [];
