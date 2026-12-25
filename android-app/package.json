@@ -1,0 +1,19 @@
+{
+  "name": "parolia-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Parolia en application Android (Capacitor). Le site lui-même reste dans ../docs.",
+  "scripts": {
+    "web": "rm -rf www && cp -r ../docs www",
+    "sync": "npm run web && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/local-notifications": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.2.0"
+  }
+}

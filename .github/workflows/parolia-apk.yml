@@ -1,0 +1,65 @@
+name: APK Android Parolia
+
+# Construit une version installable (.apk) de Parolia à partir du site (docs/)
+# et la publie dans les « Releases » du dépôt, pour la tester sur un téléphone.
+on:
+  push:
+    branches: [claude/parolia-android, main]
+    paths: ['docs/**', 'android-app/**', '.github/workflows/parolia-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: parolia-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: android-app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Copier le site Parolia dans l'appli
+        run: npm run sync
+
+      - name: Compiler l'APK
+        working-directory: android-app/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Publier l'APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="parolia-test-${{ github.run_number }}"
+          cp android/app/build/outputs/apk/debug/app-debug.apk parolia.apk
+          gh release create "$TAG" parolia.apk \
+            --target "$GITHUB_SHA" \
+            --title "Parolia Android (test ${{ github.run_number }})" \
+            --notes "Version de test construite depuis ${GITHUB_SHA::7}. Télécharge parolia.apk sur ton téléphone Android pour l'installer." \
+            --prerelease
+          # Lien fixe à partager : toujours la dernière version
+          # https://github.com/<dépôt>/releases/download/parolia/parolia.apk
+          gh release view parolia >/dev/null 2>&1 || gh release create parolia --title "Parolia pour Android" --notes "Télécharge parolia.apk sur ton téléphone Android pour installer Parolia. Ce lien donne toujours la dernière version." --latest
+          gh release upload parolia parolia.apk --clobber
