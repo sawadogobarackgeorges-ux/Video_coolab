@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Parolia en application Android (Capacitor). Le site lui-même reste dans ../docs.",
   "scripts": {
-    "web": "rm -rf www && cp -r ../docs www",
+    "web": "rm -rf www && cp -r ../docs www && cd www && rm -rf captures img/guide audio/histoires audio/prieres video/jesus_descend.webm data/*/b[0-9][0-9].json",
     "sync": "npm run web && npx cap sync android"
   },
   "dependencies": {
