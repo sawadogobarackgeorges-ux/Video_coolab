@@ -1761,7 +1761,7 @@ html[data-theme=or] #commuOnglets button[data-r].on{color:#1d160c}
 .eg-corps{max-width:760px;margin:0 auto;padding:4px 16px;display:grid;gap:12px}
 .eg-ville{display:flex;gap:8px}.eg-ville .r-champ{flex:1;min-width:0;margin:0}
 .eg-carte{height:min(46vh,420px);border-radius:20px;overflow:hidden;z-index:0;isolation:isolate}
-.eg-repere{display:grid;place-items:center;background:#fff;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.35);font-size:18px}
+.eg-repere.eg-repere{display:grid;place-items:center;background:#fff;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.35);font-size:18px}
 .eg-liste{display:grid;gap:8px}.eg-el{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:var(--surface2);cursor:pointer}
 .eg-el>div{flex:1;min-width:0}.eg-el b,.eg-el small{display:block;overflow-wrap:anywhere}.eg-el small{opacity:.75}.eg-ic{font-size:1.5rem}.eg-el .btn{flex:none;text-decoration:none}
 /* Mots plus longs dans les autres langues */
@@ -1772,3 +1772,21 @@ html:not([lang=fr]) :is(button,h2,h3,b,small,.btn,.menu-tuile,.ligne span){overf
 html[data-rtl-verset] :is(#vjTexte,.vh-texte,.texte-chapitre[dir=rtl]){direction:rtl;text-align:right}
 html[data-rtl] :is(p,h1,h2,h3,small,blockquote,textarea,input:not([type=range]),.vh-t){direction:rtl;text-align:start}
 html[data-rtl] :is(.menu-liens,.btn) *{text-align:center}
+/* Prier ensemble, salle vocale, invitations, ajout d'une église */
+.eg-champ{display:grid;gap:6px;font-weight:600}.eg-champ .r-champ,.eg-champ select{width:100%;margin:0;font-weight:400}
+.eg-lieu{display:flex;flex-wrap:wrap;gap:8px}.eg-lieu .btn{flex:1 1 150px}
+.en-rond{justify-self:center;display:grid;place-content:center;justify-items:center;gap:4px;width:min(230px,70vw);aspect-ratio:1;padding:22px;border-radius:50%;text-align:center;background:var(--surface2);border:2px solid var(--or,#c9a15a);transition:box-shadow .6s}
+.en-prie .en-rond{animation:en-souffle 5s ease-in-out infinite}
+@keyframes en-souffle{50%{box-shadow:0 0 0 14px color-mix(in srgb,var(--or,#c9a15a) 22%,transparent)}}
+@media (prefers-reduced-motion:reduce){.en-prie .en-rond{animation:none;box-shadow:0 0 0 8px color-mix(in srgb,var(--or,#c9a15a) 22%,transparent)}}
+.en-nb{font:700 56px/1 var(--titre);font-feature-settings:"lnum"}.en-rond span{font-size:14px;line-height:1.3}
+.en-priere{margin:0;text-align:center;font-size:1.08rem;line-height:1.6}
+.en-carte{display:grid;gap:10px;padding:16px;border-radius:20px;background:var(--surface2)}.en-carte small{opacity:.8;line-height:1.4}
+.en-rdv{grid-template-columns:1fr auto;align-items:center}.en-rdv>div{display:grid;gap:2px;min-width:0}.en-rdv strong{font-size:1.6rem;font-feature-settings:"lnum"}
+.en-gens{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.en-pers{display:grid;justify-items:center;gap:4px;padding:14px 8px;border-radius:20px;background:var(--surface2);text-align:center}.en-pers b{overflow-wrap:anywhere}.en-pers small{opacity:.75}
+.en-av{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#1f4fd1;color:#fff;font-weight:800;font-size:26px;outline:3px solid transparent;outline-offset:3px;transition:outline-color .2s}
+.en-parle .en-av{outline-color:#35c275}.en-echec .en-av{background:#9a3b3b}
+.en-code{font-size:1.7rem;letter-spacing:3px}.en-quitter{background:#b3261e;color:#fff;border-color:#b3261e}
+.en-rangs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.en-rang{display:grid;justify-items:center;gap:2px;padding:12px 4px;border-radius:18px;background:var(--surface2);opacity:.45;text-align:center}.en-rang.gagne{opacity:1;box-shadow:inset 0 0 0 2px var(--or,#c9a15a)}.en-rang span{font-size:26px}.en-rang b{font-size:11px;letter-spacing:-.2px;overflow-wrap:anywhere}
+@media (max-width:380px){.en-rdv{grid-template-columns:1fr}.en-rangs{grid-template-columns:repeat(2,1fr)}.en-rang b{font-size:13px}}

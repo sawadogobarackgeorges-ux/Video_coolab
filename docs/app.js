@@ -1030,7 +1030,8 @@ async function demarrer() {
       await new Promise(ok => setTimeout(ok, 3000));
     }
   }
-  partagerConfigAvecSW(); demarrerNatif();
+  partagerConfigAvecSW(); demarrerNatif(); noterInvitation();
+  addEventListener('hashchange', () => { const h = location.hash; if (h.startsWith('#salle=') && !$('#coquille').classList.contains('cache')) { history.replaceState(null, '', location.pathname); ensemble('salle', h.slice(7)); } });
 
   const intro = $('#intro');
   const entrerApp = () => {
@@ -1048,12 +1049,14 @@ async function demarrer() {
     if (h === '#prier') { allerVue('mediter'); setTimeout(() => $('#priereTexte')?.scrollIntoView({ block: 'center' }), 300); }
     if (h === '#installer') { if (!window.giVu) { window.giVu = 1; setTimeout(() => guideInstallation(), 400); } }
     else setTimeout(() => { if (!$('.tour:not(.cache),.fete,.gi-fond,#bienvenue:not(.cache)')) banniereInstallation(); }, 9000);
+    if (h.startsWith('#salle=')) setTimeout(() => ensemble('salle', h.slice(7)), 600);
+    setTimeout(direInvitation, 4000);
     if (h.startsWith('#defi=')) setTimeout(() => defiDepuisLien(h), 600);
     setTimeout(chargerDefis, 3000);
     if (h.startsWith('#partager')) partagerTexte(texteVerset(versetDuJour()));
   };
   // Ouverte depuis le widget ou une notification : on va droit au but, sans l'ouverture.
-  const direct = etat.dejaVu && etat.email && /^#(ia|atelier|lire|quiz|prier|partager)/.test(location.hash);
+  const direct = etat.dejaVu && etat.email && /^#(ia|atelier|lire|quiz|prier|partager|salle)/.test(location.hash);
   const finIntro = () => {
     if (intro.classList.contains('fin')) return;
     intro.classList.add('fin'); setTimeout(() => intro.remove(), 900);
@@ -2534,7 +2537,7 @@ function cartePro() {
 }
 
 /* ================= Menu (v5.43) ================= */
-const inviterAmis = () => partagerTexte(`📖 Je lis la Bible chaque jour avec Parolia : un verset par jour et un rappel pour ne pas oublier. C'est gratuit !\n${LIEN_APP}`);
+const inviterAmis = () => partagerTexte(`📖 Je lis la Bible chaque jour avec Parolia : un verset par jour et un rappel pour ne pas oublier. C'est gratuit !\n${LIEN_APP}?ami=${monCode()}`);
 function afficherMenu() {
   const ic = n => svgIc(`i-${n}`);
   const aller = (vue, cible) => () => { allerVue(vue); if (cible) setTimeout(() => $(cible)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); };
@@ -2554,6 +2557,7 @@ function afficherMenu() {
     ...groupe('Chaque jour',
       ligne('bougie', 'Temps calme', '5, 15 ou 30 minutes avec Dieu', () => tempsCalme()),
       ligne('hp', 'Prière du jour', 'Une minute, avec la voix', () => priereDuJour()),
+      ligne('groupe', 'Prier ensemble', 'En même temps, ou en se parlant', () => ensemble('prier')),
       ligne('chrono', 'Alarmes de prière', 'Choisis tes heures pour prier', aller('mediter', '#carteAlarmes')),
       ligne('eglise', 'Églises près de moi', 'Sur la carte, avec le chemin', eglises),
       ligne('coeur', 'Mes favoris', 'Versets, notes et surlignages', aller('favoris'))),
@@ -2561,7 +2565,7 @@ function afficherMenu() {
       el('div', { class: 'ligne colonne menu-lien' }, el('span', {}, 'Le lien de Parolia'),
         el('div', {}, el('code', {}, LIEN_APP.replace(/^https?:\/\//, '').replace(/\/$/, '')),
           el('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(LIEN_APP); toast('Lien copié ✓'); } catch (e) { inviterAmis(); } } }, 'Copier'))),
-      ligne('partager', 'Inviter famille et amis', 'Envoie Parolia par message', inviterAmis),
+      ligne('partager', 'Inviter un ami', 'Gagne des badges à chaque ami', () => ensemble('inviter')),
       EST_APPLI ? ligne('tel', 'Ajouter le widget', 'Parolia sur ton écran d\'accueil', ajouterWidget) : ligne('telecharger', 'Installer Parolia', 'Le guide en images', () => guideInstallation()),
       LIEN_DON ? ligne('coeur', 'Faire un don', 'Pour aider Parolia à rester gratuite', () => open(LIEN_DON, '_blank', 'noopener')) : null),
     ...groupe('Réglages',
@@ -2572,6 +2576,21 @@ function afficherMenu() {
       ligne('telecharger', 'Bible hors ligne et sauvegarde', '', aller('param', '#titreDonnees')),
       ligne('reglage', 'Tous les réglages', '', aller('param'))));
   majAvatars();
+}
+// Prier ensemble, salle vocale, invitations : fichier chargé à la demande
+async function ensemble(page, ...args) {
+  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.47'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (window.ENSEMBLE) ENSEMBLE[page](...args); else toast('Pas de connexion internet.');
+}
+const monCode = () => { if (!etat.code) { etat.code = crypto.randomUUID(); sauver(); } return etat.code; };
+// Quelqu'un de nouveau arrive par le lien d'un ami : on le compte une seule fois
+function noterInvitation() {
+  const par = new URLSearchParams(location.search).get('ami');
+  if (par && /^[0-9a-f-]{36}$/.test(par) && !etat.dejaVu && !etat.invitePar) { etat.invitePar = par; sauver(); }
+}
+function direInvitation() {
+  if (!etat.invitePar || etat.inviteDit) return;
+  rpc('invitation_arrivee', { p_ami: monCode(), p_par: etat.invitePar }).then(() => { etat.inviteDit = true; sauver(); }).catch(() => {});
 }
 async function eglises() {
   if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.47'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
@@ -2941,6 +2960,15 @@ function afficherPolices() {
 // Réseau chrétien (Supabase). Vide = l'ancienne Communauté reste. La clé est la clé publique « publishable ».
 // Pas encore ouvert à tous : le lien …/#reseau-essai l'allume sur un appareil, #reseau-fin l'éteint.
 const RESEAU = { url: 'https://dbkxguibwothuporljqa.supabase.co', cle: 'sb_publishable_2QXDuxZFrTCoMs2Gdr8aPw_MQmJAut2' };
+const BASE = { ...RESEAU }; // églises, prière ensemble, invitations : ouverts à tous, sans compte
+async function rpc(nom, donnees) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 12000);
+  try {
+    const r = await fetch(`${BASE.url}/rest/v1/rpc/${nom}`, { method: 'POST', headers: { apikey: BASE.cle, 'Content-Type': 'application/json' }, body: JSON.stringify(donnees), signal: c.signal });
+    if (!r.ok) throw new Error(r.status === 404 ? 'absente' : 'serveur');
+    return r.status === 204 ? null : await r.json();
+  } finally { clearTimeout(t); }
+}
 try {
   if (location.hash === '#reseau-essai') localStorage.setItem('parolia-essai', '1');
   if (location.hash === '#reseau-fin') localStorage.removeItem('parolia-essai');
