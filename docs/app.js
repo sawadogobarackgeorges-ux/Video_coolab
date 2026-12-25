@@ -170,6 +170,13 @@ function salutation() {
   const mot = h < 5 ? 'Bonne nuit' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
   return `${mot}${etat.prenom ? ', ' + etat.prenom : ''} 👋`;
 }
+function dessinerSalut() {
+  const h = new Date().getHours(), mot = salutation().replace(/ 👋$/, '').split(', ')[0];
+  const jour = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#salut').replaceChildren(
+    el('i', { class: 'salut-astre' }, svgIc(h >= 6 && h < 18 ? 'i-soleil' : 'i-lune')),
+    el('span', {}, el('b', {}, etat.prenom ? `${mot}, ` : mot, etat.prenom ? el('em', {}, etat.prenom) : null), el('small', {}, jour.charAt(0).toUpperCase() + jour.slice(1))));
+}
 const initiale = () => (etat.prenom || '✦').trim().charAt(0).toUpperCase();
 function majCompteurs() {
   compter($('#cSerie'), serie());
@@ -256,7 +263,7 @@ function afficherParcours() {
   }));
 }
 function afficherAccueil() {
-  $('#salut').textContent = salutation();
+  dessinerSalut();
   majCompteurs(); afficherVerset(); afficherBulle(); afficherParcours();
 
   const s = serie();
@@ -1429,7 +1436,9 @@ function afficherChemin() {
   $('#nivSous').textContent = `${livre(livreDuNiveau(act)).name || ''} · ${['', 'Facile 🌱', 'Moyen 🔥', 'Expert 👑'][difficulte(act)]}${tourDuNiveau(act) > 1 ? ` · Tour ${tourDuNiveau(act)}` : ''}`;
   const ch = $('#nivChemin'); ch.replaceChildren();
   for (let n = 1; n <= max; n++) {
-    if ((n - 1) % 66 === 0) ch.append(el('div', { class: 'niv-palier' }, tourDuNiveau(n) === 1 ? '📖 Tour 1 · De la Genèse à l\'Apocalypse' : `🔥 Tour ${tourDuNiveau(n)} · encore plus difficile`));
+    if ((n - 1) % 66 === 0) ch.append(el('div', { class: 'niv-palier' },
+      el('i', { class: 'med', style: `background-image:url(img/med/${tourDuNiveau(n) === 1 ? 'question' : 'priere'}.webp)` }),
+      el('span', {}, el('b', {}, `Tour ${tourDuNiveau(n)}`), el('small', {}, tourDuNiveau(n) === 1 ? 'De la Genèse à l\'Apocalypse' : 'Encore plus difficile'))));
     const x = Math.round(Math.sin(n * 0.9) * 70), c = COULEURS_NIV[n % COULEURS_NIV.length];
     if (n > 1 && (n - 1) % 66 !== 0) ch.append(el('div', { class: 'niv-trait', style: `--x:${Math.round((x + Math.sin((n - 1) * 0.9) * 70) / 2)}` }));
     const verrou = n > act, et = niv[n] || 0;
@@ -2414,14 +2423,15 @@ function ouvrirPro(raison) {
 }
 // Carte Parolia Pro, la même dans le Menu et dans les Réglages
 function cartePro() {
+  const atout = (ic, nb, texte) => el('span', {}, el('i', {}, svgIc(ic)), el('b', {}, nb), texte);
   return el('button', { class: 'pro-carte', type: 'button', onclick: () => ouvrirPro() },
-    el('span', { class: 'pro-carte-haut' }, el('span', { class: 'pro-badge' }, 'PRO'), el('small', {}, 'Bientôt disponible')),
-    el('b', { class: 'pro-carte-titre' }, 'Va plus loin avec Parolia Pro'),
+    el('span', { class: 'pro-carte-haut' }, el('span', { class: 'pro-sceau' }, svgIc('i-couronne'), 'Parolia Pro'), el('small', {}, 'Bientôt disponible')),
+    el('b', { class: 'pro-carte-titre' }, 'Va plus loin ', el('em', {}, 'avec Dieu')),
     el('span', { class: 'pro-carte-points' },
-      el('span', {}, el('b', {}, PRO_IA), 'questions à l\'IA par jour'),
-      el('span', {}, el('b', {}, PRO_VOIX), 'chapitres en voix IA par jour'),
-      el('span', {}, el('b', {}, '0'), 'pub, même plus tard')),
-    el('span', { class: 'pro-carte-cta' }, 'Voir la différence'));
+      atout('m-ia', PRO_IA, 'questions à l\'IA par jour'),
+      atout('i-hp', PRO_VOIX, 'chapitres en voix IA par jour'),
+      atout('i-check', '0', 'pub, même plus tard')),
+    el('span', { class: 'pro-carte-cta' }, 'Voir la différence', svgIc('i-chevron')));
 }
 
 /* ================= Menu (v5.43) ================= */
@@ -2984,9 +2994,9 @@ function brancherCommu() {
     const t = $('#commuTexte').value.trim();
     if (t.length < 3) { toast('Écris d\'abord ton message ✍️'); return; }
     if (!etat.email) { toast(ERREURS_COM.compte); return; }
-    const b = $('#commuPublier'); b.disabled = true; b.textContent = 'Vérification…';
+    const b = $('#commuPublier'); b.disabled = true; const lib = $('#commuPublier span'); lib.textContent = 'Vérification…';
     const r = await serveur('commu_poster', { email: etat.email, prenom: etat.prenom, type: COM.type, texte: t });
-    b.disabled = false; b.textContent = 'Publier';
+    b.disabled = false; lib.textContent = 'Publier';
     if (r.ok) { $('#commuTexte').value = ''; $('#commuCompte').textContent = '0 / 600'; fete(); toast('Publié dans la communauté 🎉'); chargerCommu(); }
     else toast(r.erreur === 'action inconnue' ? 'La communauté s\'ouvre bientôt 🕊️' : (ERREURS_COM[r.erreur] || 'Impossible de publier pour le moment'));
   };

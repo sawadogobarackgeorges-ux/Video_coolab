@@ -1678,8 +1678,7 @@ html[data-theme=doree]{--fond:#091122;--fond2:#0d1830;--surface:#101d38;--surfac
   --bouton:linear-gradient(180deg,#f8dc97,#dba745);--ombre:0 10px 26px rgba(2,6,18,.45);--clair-btn:#1b2c50;--clair-btn2:#13213f;--ombre-acc:rgba(236,192,105,.22);--bas-btn:#8d6521}
 html[data-theme=doree] body{background:radial-gradient(80% 42% at 50% -8%,#1c3a68 0%,transparent 70%),linear-gradient(#0a1429,#070d1b);background-attachment:fixed}
 html[data-theme=doree] :is(.btn.principal,.ia-envoyer,.voix-jouer.on,#iaMicro.envoi){color:#1f1604;border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 0 0 1px rgba(236,192,105,.35),0 6px 18px rgba(236,192,105,.22)}
-html[data-theme=doree] :is(.vp-court,.ia-msg.moi,.avatar:not(.a-photo),.commu-types button.on,.commu-filtres button.on,.commu-onglets button.on){color:#1f1604;text-shadow:none}
-html[data-theme=doree] :is(.commu-onglets button.on){background:var(--bouton);box-shadow:none}
+html[data-theme=doree] :is(.vp-court,.ia-msg.moi,.avatar:not(.a-photo)){color:#1f1604;text-shadow:none}
 html[data-theme=doree] .hero{border:1.5px solid rgba(236,192,105,.75);box-shadow:0 0 26px rgba(236,192,105,.18),0 14px 34px rgba(2,6,18,.5)}
 html[data-theme=doree] .hero-voile{background:linear-gradient(180deg,rgba(9,17,34,.1),rgba(9,17,34,.55) 50%,rgba(9,17,34,.95))}
 html[data-theme=doree] :is(.tc-carte,.banniere-quiz){border:1px solid rgba(236,192,105,.4)}
@@ -1702,8 +1701,8 @@ html[data-theme=doree] :is(.niv-num,.niv-noeud.actuel::before){color:#1f1604}htm
 html[data-theme=doree] .hero-voile{background:linear-gradient(180deg,transparent 45%,rgba(9,17,34,.9)),linear-gradient(120deg,rgba(18,82,104,.8),rgba(15,29,64,.86) 52%,rgba(66,30,82,.82))}
 @media(max-width:480px){.tc-carte{gap:12px;padding:16px}.tc-carte b{font-size:1.15rem}.tc-carte-go{padding:8px 12px;font-size:14px}}
 
-/* L'accueil doré n'apparaît qu'avec le thème Nuit dorée */
-html:not([data-theme=doree]) :is(#accesTitre,#acces,#iaAccueil){display:none}
+/* La carte Parolia IA de l'accueil n'apparaît qu'avec le thème Nuit dorée */
+html:not([data-theme=doree]) #iaAccueil{display:none}
 
 /* ===== Boutons du menu (v5.44) : dessins pleins, trait et lumière sur le bouton choisi ===== */
 html{--menu-on:var(--bleu);--menu-off:#76829a;--menu-fond:var(--surface)}
@@ -1727,3 +1726,101 @@ html .indic::before{content:"";position:absolute;background:var(--menu-on);borde
   html .indic::before{left:-12px;top:12%;bottom:12%;width:3px}
 }
 @media(max-width:350px){html .menu-liens svg{width:25px;height:23px}}
+
+/* ===== Finitions peintes et dorées (v5.44) ===== */
+html{--dore:#c9973a;--dore2:#f7dfa0;--anneau:linear-gradient(145deg,#fff1c4,#d9a441 38%,#8f6218 62%,#f6d88d)}
+.med{display:block;flex:none;width:58px;height:58px;border-radius:50%;border:2.5px solid transparent;background-size:cover;background-position:center;background-origin:border-box;position:relative;box-shadow:0 6px 14px rgba(6,10,26,.32)}
+.med::after{content:"";position:absolute;inset:-2.5px;border-radius:50%;padding:2.5px;background:var(--anneau);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+
+/* Compteurs : une seule barre, trois médaillons */
+html .compteurs{gap:0;padding:4px 6px 4px 4px;border-radius:99px;background:linear-gradient(180deg,color-mix(in srgb,var(--surface) 88%,#fff 12%),var(--surface));border:1px solid color-mix(in srgb,var(--dore) 55%,transparent);box-shadow:0 6px 18px rgba(6,10,26,.16)}
+html .compteur{background:none;border:0;box-shadow:none;padding:0 9px 0 0;gap:6px;font-size:15px}
+html .compteur+.compteur{padding-left:8px;border-left:1px solid var(--bord)}
+html .compteur:last-child{padding-right:6px}
+.cp-med{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#33508f,#0d1836 75%);box-shadow:0 0 0 1.5px var(--dore)}
+html .compteur .c3d{width:23px;height:23px;margin:0}
+.compteur>span{display:grid;line-height:1}
+html .compteur b{color:var(--texte);font:700 17px/1 var(--titre);font-feature-settings:"lnum"}
+.compteur small{margin-top:3px;font-size:10px;font-weight:600;color:var(--doux)}
+@media(max-width:420px){.cp-med{width:29px;height:29px}html .compteur .c3d{width:19px;height:19px}html .compteur{gap:5px;padding-right:7px}html .compteur+.compteur{padding-left:7px}html .compteur b{font-size:15px}.compteur small{font-size:9.5px}}
+@media(max-width:350px){.compteur small{display:none}.cp-med{width:24px;height:24px}html .compteur .c3d{width:16px;height:16px}html .compteur{padding-right:5px}html .compteur+.compteur{padding-left:5px}}
+
+/* Bonjour */
+html .hero-salut{display:flex;align-items:center;gap:12px;margin:0 0 16px;color:#fff}
+.salut-astre{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;color:#ffe2a0;background:radial-gradient(circle at 35% 25%,rgba(255,226,160,.38),rgba(10,16,40,.5) 72%);box-shadow:0 0 0 1.5px #e3b75d,0 0 22px rgba(255,207,110,.4)}
+.salut-astre svg{width:25px;height:25px}
+.hero-salut>span{display:grid;gap:2px;min-width:0}
+.hero-salut b{font:600 20px/1.2 var(--titre)}
+.hero-salut em{font-style:italic;color:#ffdc93}
+.hero-salut small{font-size:13px;font-weight:500;color:rgba(255,255,255,.8)}
+
+/* Accès rapide */
+html .acces button{gap:9px;padding:4px 0;min-height:88px}
+.acces .med{width:62px;height:62px}
+@media(max-width:340px){.acces .med{width:46px;height:46px}}
+@media(min-width:600px){.acces .med{width:78px;height:78px}html .acces button{font-size:15px}}
+
+/* Temps calme */
+html .tc-calme{background:linear-gradient(90deg,rgba(9,20,52,.93),rgba(9,20,52,.6) 55%,rgba(9,20,52,.15)),url(img/med/calme.webp) center 40%/cover;border:1px solid rgba(233,189,93,.6)}
+.tc-calme .tc-carte-ic{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#4c6fc0,#0f1e4c 75%);box-shadow:0 0 0 2px #e3b75d,0 0 22px rgba(255,214,130,.45)}
+.tc-calme .tc-carte-ic img{width:38px;height:38px}
+.tc-calme .tc-carte-go{color:#251a04;background:linear-gradient(180deg,#ffeab8,#e6b655);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 5px 14px rgba(5,10,30,.4)}
+
+/* Communauté : deux portes illustrées */
+html .commu-onglets{gap:12px;background:none;padding:0;border-radius:0}
+html .commu-onglets button,html .commu-onglets button.on{min-height:104px;display:grid;align-content:end;justify-items:start;gap:1px;padding:12px 14px;border-radius:22px;text-align:left;color:#fff;background-color:#101d38;background-size:cover;background-position:center;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);opacity:.72;transition:opacity .3s,box-shadow .3s}
+html .commu-onglets button.on{opacity:1;box-shadow:inset 0 0 0 2px #e8bd62,0 8px 24px rgba(214,163,65,.3)}
+.commu-onglets button::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(8,12,30,0) 15%,rgba(8,12,30,.9))}
+.commu-onglets button>*{position:relative}
+.commu-onglets span{font:700 20px/1.2 var(--titre)}
+.commu-onglets small{font-size:12.5px;font-weight:500;color:#e8e4f3}
+
+/* Type de message : quatre médaillons */
+html .commu-types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:2px 0 4px}
+html .commu-types button,html .commu-types button.on,html[data-theme] .commu-types button.on{display:grid;justify-items:center;gap:8px;padding:4px 0;border:0;border-radius:16px;background:none;box-shadow:none;color:var(--doux);font-size:12.5px;font-weight:600}
+.commu-types .med{width:54px;height:54px;opacity:.8;transition:.25s var(--ease)}
+.commu-types .med::after{opacity:.35}
+html[data-theme] .commu-types button.on,html .commu-types button.on{color:var(--texte);font-weight:800}
+.commu-types .on .med{opacity:1;transform:scale(1.08);box-shadow:0 0 0 4px color-mix(in srgb,var(--dore) 28%,transparent),0 6px 20px rgba(214,163,65,.45)}
+.commu-types .on .med::after{opacity:1}
+@media(max-width:360px){html .commu-types button,html .commu-types button.on,html[data-theme] .commu-types button.on{font-size:10px}.commu-types .med{width:42px;height:42px}}
+
+/* Publier */
+html #commuPublier,html[data-theme] #commuPublier{padding:13px 22px;border:0;color:#251a04!important;background:linear-gradient(180deg,#fff0c6,#eec063 48%,#d59d38)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 0 rgba(120,78,10,.35),0 8px 20px rgba(214,163,65,.35)!important}
+#commuPublier::after,.pro-carte-cta::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);animation:eclat 4.5s ease-in-out infinite}
+@keyframes eclat{0%,65%{left:-60%}100%{left:130%}}
+@media(prefers-reduced-motion:reduce){#commuPublier::after,.pro-carte-cta::after{animation:none}}
+
+/* Filtres */
+html .commu-filtres{gap:8px;padding:3px}
+html .commu-filtres button,html[data-theme] .commu-filtres button.on,html .commu-filtres button.on{display:flex;align-items:center;gap:9px;padding:5px 16px 5px 5px;background:var(--surface);border:1px solid var(--bord);color:var(--doux);box-shadow:none}
+html .commu-filtres .med{width:32px;height:32px;border-width:1.5px;box-shadow:none}
+.commu-filtres .med::after{inset:-1.5px;padding:1.5px}
+html[data-theme] .commu-filtres button.on,html .commu-filtres button.on{color:var(--texte);border-color:var(--dore);background:linear-gradient(90deg,color-mix(in srgb,var(--dore) 26%,var(--surface)),var(--surface))}
+
+/* Carte Pro */
+html .pro-carte{padding:22px 20px 20px;background:linear-gradient(180deg,rgba(26,8,48,.15),rgba(24,8,46,.78) 38%,rgba(20,7,40,.96) 62%),url(img/scenes/17.webp) center top/auto 270px no-repeat #1a0a32;border:1.5px solid #e8bd62;box-shadow:inset 0 0 0 4px rgba(26,8,48,.55),inset 0 0 0 5px rgba(232,189,98,.35),0 14px 36px rgba(30,8,60,.4)}
+.pro-sceau{display:inline-flex;align-items:center;gap:7px;padding:7px 14px 7px 10px;border-radius:99px;font-weight:800;font-size:14px;color:#251a04;background:linear-gradient(180deg,#fff0c6,#eec063 50%,#d59d38);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 12px rgba(0,0,0,.35)}
+.pro-sceau svg{width:18px;height:18px}
+html .pro-carte-haut small{padding:6px 11px;border-radius:99px;background:rgba(20,7,40,.72);color:#ffe9b8}
+html .pro-carte-titre{margin:84px 0 16px;font-size:28px;text-shadow:0 2px 12px rgba(10,2,24,.8)}
+.pro-carte-titre em{color:#ffd884}
+html .pro-carte-points{gap:0}
+html .pro-carte-points>span{padding:0 8px;text-align:center;color:#e3d9f2}
+.pro-carte-points>span+span{border-left:1px solid rgba(232,189,98,.3)}
+.pro-carte-points i{display:grid;place-items:center;width:40px;height:40px;margin:0 auto 8px;border-radius:50%;color:#ffd884;background:rgba(232,189,98,.13);box-shadow:inset 0 0 0 1.5px rgba(232,189,98,.65)}
+.pro-carte-points i svg{width:21px;height:21px}
+html .pro-carte-cta{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:99px;color:#251a04;background:linear-gradient(180deg,#fff0c6,#eec063 48%,#d59d38);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -2px 0 rgba(120,78,10,.35),0 8px 20px rgba(0,0,0,.35)}
+.pro-carte-cta svg{width:18px;height:18px}
+@media(min-width:600px){html .pro-carte{background-size:auto,cover}html .pro-carte-titre{margin-top:110px;font-size:34px}}
+
+/* Quiz : bannière du tour */
+html .niv-palier{display:flex;align-items:center;gap:14px;margin:16px 0 44px;padding:10px 24px 10px 10px;border-radius:99px;color:var(--texte);background:linear-gradient(90deg,color-mix(in srgb,var(--dore) 24%,var(--surface)),var(--surface));border:1.5px solid var(--dore);box-shadow:0 8px 24px rgba(214,163,65,.2)}
+.niv-palier>span{display:grid;gap:2px}
+.niv-palier b{font:700 21px/1.1 var(--titre)}
+.niv-palier small{font-size:13px;font-weight:500;color:var(--doux)}
+.niv-palier b,.salut-astre+span b{font-variant-numeric:lining-nums}
+.pj-carte .pj-ic{flex:none;display:grid;place-items:center;width:56px;height:56px;font-size:27px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#4c6fc0,#0f1e4c 75%);box-shadow:0 0 0 2px #e3b75d,0 0 22px rgba(255,214,130,.35)}
+html .pj-carte{border:1px solid rgba(233,189,93,.6)}
+@media(max-width:340px){html .commu-types{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 4px}html .commu-types button,html .commu-types button.on,html[data-theme] .commu-types button.on{font-size:12px}.pro-sceau{white-space:nowrap}html .pro-carte-haut{flex-wrap:wrap;gap:6px}}
+html[data-theme] .menu-liens button.actif{color:var(--menu-on)!important}
