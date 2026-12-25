@@ -314,7 +314,7 @@ function afficherAccueil() {
   const box = $('#joursSemaine'); box.innerHTML = ''; let nb = 0;
   for (let i = 6; i >= 0; i--) {
     const d = new Date(); d.setDate(d.getDate() - i); const lu = etat.lus.includes(jourCle(d)); if (lu) nb++;
-    box.append(el('div', { class: `jour${lu ? ' lu' : ''}${i === 0 ? ' aujourdhui' : ''}` }, d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''), el('i', {}, lu ? '🔥' : '')));
+    box.append(el('div', { class: `jour${lu ? ' lu' : ''}${i === 0 ? ' aujourdhui' : ''}` }, d.toLocaleDateString(locale(), { weekday: 'short' }).replace('.', ''), el('i', {}, lu ? '🔥' : '')));
   }
   $('#semaineMsg').textContent = nb === 7 ? 'Semaine parfaite ! 🏆' : nb ? `${nb} jour${nb > 1 ? 's' : ''} de lecture cette semaine. Continue !` : 'Commence ta série aujourd\'hui ✨';
 
@@ -514,8 +514,9 @@ async function ouvrirChapitre(b, c, suite = null) {
   zone.append(el('button', { class: 'version-pill', onclick: choisirVersion },
     el('span', { class: 'vp-court' }, ver.court), el('span', {}, ver.nom), el('b', {}, '▾')));
   if (repli) zone.append(el('p', { class: 'petit' }, `Ce chapitre n'existe pas dans ${ver.nom} : texte Louis Segond affiché.`));
-  const texte = el('div', { class: 'texte-chapitre', lang: repli ? 'fr' : ver.lang.slice(0, 2) }, el('span', { class: 'chap-num' }, String(c)));
+  const texte = el('div', { class: 'texte-chapitre', lang: repli ? 'fr' : ver.lang, dir: !repli && ver.rtl ? 'rtl' : 'ltr' }, el('span', { class: 'chap-num' }, String(c)));
   versets.forEach((t, i) => {
+    if (!t) return; // verset réuni avec le précédent dans cette traduction
     const ref = `${l.name} ${c}:${i + 1}`;
     texte.append(el('span', { class: `v${estFavori(ref) ? ' fav' : ''}${(etat.notesV || {})[ref] ? ' a-note' : ''}`, 'data-t': t, ...((etat.surl || {})[ref] ? { 'data-s': etat.surl[ref] } : {}), onclick: e => { e.currentTarget.classList.add('choisi'); ouvrirFeuille({ ref, text: t }, e.currentTarget); } }, el('sup', {}, String(i + 1)), t + ' '));
   });
@@ -797,7 +798,7 @@ function afficherPrieres() {
   const z = $('#prieres'); z.innerHTML = '';
   [...(etat.prieres || [])].reverse().slice(0, 20).forEach(p => z.append(el('div', { class: `priere${p.ex ? ' exaucee' : ''}` }, p.t ? el('p', {}, p.t) : '',
     p.a ? el('button', { class: 'voix-jouer', onclick: e => jouerVoix(p.a, e.currentTarget) }, `▶ Écouter ma voix · ${duree(p.s || 0)}`) : '',
-    el('div', { class: 'bas' }, new Date(p.d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }),
+    el('div', { class: 'bas' }, new Date(p.d).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }),
       el('span', {}, el('button', { class: 'ex', onclick: () => { p.ex = !p.ex; sauver(); afficherPrieres(); if (p.ex) { fete(); toast('Gloire à Dieu ! 🙌'); } } }, p.ex ? '✓ Exaucée' : 'Exaucée ?'), ' ',
         el('button', { onclick: () => { if (confirm('Supprimer cette prière ?')) { etat.prieres = etat.prieres.filter(x => x !== p); if (p.a) effacerVoix(p.a); sauver(); afficherPrieres(); } } }, '✕'))))));
 }
@@ -854,7 +855,7 @@ function voixFr() {
   return vs.find(v => /^fr(-|_)FR/i.test(v.lang) && /google/i.test(v.name)) || vs.find(v => /^fr(-|_)FR/i.test(v.lang)) || vs.find(v => /^fr/i.test(v.lang)) || null;
 }
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => {};
-function dire(texte, fin, lang = 'fr-FR') {
+function dire(texte, fin, lang = locale()) {
   if (!VOIX_TEL) return;
   if (!('speechSynthesis' in window)) {
     const n = ++voixPont;
@@ -1023,6 +1024,7 @@ async function demarrer() {
   while (!LIVRES.length) {
     try {
       [LIVRES, VERSETS] = await Promise.all([fetch('data/books.json').then(r => r.json()), fetch('data/versets.json').then(r => r.json())]);
+      if (etat.langue && etat.langue !== 'fr') { await Promise.race([appliquerLangue(), new Promise(ok => setTimeout(ok, 3000))]); await versetsLangue(true); }
     } catch (e) {
       LIVRES = []; toast('Connexion trop faible. Parolia réessaie…');
       await new Promise(ok => setTimeout(ok, 3000));
@@ -1158,6 +1160,7 @@ async function demarrer() {
   $('#pInstaller').onclick = async () => { if (invite) { invite.prompt(); await invite.userChoice; invite = null; $('#pInstaller').classList.add('cache'); } };
   $('#pGuideInst').onclick = () => guideInstallation();
   if (EST_APPLI) $('#pGuideInst').classList.add('cache');
+  $('#pLangue').onclick = $('#bvLangue').onclick = choisirLangue; majLangue();
   $('#pHorsLigne').onclick = () => telechargerBible(true);
   $('#pSauvegarde').onclick = sauvegarder;
   $('#pRestaurer').onchange = restaurer;
@@ -1872,7 +1875,7 @@ function micMaintenir() {
     if (!R || !e || e.fini) return;
     const r = new R();
     e.reco = r;
-    r.lang = 'fr-FR';
+    r.lang = locale();
     r.interimResults = true;
     r.continuous = false;
     r.onresult = ev => {
@@ -2058,7 +2061,7 @@ function dicter(champ, bouton, puce) {
     const lancerReco = () => {
       if (!R || !actif) return;
       reco = new R();
-      reco.lang = 'fr-FR';
+      reco.lang = locale();
       reco.interimResults = true;
       reco.continuous = false;
       reco.onresult = e => {
@@ -2493,6 +2496,7 @@ function afficherMenu() {
       ligne('bougie', 'Temps calme', '5, 15 ou 30 minutes avec Dieu', () => tempsCalme()),
       ligne('hp', 'Prière du jour', 'Une minute, avec la voix', () => priereDuJour()),
       ligne('chrono', 'Alarmes de prière', 'Choisis tes heures pour prier', aller('mediter', '#carteAlarmes')),
+      ligne('eglise', 'Églises près de moi', 'Sur la carte, avec le chemin', eglises),
       ligne('coeur', 'Mes favoris', 'Versets, notes et surlignages', aller('favoris'))),
     ...groupe('Partager Parolia',
       el('div', { class: 'ligne colonne menu-lien' }, el('span', {}, 'Le lien de Parolia'),
@@ -2502,12 +2506,17 @@ function afficherMenu() {
       EST_APPLI ? ligne('tel', 'Ajouter le widget', 'Parolia sur ton écran d\'accueil', ajouterWidget) : ligne('telecharger', 'Installer Parolia', 'Le guide en images', () => guideInstallation()),
       LIEN_DON ? ligne('coeur', 'Faire un don', 'Pour aider Parolia à rester gratuite', () => open(LIEN_DON, '_blank', 'noopener')) : null),
     ...groupe('Réglages',
+      ligne('globe', 'Langue', 'Plus de 100 langues pour la Bible', choisirLangue),
       ligne('image', 'Thème et couleurs', '', aller('param', '#titreTheme')),
       ligne('cloche', 'Rappels', '', aller('param', '#titreRappels')),
       ligne('livre', 'Lecture et voix', '', aller('param', '#titreLecture')),
       ligne('telecharger', 'Bible hors ligne et sauvegarde', '', aller('param', '#titreDonnees')),
       ligne('reglage', 'Tous les réglages', '', aller('param'))));
   majAvatars();
+}
+async function eglises() {
+  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.46'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirEglises === 'function') ouvrirEglises(); else toast('Pas de connexion internet.');
 }
 let iaOccupe = false;
 async function envoyerIA(texte, affiche) {
@@ -2530,7 +2539,7 @@ async function envoyerIA(texte, affiche) {
   ecrit.scrollIntoView({ behavior: 'smooth', block: 'end' });
   iaOccupe = true; $('#iaEnvoyer').disabled = true;
   const r = await Promise.race([
-    serveur('ia', { email: etat.email, prenom: etat.prenom, messages: etat.ia.slice(-12).map(x => ({ role: x.role, text: x.prompt || x.text })) }),
+    serveur('ia', { email: etat.email, prenom: etat.prenom, messages: etat.ia.slice(-12).map((x, i, l) => ({ role: x.role, text: (x.prompt || x.text) + (i === l.length - 1 ? consigneLangue() : '') })) }),
     new Promise(ok => setTimeout(() => ok({ ok: false, erreur: 'lent' }), 90000))]);
   iaOccupe = false; $('#iaEnvoyer').disabled = false; ecrit.remove();
   const erreurs = { limite: 'Tu as posé beaucoup de questions aujourd\'hui 🙏 Reviens demain pour continuer.', occupe: 'Je suis très demandé en ce moment. Réessaie dans une minute 🙏', reseau: 'Pas de connexion internet. Vérifie ta connexion et réessaie.', cle: 'Le cerveau IA n\'est pas encore activé sur le serveur.', lent: 'Le serveur met trop de temps à répondre. Réessaie 🙏', serveur: 'Le serveur Parolia ne répond pas pour le moment. Ton internet marche, réessaie un peu plus tard 🙏' };
@@ -2761,11 +2770,11 @@ async function telecharger(blob, nom, message) {
 }
 /* Copie des alarmes et des prières dans le téléphone (fichier texte) */
 function copieNotes() {
-  const L = ['PAROLIA — Mes alarmes et mes prières', 'Copie du ' + new Date().toLocaleString('fr-FR'), '', '⏰ ALARMES DE PRIÈRE'];
+  const L = ['PAROLIA — Mes alarmes et mes prières', 'Copie du ' + new Date().toLocaleString(locale()), '', '⏰ ALARMES DE PRIÈRE'];
   (etat.alarmes || []).forEach(a => L.push(`• ${a.h} — ${texteJours(a.j)}${a.on === false ? ' (coupée)' : ''}${a.note ? '\n  ' + a.note : ''}`));
   if (!(etat.alarmes || []).length) L.push('(aucune)');
   L.push('', '✍️ CARNET DE PRIÈRE');
-  [...(etat.prieres || [])].reverse().forEach(p => L.push(`• ${new Date(p.d).toLocaleDateString('fr-FR')}${p.ex ? ' ✓ exaucée' : ''}\n  ${p.t || '(prière vocale)'}`));
+  [...(etat.prieres || [])].reverse().forEach(p => L.push(`• ${new Date(p.d).toLocaleDateString(locale())}${p.ex ? ' ✓ exaucée' : ''}\n  ${p.t || '(prière vocale)'}`));
   if (!(etat.prieres || []).length) L.push('(aucune)');
   telecharger(new Blob([L.join('\n')], { type: 'text/plain;charset=utf-8' }), 'parolia_mes_prieres.txt', 'Copie enregistrée dans Téléchargements 💾');
 }
@@ -2808,19 +2817,20 @@ const VERSIONS = [
   { id: 'rv1909', court: 'RV', nom: 'Reina-Valera 1909', langue: 'Español', lang: 'es-ES' },
   { id: 'livre', court: 'BL', nom: 'Bíblia Livre', langue: 'Português', lang: 'pt-BR' }
 ];
+VERSIONS.push(...LANGUES_BIBLE.map(b => ({ ...b, court: b.court })));
 const cacheVersions = {};
 const versionActuelle = () => VERSIONS.find(v => v.id === (etat.version || '')) || VERSIONS[0];
 async function chargerVersion(n) {
   const v = versionActuelle(); if (!v.id) return chargerLivre(n);
   const cle = v.id + n;
-  if (!cacheVersions[cle]) cacheVersions[cle] = await fetch(`data/${v.id}/b${String(n).padStart(2, '0')}.json`).then(r => r.json());
+  if (!cacheVersions[cle]) cacheVersions[cle] = await lireBible(v.id, n);
   return cacheVersions[cle];
 }
 function choisirVersion() {
   const f = el('div', { class: 'al-feuille' });
   const boite = el('div', { class: 'al-feuille-boite version-boite' }, el('h3', {}, '📖 Choisis ta version'));
   let langue = '';
-  VERSIONS.forEach(v => {
+  VERSIONS.filter(x => !x.z || x.id === etat.version).forEach(v => {
     if (v.langue !== langue) { langue = v.langue; boite.append(el('p', { class: 'etiquette' }, langue)); }
     boite.append(el('button', { class: 'version-choix' + ((etat.version || '') === v.id ? ' on' : ''), onclick: () => {
       etat.version = v.id; sauver(); f.remove(); toast(`Version : ${v.nom} 📖`);
@@ -2829,6 +2839,8 @@ function choisirVersion() {
       if ($('#lireEcouter') && !$('#lireEcouter').classList.contains('cache') && b) ouvrirChapitre(b, c); else afficherLivres();
     } }, el('span', { class: 'vp-court' }, v.court), el('span', { class: 'vc-nom' }, v.nom), (etat.version || '') === v.id ? el('b', {}, '✓') : ''));
   });
+  boite.append(el('button', { class: 'version-choix', onclick: () => { f.remove(); choisirLangue(); } }, el('span', { class: 'vp-court' }, '🌍'), el('span', { class: 'vc-nom' }, 'Toutes les autres langues'), el('b', {}, '›')));
+  if (versionActuelle().lic) boite.append(el('p', { class: 'petit' }, `Texte : ${versionActuelle().nom}, ${versionActuelle().lic}, via eBible.org`));
   boite.append(el('p', { class: 'petit' }, 'Ces versions sont libres de droits. Les versions récentes (Segond 21, Semeur, TOB…) appartiennent à leurs éditeurs.'),
     el('button', { class: 'al-stop', onclick: () => f.remove() }, 'Fermer'));
   f.append(boite); f.addEventListener('click', e => { if (e.target === f) f.remove(); });
@@ -2882,7 +2894,7 @@ async function lancerReseau() {
     $('#commuOnglets').replaceChildren(...[['fil', 'Fil'], ['groupes', 'Groupes'], ['defis', 'Défis'], ['profil', 'Profil']].map(([k, t]) => el('button', { 'data-r': k, onclick: () => { if (R.moi || k === 'defis') allerR({ nom: k }); } }, t, k === 'defis' ? el('b', { id: 'defiBadge', class: 'cache' }) : null)));
     v.append(el('div', { id: 'reseau' }));
   }
-  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.45'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.46'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirReseau !== 'function') { $('#reseau').replaceChildren(el('div', { class: 'commu-vide' }, el('h3', {}, 'Pas de connexion'), el('p', {}, 'Vérifie ta connexion internet, puis réessaie.'), el('button', { class: 'btn principal', onclick: lancerReseau }, 'Réessayer'))); return; }
   ouvrirReseau();
 }
@@ -2910,7 +2922,7 @@ const ilYa = t => {
   if (s < 3600) return `il y a ${Math.floor(s / 60)} min`;
   if (s < 86400) return `il y a ${Math.floor(s / 3600)} h`;
   if (s < 604800) return `il y a ${Math.floor(s / 86400)} j`;
-  return new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return new Date(t).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 };
 const couleurNom = n => `hsl(${[...(n || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) * 37 % 360} 62% 52%)`;
 const prie = () => (etat.commuPrie = etat.commuPrie || {});
@@ -4041,10 +4053,10 @@ async function comparerVerset(v) {
     el('button', { class: 'btn', onclick: fermer }, 'Fermer')));
   f.onclick = e => { if (e.target === f) fermer(); };
   document.body.append(f);
-  const lignes = await Promise.all(VERSIONS.map(async ver => {
+  const lignes = await Promise.all(VERSIONS.filter(x => !x.z || x.id === etat.version).map(async ver => {
     let t = '';
     try {
-      const d = ver.id ? await fetch(`data/${ver.id}/b${String(p[0]).padStart(2, '0')}.json`).then(r => r.json()) : await chargerLivre(p[0]);
+      const d = ver.id ? await lireBible(ver.id, p[0]) : await chargerLivre(p[0]);
       t = (d[p[1] - 1] || [])[p[2] - 1] || '';
     } catch (e) {}
     return t ? el('div', { class: 'cmp-v' }, el('span', { class: 'vp-court' }, ver.court), el('div', {}, el('small', {}, `${ver.nom} · ${ver.langue}`), el('p', { lang: ver.lang.slice(0, 2) }, t),
@@ -4345,7 +4357,7 @@ async function restaurer(e) {
 function fermerDessus() {
   if ($('#alSonne')) { arreterSonnerie(); return true; }
   const clic = s => { const b = [...document.querySelectorAll(s)].pop(); if (b) b.click(); return !!b; };
-  if (clic('.pro-plein .pro-x')) return true;
+  if (clic('.pro-plein .pro-x') || clic('.eg-page .eg-fermer')) return true;
   if (clic('.fete:not(.fin) .fete-go')) return true;
   if (clic('.al-feuille')) return true; // toucher le fond ferme la fenêtre
   if (clic('.gi-fond') || clic('.ph-fond .gi-fermer') || clic('.df-jeu .df-quitter') || clic('.df-jeu .btn')) return true;

@@ -1,7 +1,7 @@
 /* Parolia — service worker : hors ligne + rappels */
 // À chaque mise en ligne : augmenter VERSION, et ?v= ici ET dans index.html (sinon l'ancienne copie reste)
-const VERSION = 'parolia-v90';
-const COQUILLE = ['./', 'index.html', 'style.css?v=5.44', 'app.js?v=5.44', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/app.webp', 'icons/favicon-48.png', 'img/ui/feu.webp', 'img/ui/eclair.webp', 'img/ui/coeur.webp', 'icons/logo.svg', 'fonts/Lora-italic.woff2', 'fonts/Lora-normal.woff2', 'fonts/PlusJakartaSans-normal.woff2', 'icons/badge.png', 'data/books.json', 'data/versets.json', 'data/quiz.json', 'audio/debut_h.mp3', 'audio/debut_l.mp3', 'icons/logo-512.webp', 'fonts/Cinzel-normal.woff2', 'fonts/PlayfairDisplay-italic.woff2', 'fonts/PlayfairDisplay-normal.woff2'];
+const VERSION = 'parolia-v91';
+const COQUILLE = ['./', 'index.html', 'style.css?v=5.46', 'app.js?v=5.46', 'langues.js?v=5.46', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/app.webp', 'icons/favicon-48.png', 'img/ui/feu.webp', 'img/ui/eclair.webp', 'img/ui/coeur.webp', 'icons/logo.svg', 'fonts/Lora-italic.woff2', 'fonts/Lora-normal.woff2', 'fonts/PlusJakartaSans-normal.woff2', 'icons/badge.png', 'data/books.json', 'data/versets.json', 'data/quiz.json', 'audio/debut_h.mp3', 'audio/debut_l.mp3', 'icons/logo-512.webp', 'fonts/Cinzel-normal.woff2', 'fonts/PlayfairDisplay-italic.woff2', 'fonts/PlayfairDisplay-normal.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(COQUILLE)).then(() => self.skipWaiting()));
@@ -12,7 +12,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/video/')) return;
-  if (/\/data\/b\d\d\.json$/.test(url.pathname)) {
+  if (/\/data\/(b\d\d\.json|langues\/\w+\/b\d\d\.gz)$/.test(url.pathname)) {
     // Livres de la Bible : gardés pour la lecture hors ligne
     e.respondWith(caches.open('parolia-bible').then(async c => (await c.match(e.request)) || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; })));
     return;

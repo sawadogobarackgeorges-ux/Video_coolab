@@ -12,8 +12,8 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preload" as="font" type="font/woff2" href="fonts/PlusJakartaSans-normal.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/PlayfairDisplay-normal.woff2" crossorigin>
-<link rel="preload" as="script" href="app.js?v=5.44">
-<link rel="stylesheet" href="style.css?v=5.44">
+<link rel="preload" as="script" href="app.js?v=5.46">
+<link rel="stylesheet" href="style.css?v=5.46">
 </head>
 <body>
 <canvas id="fond" aria-hidden="true"></canvas>
@@ -70,6 +70,8 @@
   <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9.5" r="1.8" fill="currentColor"/><path d="m4 18 5-5 3.5 3.5L15 14l5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-groupe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.2c2.4.1 4 1.6 4.5 4.3"/></g></symbol>
   <symbol id="i-cloche" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></g></symbol>
+  <symbol id="i-eglise" viewBox="0 0 24 24"><path d="M12 2v5M10 4h4M12 7l6 4v10H6V11zM10 21v-4a2 2 0 0 1 4 0v4M6 14H3v7h3M18 14h3v7h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-retour" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-mediter" viewBox="0 0 24 24"><path d="M12 3.5c1.6 1.8 2.4 3.4 2.4 4.9a2.4 2.4 0 0 1-4.8 0c0-1.5.8-3.1 2.4-4.9zM4 20c1.5-3.2 4.4-5 8-5s6.5 1.8 8 5M7.5 13.5 5 12M16.5 13.5 19 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -175,6 +177,7 @@
     <img class="bv-logo" src="icons/app.webp" alt="">
     <div class="bv-etapes"><i class="on"></i><i></i></div>
     <div class="bv-etape" id="bvE1">
+      <button type="button" class="lg-pastille" id="bvLangue">🌍 <span id="bvLangueNom" data-brut>Français</span> ▾</button>
       <h2>Bienvenue sur <span class="degrade">Parolia</span></h2>
       <p>Chaque jour, un verset pour ton cœur et un petit rappel pour lire ta Bible.</p>
       <div id="bvGoogleZone" class="bv-google cache">
@@ -588,6 +591,11 @@
         </div>
       </div>
 
+      <p class="groupe-titre" id="titreLangue">Langue</p>
+      <div class="groupe">
+        <button class="ligne" id="pLangue"><svg class="ic"><use href="#i-globe"/></svg><span>Langue de l'application</span><b class="lg-nom" id="pLangueNom">Français</b><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
+      </div>
+
       <p class="groupe-titre" id="titreTheme">Thème</p>
       <div class="themes" id="pThemes"></div>
 
@@ -642,13 +650,13 @@
       <p class="groupe-titre">À propos</p>
       <div class="groupe">
         <div class="ligne colonne"><p style="margin:0;line-height:1.5">✨ <b>Parolia</b> a été imaginée et créée par un jeune prodige, <b>Sawadogo Barack</b>, passionné de création et d'intelligence artificielle, pour aider chacun à vivre chaque jour avec la Parole de Dieu. 🙏</p></div>
-        <div class="ligne colonne"><p class="petit" style="margin:0">Texte biblique : <b>Louis Segond 1910</b>, Darby, Martin, Crampon, King James, Reina-Valera 1909 (domaine public) et Bíblia Livre (licence libre), données scrollmapper/bible_databases. Parolia marche aussi sans Internet après la première ouverture. Tes favoris, tes notes et ta progression restent sur ton appareil ; ton prénom, ton email, tes questions à l'IA et tes messages passent par le serveur de Parolia (voir Confidentialité). Polices Playfair Display, Cinzel, EB Garamond, Cormorant Garamond, Literata, Lora et Plus Jakarta Sans (licence libre OFL). Icônes 3D : Fluent Emoji de Microsoft (licence MIT). Références croisées : OpenBible.info (licence CC BY).</p></div>
+        <div class="ligne colonne"><p class="petit" style="margin:0">Texte biblique : <b>Louis Segond 1910</b>, Darby, Martin, Crampon, King James, Reina-Valera 1909 (domaine public) et Bíblia Livre (licence libre), données scrollmapper/bible_databases. Bibles des autres langues : eBible.org, domaine public ou licences CC BY et CC BY-SA (le nom de l'éditeur est écrit dans le choix de la version). Églises : contributeurs d'OpenStreetMap (ODbL), carte Leaflet. Parolia marche aussi sans Internet après la première ouverture. Tes favoris, tes notes et ta progression restent sur ton appareil ; ton prénom, ton email, tes questions à l'IA et tes messages passent par le serveur de Parolia (voir Confidentialité). Polices Playfair Display, Cinzel, EB Garamond, Cormorant Garamond, Literata, Lora et Plus Jakarta Sans (licence libre OFL). Icônes 3D : Fluent Emoji de Microsoft (licence MIT). Références croisées : OpenBible.info (licence CC BY).</p></div>
         <button class="ligne" id="pDeconnexion"><span>🚪 Se déconnecter</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
         <a class="ligne" href="confidentialite.html"><span>Confidentialité</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></a>
         <button class="ligne" id="pSupprimerCompte"><span>Supprimer mon compte</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
         <button class="ligne danger" id="pEffacer"><span>Tout effacer</span></button>
       </div>
-      <p class="version">Parolia · version 5.44 · créée par Sawadogo Barack · <a href="confidentialite.html" style="color:inherit">Confidentialité</a></p>
+      <p class="version">Parolia · version 5.46 · créée par Sawadogo Barack · <a href="confidentialite.html" style="color:inherit">Confidentialité</a></p>
     </section>
   </main>
 </div>
@@ -689,6 +697,7 @@
 </div>
 
 <div id="toast" class="toast"></div>
-<script src="app.js?v=5.44"></script>
+<script src="langues.js?v=5.46"></script>
+<script src="app.js?v=5.46"></script>
 </body>
 </html>
