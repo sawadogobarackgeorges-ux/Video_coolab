@@ -2204,17 +2204,39 @@ function brancherPhoto() {
   };
 }
 
-const SERVEUR = 'https://script.google.com/macros/s/AKfycbwHD0bEtzfmt8w-SGIe0Q3Y_iFp_qOOr2j3U0WaotMn30EQr6jCXDGUXgCeIYqE-O-Q/exec';
-async function serveur(action, donnees = {}) {
-  if (!SERVEUR) return { ok: false, erreur: 'pas-de-serveur' };
+// Adresse actuelle du serveur, puis l'ancienne en secours
+const SERVEURS = [
+  'https://script.google.com/macros/s/AKfycbzrFtFO7sRlxJV0FOm0kro07SPHR27i-k6ZUzZPriJkJlZySKQceIeVm-22be6YKv2M/exec',
+  'https://script.google.com/macros/s/AKfycbwHD0bEtzfmt8w-SGIe0Q3Y_iFp_qOOr2j3U0WaotMn30EQr6jCXDGUXgCeIYqE-O-Q/exec',
+];
+const SERVEUR = SERVEURS[0];
+let serveurBon = 0; // le dernier qui a répondu
+async function appelServeur(url, action, donnees) {
   try {
-    const r = await fetch(SERVEUR, { method: 'POST', body: JSON.stringify({ action, ...donnees }) });
+    const r = await fetch(url, { method: 'POST', body: JSON.stringify({ action, ...donnees }) });
     const t = await r.text();
     try { return JSON.parse(t); } catch (e) {
       console.warn('Serveur : réponse non JSON', r.status, t.slice(0, 120));
       return { ok: false, erreur: 'serveur' };
     }
-  } catch (e) { return { ok: false, erreur: navigator.onLine === false ? 'reseau' : 'serveur' }; }
+  } catch (e) { return { ok: false, erreur: navigator.onLine === false ? 'reseau' : 'serveur', coupe: true }; }
+}
+async function serveur(action, donnees = {}) {
+  const premier = serveurBon;
+  let rep = null;
+  for (let k = 0; k < SERVEURS.length; k++) {
+    const n = (premier + k) % SERVEURS.length;
+    const r = await appelServeur(SERVEURS[n], action, donnees);
+    if (r.erreur !== 'serveur' && r.erreur !== 'reseau' && r.erreur !== 'action inconnue') {
+      serveurBon = n;
+      return r;
+    }
+    rep = rep || r;
+    if (r.erreur === 'reseau') break;
+    // Connexion coupée pendant un envoi : il est peut-être arrivé, on ne l'envoie pas deux fois
+    if (r.coupe && /_(poster|envoyer|proposer)$/.test(action)) break;
+  }
+  return rep;
 }
 function visiteDuJour() {
   if (!etat.email || etat.visite === jourCle()) return;
