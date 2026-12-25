@@ -2980,6 +2980,7 @@ function menuCommu(p) {
 }
 function brancherCommu() {
   if (!$('#commuPublier')) return;
+  $('#hautCentre').onclick = () => { allerVue('accueil'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   document.querySelectorAll('#commuOnglets button').forEach(b => b.onclick = () => ongletCommu(b.dataset.o));
   document.querySelectorAll('#commuTypes button').forEach(b => b.onclick = () => {
     COM.type = b.dataset.t; document.querySelectorAll('#commuTypes button').forEach(x => x.classList.toggle('on', x === b));

@@ -1824,3 +1824,52 @@ html .niv-palier{display:flex;align-items:center;gap:14px;margin:16px 0 44px;pad
 html .pj-carte{border:1px solid rgba(233,189,93,.6)}
 @media(max-width:340px){html .commu-types{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 4px}html .commu-types button,html .commu-types button.on,html[data-theme] .commu-types button.on{font-size:12px}.pro-sceau{white-space:nowrap}html .pro-carte-haut{flex-wrap:wrap;gap:6px}}
 html[data-theme] .menu-liens button.actif{color:var(--menu-on)!important}
+
+/* ===== Tout au centre (v5.44) : logo en haut, titres et textes centrés ===== */
+html .barre-haut{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:start;padding-bottom:14px}
+.haut-droite{justify-self:end}
+.haut-centre{display:grid;justify-items:center;margin-top:-6px;color:var(--texte)}
+.haut-centre img{width:66px;height:66px;border-radius:50%;box-shadow:0 0 0 2px var(--dore),0 0 24px rgba(236,192,105,.38),0 8px 20px rgba(6,10,26,.3)}
+.haut-centre span{position:relative;margin-top:-13px;padding:4px 14px 5px;border-radius:99px;background:var(--surface);border:1px solid color-mix(in srgb,var(--dore) 60%,transparent);font:700 15px/1.2 var(--titre);white-space:nowrap}
+.haut-centre:active{transform:scale(.96)}
+/* compteurs : médaillon et chiffre dessous */
+html .compteurs{justify-self:start;gap:7px;padding:0;background:none;border:0;box-shadow:none}
+html .compteur,html .compteur+.compteur,html .compteur:last-child{display:grid;justify-items:center;gap:0;padding:0;border:0}
+html .cp-med{width:38px;height:38px}
+html .compteur .c3d{width:25px;height:25px}
+.compteur>span{position:relative;margin-top:-8px;min-width:24px;padding:3px 7px;border-radius:99px;text-align:center;background:var(--surface);border:1px solid color-mix(in srgb,var(--dore) 60%,transparent)}
+html .compteur b{font-size:12.5px;color:var(--texte)}
+html .compteur small{display:none}
+@media(min-width:600px){html .compteurs{gap:12px}html .cp-med{width:44px;height:44px}html .compteur .c3d{width:29px;height:29px}.haut-centre img{width:76px;height:76px}}
+@media(max-width:350px){html .compteurs{gap:3px}html .cp-med{width:27px;height:27px}html .compteur .c3d{width:18px;height:18px}.compteur>span{padding:2px 5px;min-width:20px}html .compteur b{font-size:10.5px}.haut-centre img{width:52px;height:52px}.haut-centre span{font-size:13px;padding:3px 9px}html .haut-droite :is(.rond,.avatar){width:36px;height:36px}}
+/* titres et textes */
+html .entete{display:grid;grid-template-columns:minmax(46px,1fr) auto minmax(46px,1fr);text-align:center}
+.entete h2{grid-column:2}.entete>button{grid-column:3;justify-self:end}
+.commu-intro,.accueil-titre,.commu-regles{text-align:center}
+.vue.etroite{margin-left:auto;margin-right:auto}
+.hero-contenu{text-align:center}
+html .hero-salut{justify-content:center}.hero-salut>span{text-align:left}
+.hero-actions,.points-hero{justify-content:center}
+.hero-contenu blockquote{margin-left:auto;margin-right:auto}
+html .hero-logo{display:none}
+html .menu-tuile{text-align:center;justify-items:center}
+html .commu-onglets button,html .commu-onglets button.on{justify-items:center;text-align:center}
+html .pro-carte-titre{text-align:center}
+.commu-filtres{justify-content:safe center}
+/* bulles de Parolia IA */
+html .ia-msg.moi,html[data-theme] .ia-msg.moi{color:var(--texte);background:color-mix(in srgb,var(--bleu) 24%,var(--surface));border-radius:28px;padding:14px 20px;box-shadow:none}
+html .ia-msg.ia{background:var(--surface2);border:0;border-radius:28px;padding:16px 20px;box-shadow:none}
+html .ia-msg.ia .ia-corps blockquote{background:var(--surface)}
+html .ia-saisie{border-radius:99px}
+html .ia-saisie:has(textarea:focus){border-color:var(--dore)}
+.ia-avis{margin:10px 0 0;text-align:center;font-size:12.5px;color:var(--doux)}
+html .hero-contenu{max-width:760px;margin-left:auto;margin-right:auto}
+@media(max-width:430px){html .entete h2{font-size:30px}}
+@media(max-width:350px){html .entete h2{font-size:22px;letter-spacing:-.6px}html .entete:has(>button){grid-template-columns:36px minmax(0,1fr) 36px;gap:4px}html .entete>.rond{width:36px;height:36px}}
+html .entete:not(:has(>button)){grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+.entete h2{min-width:0}
+html .ia-reste{justify-content:center}
+.groupe-titre,#v-quiz .etiquette{text-align:center}
+html[data-theme=doree] .ia-msg.moi{background:#2a4a80}
+html[data-theme=royal] .ia-msg.moi{background:#4a3591}
+html .ia-msg .ia-outils{flex-wrap:wrap}
