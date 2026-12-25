@@ -88,28 +88,17 @@
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="2.5" fill="currentColor"/></symbol>
 </svg>
 
-<!-- Générique d'ouverture -->
-<div id="intro" class="intro apo" role="presentation">
-  <canvas id="introCiel" class="intro-ciel"></canvas>
-  <div class="ap-lumiere"></div>
-  <div class="ap-rayons"></div>
-  <video class="ap-video-fond" id="introVideoFond" muted playsinline preload="auto" aria-hidden="true" poster="video/jesus_debut.jpg">
-    <source src="video/jesus_descend.webm" type="video/webm">
-    <source src="video/jesus_descend.mp4" type="video/mp4">
-  </video>
-  <video class="ap-video" id="introVideo" muted playsinline preload="auto" poster="video/jesus_debut.jpg">
-    <source src="video/jesus_descend.webm" type="video/webm">
-    <source src="video/jesus_descend.mp4" type="video/mp4">
-  </video>
-  <div class="ap-brume"><i></i><i></i><i></i></div>
-  <div class="intro-flash"></div>
-  <p class="intro-voix" id="introVoix"><span></span></p>
-  <div class="ap-fin">
-    <h1 class="intro-titre" id="introTitre" aria-label="Parolia">PAROLIA</h1>
-    <p class="ap-verset">« Car le Seigneur lui-même, à la voix d'un archange, et au son de la trompette de Dieu, descendra du ciel. »</p>
-    <p class="ap-ref">1 Thessaloniciens 4:16</p>
+<!-- Ouverture : les éléments arrivent et forment le logo -->
+<div id="intro" class="intro debut" role="presentation">
+  <video class="db-video" id="introVideo" muted playsinline preload="auto" aria-hidden="true"></video>
+  <script>(function(v){var s=v.dataset.sens=innerWidth>innerHeight?'l':'h';['mp4','webm'].forEach(function(t){var o=document.createElement('source');o.src='video/debut_'+s+'.'+t;o.type='video/'+t;v.appendChild(o)})})(document.getElementById('introVideo'))</script>
+  <img class="db-logo" id="introLogo" src="icons/logo-512.webp" alt="">
+  <p class="db-voix" id="introVoix"></p>
+  <div class="db-fin">
+    <h1 class="db-titre" id="introTitre" aria-label="Parolia"></h1>
+    <div class="db-filet" aria-hidden="true">✦</div>
+    <p class="db-verset" id="introVerset"></p>
   </div>
-  <button class="intro-son cache" id="introSon">🔊 Touche pour le son</button>
   <button class="intro-passer" id="passerIntro">Passer</button>
 </div>
 
@@ -633,7 +622,7 @@
         <button class="ligne" id="pSupprimerCompte"><span>Supprimer mon compte</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
         <button class="ligne danger" id="pEffacer"><span>Tout effacer</span></button>
       </div>
-      <p class="version">Parolia · version 5.33 · créée par Sawadogo Barack · <a href="confidentialite.html" style="color:inherit">Confidentialité</a></p>
+      <p class="version">Parolia · version 5.34 · créée par Sawadogo Barack · <a href="confidentialite.html" style="color:inherit">Confidentialité</a></p>
     </section>
   </main>
 </div>

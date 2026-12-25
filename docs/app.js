@@ -996,16 +996,17 @@ async function demarrer() {
     setTimeout(chargerDefis, 3000);
     if (h.startsWith('#partager')) partagerTexte(texteVerset(versetDuJour()));
   };
+  // Ouverte depuis le widget ou une notification : on va droit au but, sans l'ouverture.
+  const direct = etat.dejaVu && etat.email && /^#(ia|atelier|lire|quiz|prier|partager)/.test(location.hash);
   const finIntro = () => {
     if (intro.classList.contains('fin')) return;
     intro.classList.add('fin'); setTimeout(() => intro.remove(), 900);
     if (location.hash === '#installer' && !estInstallee() && !window.giVu) { window.giVu = 1; setTimeout(() => guideInstallation(), 1000); }
-    const suite = () => { if (!etat.dejaVu || !etat.email) { $('#bvPrenom').value = etat.prenom || ''; $('#bienvenue').classList.remove('cache'); } else entrerApp(); };
+    const suite = () => { if (!etat.dejaVu || !etat.email) { $('#bvPrenom').value = etat.prenom || ''; $('#bienvenue').classList.remove('cache'); } else { entrerApp(); if (!direct) assemblerApp(intro); } };
     if (!etat.tourVu || etat.tourVu !== 2) presentation(() => { etat.tourVu = 2; sauver(); suite(); }); else suite();
   };
   $('#passerIntro').onclick = finIntro;
-  // Ouverte depuis le widget ou une notification : on va droit au but, sans le film.
-  if (etat.dejaVu && etat.email && /^#(ia|atelier|lire|quiz|prier|partager)/.test(location.hash)) finIntro();
+  if (direct) finIntro();
   else generique(intro, finIntro);
 
   const etapes = document.querySelectorAll('.bv-etapes i');
@@ -1121,202 +1122,134 @@ async function demarrer() {
 demarrer();
 
 
-// Générique : lettres du titre + étoiles + étincelles dorées
-// ===== Générique : « Le Seigneur descendra du ciel » =====
-// Musique et voix : audio/musique_peur.mp3 et audio/voix_verset.mp3
-// (sinon sons fabriqués ici). Le film dure DUREE secondes.
+/* ================= Ouverture =================
+   Deux vidéos (téléphone debout / écran couché) où les éléments arrivent
+   de partout et forment le logo. Le titre et les versets sont du vrai
+   texte ; à la fin, le logo s'envole vers sa place et l'application
+   s'assemble (assemblerApp). */
+const VERSETS_DEBUT = [
+  ["L'Éternel est mon berger : je ne manquerai de rien.", 'Psaume 23:1'],
+  ['Je suis le chemin, la vérité, et la vie.', 'Jean 14:6'],
+  ['Je suis la lumière du monde.', 'Jean 8:12'],
+  ['Ne crains rien, car je suis avec toi.', 'Ésaïe 41:10'],
+  ['Je puis tout par celui qui me fortifie.', 'Philippiens 4:13'],
+  ["L'Éternel est ma lumière et mon salut.", 'Psaume 27:1'],
+  ['Voici, je fais toutes choses nouvelles.', 'Apocalypse 21:5'],
+  ['Vous êtes la lumière du monde.', 'Matthieu 5:14'],
+  ['Je vous laisse la paix, je vous donne ma paix.', 'Jean 14:27'],
+  ['Lève-toi, sois éclairée, car ta lumière arrive.', 'Ésaïe 60:1']
+];
+// Place du logo sur la dernière image de chaque vidéo (en pixels de la vidéo)
+const LOGO_DEBUT = { h: { w: 720, h: 1280, x: 364, y: 645, t: 476 }, l: { w: 1280, h: 720, x: 640, y: 360, t: 373 } };
+const mouvementReduit = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 function generique(intro, fin) {
-  const DUREE = 15.5, VOIX_A = 1.0;
-  const vid = $('#introVideo'); if (vid) vid.load();
-  const vidF = $('#introVideoFond'); if (vidF && innerWidth > innerHeight) vidF.load(); else if (vidF) vidF.preload = 'none';
-  const t = $('#introTitre');
-  t.innerHTML = [...'PAROLIA'].map((l, i) => `<span style="--i:${i}">${l}</span>`).join('');
-  const sous = $('#introVoix'), ligne = sous.querySelector('span');
-  const dire = (txt, grand) => {
-    sous.classList.remove('l1'); ligne.textContent = txt; ligne.classList.toggle('grand', !!grand);
-    requestAnimationFrame(() => requestAnimationFrame(() => sous.classList.add('l1')));
+  const vid = $('#introVideo'), logo = $('#introLogo'), sens = vid.dataset.sens, L = LOGO_DEBUT[sens];
+  // le logo et le titre suivent la vidéo, qui remplit l'écran (object-fit: cover)
+  const placer = () => {
+    const W = innerWidth, H = innerHeight, e = Math.max(W / L.w, H / L.h), t = L.t * e;
+    const cx = W / 2 + (L.x - L.w / 2) * e, cy = H / 2 + (L.y - L.h / 2) * e;
+    Object.assign(logo.style, { width: t + 'px', height: t + 'px', left: cx - t / 2 + 'px', top: cy - t / 2 + 'px' });
+    intro.style.setProperty('--bas', Math.min(cy + t / 2, H * .82) + 'px');
   };
-  const taire = () => sous.classList.remove('l1');
-  const secoue = fort => { intro.classList.remove('coup', 'coup-fort'); void intro.offsetWidth; intro.classList.add(fort ? 'coup-fort' : 'coup'); vibrer(fort ? 80 : 30); };
-  // ---------- ciel : nuages, braises, éclairs ----------
-  const cv = $('#introCiel'), x = cv.getContext('2d');
-  const dpr = Math.min(devicePixelRatio || 1, 2);
-  let W, H; const taille = () => { W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; };
-  taille(); addEventListener('resize', taille);
-  const nuages = Array.from({ length: 34 }, (_, i) => ({ x: Math.random(), y: i < 22 ? Math.random() * .42 : .55 + Math.random() * .5, r: .16 + Math.random() * .22, v: (Math.random() - .5) * .006, s: Math.random() * .4 + .6 }));
-  const braises = [];
-  let lum = 0, lumCible = 0, eclairs = [];
-  const eclair = (fort) => {
-    const pts = []; let px = (.15 + Math.random() * .7) * W, py = 0;
-    while (py < H * (fort ? .75 : .5)) { pts.push([px, py]); px += (Math.random() - .5) * 90 * dpr; py += (20 + Math.random() * 45) * dpr; }
-    eclairs.push({ pts, v: 1 });
-    intro.classList.remove('eclaire'); void intro.offsetWidth; intro.classList.add('eclaire');
+  placer(); addEventListener('resize', placer);
+
+  const hasard = n => ((Math.random() - .5) * n).toFixed(0);
+  $('#introTitre').innerHTML = [...'PAROLIA'].map((l, i) => `<span style="--i:${i};--x:${hasard(innerWidth)}px;--y:${hasard(innerHeight)}px;--r:${hasard(240)}deg">${l}</span>`).join('');
+  const [texte, ref] = VERSETS_DEBUT[Math.floor(Math.random() * VERSETS_DEBUT.length)];
+  $('#introVerset').innerHTML = `<span>«\u00a0${texte}\u00a0»</span><cite>${ref}</cite>`;
+  const voix = $('#introVoix');
+  const dire = (cote, t, r) => {
+    voix.className = 'db-voix ' + cote;
+    voix.innerHTML = t.split(' ').map((m, i) => `<span style="--i:${i};--x:${hasard(160)}px;--y:${hasard(90)}px">${m}</span>`).join(' ') + `<cite style="--i:${t.split(' ').length}">${r}</cite>`;
   };
-  const t0 = performance.now();
-  const boucle = now => {
-    if (!intro.isConnected) { removeEventListener('resize', taille); return; }
-    const s = (now - t0) / 1000; x.clearRect(0, 0, W, H);
-    lum += (lumCible - lum) * .02;
-    // nuages : sombres, éclairés en or quand le ciel s'ouvre
-    for (const n of nuages) {
-      n.x += n.v / 60; if (n.x < -.3) n.x = 1.3; if (n.x > 1.3) n.x = -.3;
-      const cx = n.x * W, cy = n.y * H, r = n.r * Math.max(W, H);
-      const prox = Math.max(0, 1 - Math.hypot(n.x - .5, n.y - .1) * 1.6) * lum;
-      const c1 = `rgba(${78 + 170 * prox | 0},${36 + 140 * prox | 0},${38 + 60 * prox | 0},${.8 * n.s})`;
-      const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, c1); g.addColorStop(1, 'rgba(20,10,12,0)');
-      x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
-    }
-    // braises qui montent et crépitent
-    if (Math.random() < .55) braises.push({ x: Math.random() * W, y: H + 10, vx: (Math.random() - .5) * .6 * dpr, vy: -(Math.random() * 1.6 + .6) * dpr, v: 1, r: (Math.random() * 1.8 + .6) * dpr });
-    x.globalCompositeOperation = 'lighter';
-    for (let i = braises.length - 1; i >= 0; i--) { const b = braises[i]; b.x += b.vx + Math.sin(s * 3 + i) * .3; b.y += b.vy; b.v -= .004;
-      if (b.v <= 0 || b.y < 0) { braises.splice(i, 1); continue; }
-      x.globalAlpha = b.v * (.5 + Math.random() * .5); x.fillStyle = Math.random() < .5 ? '#ff9a3c' : '#ffd27a';
-      x.beginPath(); x.arc(b.x, b.y, b.r, 0, 7); x.fill(); }
-    // éclairs
-    for (let i = eclairs.length - 1; i >= 0; i--) { const e = eclairs[i]; e.v -= .06; if (e.v <= 0) { eclairs.splice(i, 1); continue; }
-      x.globalAlpha = e.v * (Math.random() < .3 ? .4 : 1); x.strokeStyle = '#e8eeff'; x.shadowColor = '#9ab8ff'; x.shadowBlur = 25 * dpr; x.lineWidth = 3 * dpr;
-      x.beginPath(); e.pts.forEach(([a, b], k) => k ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); x.shadowBlur = 0; }
-    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
-    requestAnimationFrame(boucle);
+  const taire = () => voix.classList.add('part');
+
+  // ---------- son (déjà mixé) : part tout seul si l'appareil le permet, sinon au premier toucher ----------
+  const AC = window.AudioContext || window.webkitAudioContext, ctx = AC ? new AC() : null;
+  let volume = null, son = null, joue = false;
+  if (ctx) fetch(`audio/debut_${sens}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ctx.decodeAudioData(b)).then(b => { son = b; lancerSon(); }).catch(() => {});
+  const lancerSon = () => {
+    if (joue || !son || !lancee || vid.paused || ctx.state !== 'running' || vid.currentTime >= son.duration - .3) return;
+    joue = true; volume = ctx.createGain(); volume.connect(ctx.destination);
+    const s = ctx.createBufferSource(); s.buffer = son; s.connect(volume); s.start(0, vid.currentTime);
   };
-  requestAnimationFrame(boucle);
-  // ---------- son ----------
-  const AC = window.AudioContext || window.webkitAudioContext;
-  const ctx = AC ? new AC() : null;
-  const sons = {};
-  const charger = (nom, url) => ctx && fetch(url).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && ctx.decodeAudioData(b)).then(v => { if (v) sons[nom] = v; }).catch(() => {});
-  const prets = ctx ? charger('mix', 'audio/generique.mp3') : Promise.resolve();
-  let maitre = null, echo = null, bruit = null;
-  const brancher = () => {
-    const comp = ctx.createDynamicsCompressor(); comp.connect(ctx.destination);
-    maitre = ctx.createGain(); maitre.gain.value = 1; maitre.connect(comp);
-    echo = ctx.createConvolver();
-    const ir = ctx.createBuffer(2, ctx.sampleRate * 3, ctx.sampleRate);
-    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.6); }
-    echo.buffer = ir; const r = ctx.createGain(); r.gain.value = .45; echo.connect(r); r.connect(maitre);
-    bruit = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-    const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  };
-  const vers = (n, m = .3) => { n.connect(maitre); const g = ctx.createGain(); g.gain.value = m; n.connect(g); g.connect(echo); };
-  const sature = (() => { const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const v = i / 512 - 1; c[i] = Math.tanh(v * 4); } return c; })();
-  const boum = (t, f = 1) => { // gros coup de cinéma saturé
-    const o = ctx.createOscillator(), g = ctx.createGain(), ws = ctx.createWaveShaper(); ws.curve = sature;
-    o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(30, t + 1.2);
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(f, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + 2.4);
-    o.connect(ws); ws.connect(g); vers(g, .4); o.start(t); o.stop(t + 2.5);
-    const n = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), gn = ctx.createGain();
-    n.buffer = bruit; fl.type = 'lowpass'; fl.frequency.setValueAtTime(3000, t); fl.frequency.exponentialRampToValueAtTime(200, t + .5);
-    gn.gain.setValueAtTime(f * .9, t); gn.gain.exponentialRampToValueAtTime(.0001, t + .9);
-    n.connect(fl); fl.connect(gn); vers(gn, .7); n.start(t); n.stop(t + 1);
-  };
-  const crepite = (t, d) => { // crépitements de feu et d'électricité
-    const len = ctx.sampleRate * 3, b = ctx.createBuffer(1, len, ctx.sampleRate), c = b.getChannelData(0);
-    for (let i = 0; i < len; i++) if (Math.random() < .0022) { const a = Math.random() * .9 + .1, l = 20 + Math.random() * 300 | 0; for (let k = 0; k < l && i + k < len; k++) c[i + k] += (Math.random() * 2 - 1) * a * Math.pow(1 - k / l, 3); }
-    const s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain();
-    s.buffer = b; s.loop = true; hp.type = 'highpass'; hp.frequency.value = 900;
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(1.1, t + .6); g.gain.setValueAtTime(1.1, t + d - 1.5); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-    s.connect(hp); hp.connect(g); vers(g, .25); s.start(t); s.stop(t + d);
-    const r = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), gr = ctx.createGain(); // grondement
-    r.buffer = bruit; r.loop = true; lp.type = 'lowpass'; lp.frequency.value = 90;
-    gr.gain.setValueAtTime(.0001, t); gr.gain.exponentialRampToValueAtTime(.9, t + 2); gr.gain.setValueAtTime(.9, t + d - 1.5); gr.gain.exponentialRampToValueAtTime(.0001, t + d);
-    r.connect(lp); lp.connect(gr); vers(gr, .2); r.start(t); r.stop(t + d);
-    // tremblement : basses très graves qui vibrent
-    const gt = ctx.createGain(), lfo = ctx.createOscillator(), pl = ctx.createGain();
-    gt.gain.setValueAtTime(.0001, t); gt.gain.exponentialRampToValueAtTime(.55, t + 1.5); gt.gain.setValueAtTime(.55, t + d - 1.5); gt.gain.exponentialRampToValueAtTime(.0001, t + d);
-    lfo.frequency.value = 7; pl.gain.value = .45; lfo.connect(pl); pl.connect(gt.gain); lfo.start(t); lfo.stop(t + d);
-    [33, 41, 49.5].forEach(f => { const o = ctx.createOscillator(); o.frequency.value = f; o.connect(gt); o.start(t); o.stop(t + d); });
-    gt.connect(maitre);
-  };
-  const fanfare = (t) => { // ta-da-da-DAM ×4 puis ta-DAAAM
-    const n = [[0, .12, 466.16], [.14, .12, 466.16], [.28, .12, 466.16], [.42, .5, 698.46]];
-    for (let k = 0; k < 4; k++) n.forEach(([d, l, f]) => trompette(t + k * 1.0 + d, l + .05, [f, f / 2], false, .16));
-    trompette(t + 4.0, .2, [466.16, 233.08]); trompette(t + 4.25, 1.8, [932.33, 466.16, 698.46, 233.08]);
-  };
-  const trompette = (t, d, notes, monte, vol = .2) => {
-    const g = ctx.createGain(), fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = 3;
-    fl.frequency.setValueAtTime(300, t); fl.frequency.exponentialRampToValueAtTime(3200, t + .18); fl.frequency.exponentialRampToValueAtTime(1900, t + .6);
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.05, d / 3)); g.gain.setValueAtTime(vol, t + Math.max(.06, d - .3)); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-    fl.connect(g); vers(g, .7);
-    notes.forEach(f => [-6, 6].forEach(ct => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.detune.value = ct;
-      o.frequency.setValueAtTime(f * .94, t); o.frequency.exponentialRampToValueAtTime(f, t + .12);
-      if (monte) { o.frequency.setValueAtTime(f, t + d * .45); o.frequency.exponentialRampToValueAtTime(f * 4 / 3, t + d * .6); }
-      o.connect(fl); o.start(t); o.stop(t + d); }));
-  };
-  const jouerBuf = (buf, quand, depart, vol) => { const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol; s.buffer = buf; s.connect(g); vers(g, .15); s.start(quand, depart); return g; };
-  let sonLance = false;
-  const lancerSon = (e) => { // e = secondes déjà écoulées du film
-    if (sonLance || !ctx) return; sonLance = true;
-    brancher(); const N = ctx.currentTime + .05;
-    const a = (sec, f) => { if (sec >= e) f(N + sec - e); };
-    if (sons.mix && e < sons.mix.duration) { // voix A + musique, déjà mixées
-      const src = ctx.createBufferSource(); src.buffer = sons.mix; src.connect(ctx.destination); src.start(N, e);
-    }
-  };
-  // ---------- le film ----------
-  // film : sa 1re vidéo (lumière dorée, ralentie) + trompette 2 + voix A
-  const film = [
-    [VOIX_A + .1, () => dire('Car le Seigneur lui-même…')],
-    [VOIX_A + 2.0, () => dire("à la voix d'un archange…")],
-    [VOIX_A + 3.7, () => dire('et au son de la trompette de Dieu…')],
-    [7.1, () => dire('DESCENDRA DU CIEL !', true)],
-    [9.0, () => taire()],
-    [10.1, () => dire('Prépare-toi à la rencontre de ton Dieu !', true)],
-    [13.3, () => { taire(); intro.classList.add('titre'); }],
-    [DUREE, () => { // attend la fin réelle de la vidéo si elle a pris du retard
-      const v = $('#introVideo');
-      if (!v || v.ended || v.paused || !v.duration || v.currentTime >= v.duration - .4) return fin();
-      const reste = Math.min(6, v.duration - v.currentTime + 1.2);
-      v.addEventListener('ended', () => setTimeout(fin, 1200), { once: true });
-      setTimeout(fin, reste * 1000);
-    }]
+  intro.addEventListener('pointerdown', () => ctx && ctx.resume().then(lancerSon).catch(() => {}));
+
+  // ---------- déroulé, calé sur l'image réellement affichée ----------
+  const couche = sens === 'l'; // écran couché : les coins bleus passent plus tôt sur le verset
+  const etapes = [
+    [.15, () => dire('haut', 'Au commencement était la Parole…', 'Jean 1:1')],
+    [couche ? 1.8 : 2.2, taire],
+    [couche ? 2 : 2.45, () => dire('cote', 'Ta parole est une lampe à mes pieds.', 'Psaume 119:105')],
+    [couche ? 3.35 : 4, taire],
+    [4.35, () => intro.classList.add('titre')],
+    [5.1, () => intro.classList.add('logo')]
   ];
-  // Le film (sous-titres + son) démarre quand la vidéo joue VRAIMENT :
-  // sur un réseau lent, tout reste synchronisé. Secours après 4 s.
-  let debut = null;
-  const ecoule = () => debut === null ? 0 : (performance.now() - debut) / 1000;
-  const lancerFilm = () => {
-    if (debut !== null || !intro.isConnected || intro.classList.contains('fin')) return;
-    debut = performance.now() - 200;
-    film.forEach(([sec, f]) => setTimeout(() => { if (intro.isConnected && !intro.classList.contains('fin')) f(); }, Math.max(0, sec * 1000 - 200)));
-    if (ctx) prets.then(() => {
-      ctx.resume().then(() => { if (ctx.state === 'running') lancerSon(ecoule()); }).catch(() => {});
-      setTimeout(() => {
-        if (sonLance || !intro.isConnected) return;
-        const b = $('#introSon'); b.classList.remove('cache');
-        b.onclick = e => { e.stopPropagation(); b.classList.add('cache'); ctx.resume().then(() => lancerSon(ecoule())); };
-      }, 400);
-    });
+  let lancee = false, finie = false;
+  const terminer = delai => {
+    if (finie) return; finie = true; taire(); intro.classList.add('titre', 'logo');
+    setTimeout(fin, delai);
   };
-  // On attend que la vidéo soit assez chargée pour jouer sans coupure
-  // (réseau lent), au plus 7 s ; ensuite on démarre quand même.
-  let partie = false;
+  const suivre = () => {
+    if (!intro.isConnected || intro.classList.contains('fin') || finie) return;
+    while (etapes.length && vid.currentTime >= etapes[0][0]) etapes.shift()[1]();
+    if (vid.ended) return terminer(2200);
+    requestAnimationFrame(suivre);
+  };
   const partir = () => {
-    if (partie || !intro.isConnected || intro.classList.contains('fin')) return; partie = true;
-    vid.addEventListener('playing', () => { intro.classList.add('video'); if (vidF && innerWidth > innerHeight) vidF.play().catch(() => {}); lancerFilm(); }, { once: true });
-    // lecture bloquée (économie d'énergie…) : on garde l'image de Jésus au lieu d'un écran noir
-    vid.play().catch(() => { intro.classList.add('video', 'sans-lecture'); lancerFilm(); setTimeout(() => { vid.poster = 'video/jesus_milieu.jpg'; if (vidF) vidF.poster = vid.poster; }, 3500); });
-    setTimeout(() => { intro.classList.add('video'); lancerFilm(); }, 2500);
+    if (lancee || finie) return; lancee = true;
+    lancerSon(); requestAnimationFrame(suivre);
+    setTimeout(() => terminer(1200), 12000); // réseau qui coupe au milieu
   };
-  // pendant le chargement, on montre déjà la première image (jamais d'écran noir)
-  setTimeout(() => { if (intro.isConnected) intro.classList.add('video'); }, 1200);
-  if (vid) {
-    if (vid.readyState >= 4) partir();
-    else {
-      vid.addEventListener('canplaythrough', partir, { once: true }); setTimeout(partir, 7000);
-      // pas de connexion : la vidéo ne viendra pas, on lance le film tout de suite
-      const src = vid.querySelector('source:last-of-type');
-      if (src) src.addEventListener('error', () => { partie = true; lancerFilm(); }, { once: true });
-    }
-  } else lancerFilm();
-  if (ctx) {
-    const couper = new MutationObserver(() => {
-      if (!intro.classList.contains('fin')) return; couper.disconnect();
-      try { maitre && maitre.gain.setTargetAtTime(0, ctx.currentTime, .3); } catch (e) {}
-      setTimeout(() => ctx.close().catch(() => {}), 1800);
-    });
-    couper.observe(intro, { attributes: true, attributeFilter: ['class'] });
+  // hors ligne, vidéo bloquée ou réseau trop lent : le logo et le titre seuls
+  const secours = () => { if (lancee || finie) return; vid.pause(); vid.style.visibility = 'hidden'; terminer(3000); };
+  if (mouvementReduit()) secours();
+  else {
+    vid.addEventListener('playing', partir, { once: true });
+    vid.addEventListener('error', secours, { once: true });
+    vid.lastElementChild?.addEventListener('error', secours, { once: true });
+    if (vid.error || vid.networkState === 3) secours(); else vid.play().catch(() => setTimeout(secours, 300));
+    setTimeout(secours, 5000);
   }
+  const couper = new MutationObserver(() => {
+    if (!intro.classList.contains('fin')) return; couper.disconnect();
+    removeEventListener('resize', placer); vid.pause();
+    if (volume) volume.gain.setTargetAtTime(0, ctx.currentTime, .3);
+    if (ctx) setTimeout(() => ctx.close().catch(() => {}), 1800);
+  });
+  couper.observe(intro, { attributes: true, attributeFilter: ['class'] });
+}
+
+// Les vrais éléments de l'accueil arrivent de partout et prennent leur place.
+function assemblerApp(intro) {
+  if (mouvementReduit() || !Element.prototype.animate || !CSS.supports('translate', '1px')) return;
+  const W = innerWidth, H = innerHeight, coquille = $('#coquille');
+  const visible = e => { const r = e.getBoundingClientRect(); return r.width && r.top < H && r.bottom > 0; };
+  // 1. le logo de l'ouverture s'envole jusqu'à sa place dans l'application
+  const logo = $('#introLogo'), cible = [...document.querySelectorAll('.menu-logo,.hero-logo')].find(visible);
+  if (intro.classList.contains('logo')) {
+    intro.classList.add('vole');
+    const a = logo.getBoundingClientRect(), b = cible ? cible.getBoundingClientRect() : { left: W / 2 - 20, top: H * .3, width: 40 };
+    logo.animate([{ transform: 'none' }, { transform: `translate(${b.left - a.left}px,${b.top - a.top}px) scale(${b.width / a.width})`, opacity: cible ? 1 : 0 }], { duration: 800, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards' });
+    if (cible) cible.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 780 });
+  }
+  // 2. le reste arrive de tous les côtés
+  coquille.classList.add('assemble');
+  const venir = (e, loin, delai) => {
+    const r = e.getBoundingClientRect(), angle = Math.atan2(r.top + r.height / 2 - H / 2, r.left + r.width / 2 - W / 2) + (Math.random() - .5) * 1.4;
+    const d = Math.max(W, H) * loin;
+    e.animate([
+      { translate: `${Math.cos(angle) * d}px ${Math.sin(angle) * d}px`, rotate: `${(Math.random() - .5) * 70}deg`, scale: .4, opacity: 0 },
+      { opacity: 1, offset: .45 },
+      { translate: '0px 0px', rotate: '0deg', scale: 1, opacity: 1 }
+    ], { duration: 950, delay: delai, easing: 'cubic-bezier(.18,1.12,.32,1)', fill: 'backwards' });
+  };
+  [...document.querySelectorAll('#v-accueil > *')].filter(visible).forEach((e, i) => venir(e, .75, 60 + i * 90));
+  document.querySelectorAll('.compteur,.haut-droite > *').forEach((e, i) => venir(e, .6, 250 + i * 55));
+  $('#menu').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 350, fill: 'backwards' });
+  document.querySelectorAll('.menu-liens button').forEach((e, i) => venir(e, .6, 300 + i * 55));
+  setTimeout(() => coquille.classList.remove('assemble'), 2000);
 }
 
 /* ================= Quiz biblique ================= */
