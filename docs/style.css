@@ -1629,3 +1629,5 @@ body.pro-ouvert{overflow:hidden}
 @media (max-height:480px){.pro-pied{position:static}}
 @media (prefers-reduced-motion:reduce){.pro-ciel img,.pro-rayon{animation:none}}
 .etapes-widget{margin:0;padding-left:22px;display:grid;gap:10px;line-height:1.45;text-align:left}
+
+.ia-sep { border: 0; height: 1px; margin: 14px 0; background: currentColor; opacity: .18; }
