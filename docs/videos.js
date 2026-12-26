@@ -1,8 +1,9 @@
-/* Vidéos chrétiennes : des liens YouTube publics, vérifiés par l'IA avant d'apparaître */
-const VIDEOS = { liste: null, erreur: '', genre: '' };
+/* Vidéos et photos chrétiennes : liens YouTube ou fichiers du téléphone (medias.js),
+   vérifiés par l'IA avant d'apparaître */
+const VIDEOS = { liste: null, erreur: '', genre: '', youtube: false, telephone: false };
 const GENRES_VIDEO = {
   louange: 'Louange', predication: 'Prédication', temoignage: 'Témoignage',
-  enseignement: 'Enseignement', enfants: 'Enfants', autre: 'Autre',
+  enseignement: 'Enseignement', enfants: 'Enfants', video: 'Vidéo', photo: 'Photo', autre: 'Autre',
 };
 const ERREURS_VIDEO = {
   lien: 'Ce lien n\'est pas un lien YouTube. Dans YouTube, touche « Partager » puis « Copier le lien ».',
@@ -20,9 +21,15 @@ const vignette = id => el('img', { src: imageVideo(id), alt: '', loading: 'lazy'
 const iconeLecture = () => el('span', { class: 'vd-play' }, svgIc('i-play'));
 
 async function chargerVideos() {
-  const r = await serveur('video_lire', { email: etat.email });
-  if (r.ok) { VIDEOS.liste = r.videos || []; VIDEOS.erreur = ''; }
-  else if (!VIDEOS.liste) VIDEOS.erreur = r.erreur === 'action inconnue' ? 'bientot' : r.erreur === 'reseau' ? 'reseau' : 'serveur';
+  const [r, m] = await Promise.all([serveur('video_lire', { email: etat.email }), serveur('media_liste', { email: etat.email })]);
+  VIDEOS.youtube = !!r.ok; VIDEOS.telephone = !!m.ok;
+  if (r.ok || m.ok) {
+    const medias = (m.medias || []).map(x => ({ ...x, tel: true, genre: x.type, chaine: '' }));
+    VIDEOS.liste = [...(r.videos || []), ...medias].sort((a, b) => b.t - a.t); VIDEOS.erreur = '';
+  } else if (!VIDEOS.liste) {
+    const e = r.erreur === 'action inconnue' ? m.erreur : r.erreur;
+    VIDEOS.erreur = e === 'action inconnue' ? 'bientot' : e === 'reseau' ? 'reseau' : 'serveur';
+  }
   if (DEFI.onglet === 'videos') dessinerVideos();
 }
 
@@ -34,7 +41,7 @@ function dessinerVideos() {
   const zone = $('#commuVideos');
   if (VIDEOS.erreur) {
     const [image, titre, texte] = {
-      bientot: ['🎬', 'Les vidéos s\'ouvrent bientôt', 'Tu pourras partager tes vidéos YouTube chrétiennes ici.'],
+      bientot: ['🎬', 'Les vidéos s\'ouvrent bientôt', 'Tu pourras partager tes vidéos et tes photos chrétiennes ici.'],
       reseau: ['📡', 'Pas de connexion', 'Vérifie ta connexion internet, puis réessaie.'],
       serveur: ['🕊️', 'Le serveur ne répond pas', 'Réessaie un peu plus tard.'],
     }[VIDEOS.erreur];
@@ -47,18 +54,21 @@ function dessinerVideos() {
     return;
   }
   const cachees = etat.videosCachees || [];
-  const visibles = VIDEOS.liste.filter(v => !cachees.includes(v.id));
+  const bloques = etat.personnesBloquees || [];
+  const visibles = VIDEOS.liste.filter(v => !cachees.includes(v.id) && !bloques.includes(v.qui));
   const presents = Object.keys(GENRES_VIDEO).filter(g => visibles.some(v => v.genre === g));
   if (!presents.includes(VIDEOS.genre)) VIDEOS.genre = '';
   const filtre = (g, nom) => el('button', { type: 'button', class: VIDEOS.genre === g ? 'on' : '', onclick: () => { VIDEOS.genre = g; dessinerVideos(); } }, nom);
   const liste = visibles.filter(v => !VIDEOS.genre || v.genre === VIDEOS.genre);
   zone.replaceChildren(
-    el('button', { class: 'vd-ajouter', type: 'button', onclick: proposerVideo }, iconeLecture(),
-      el('span', {}, el('b', {}, 'Partager une vidéo'), el('small', {}, 'Colle un lien YouTube chrétien')), svgIc('i-chevron')),
+    el('button', { class: 'vd-ajouter', type: 'button', onclick: choisirPartage }, iconeLecture(),
+      el('span', {}, el('b', {}, 'Partager une vidéo ou une photo'), el('small', {}, 'De ta galerie ou de YouTube')), svgIc('i-chevron')),
     presents.length > 1 ? el('div', { class: 'commu-filtres' }, filtre('', 'Tout'), presents.map(g => filtre(g, GENRES_VIDEO[g]))) : '',
     liste.length ? el('div', { class: 'vd-grille' }, liste.map(carteVideo))
       : videVideos('🎬', 'Sois le premier !', 'Partage une louange, une prédication ou un témoignage.'));
 }
+
+const action = (v, nom) => `${v.tel ? 'media' : 'video'}_${nom}`;
 
 function boutonAmen(v) {
   const aime = () => !!(etat.videosAmen || {})[v.id];
@@ -69,7 +79,7 @@ function boutonAmen(v) {
     v.amen = Math.max(0, v.amen + (annuler ? -1 : 1)); sauver();
     b.classList.toggle('on', !annuler); b.querySelector('b').textContent = v.amen || '';
     if (!annuler) { vibrer(15); b.classList.add('pop'); setTimeout(() => b.classList.remove('pop'), 500); }
-    serveur('video_amen', { id: v.id, annuler });
+    serveur(action(v, 'amen'), { id: v.id, annuler });
   } }, '🙌 Amen', el('b', {}, v.amen || ''));
   return b;
 }
@@ -77,9 +87,9 @@ function boutonAmen(v) {
 function carteVideo(v) {
   return el('article', { class: 'vd-carte' },
     el('button', { class: 'vd-image', type: 'button', 'aria-label': `Regarder : ${v.titre}`, onclick: () => regarderVideo(v) },
-      vignette(v.yt), iconeLecture(), el('span', { class: 'vd-genre' }, GENRES_VIDEO[v.genre] || GENRES_VIDEO.autre)),
+      v.tel ? vignetteTel(v.id) : vignette(v.yt), v.genre === 'photo' ? '' : iconeLecture(), el('span', { class: 'vd-genre' }, GENRES_VIDEO[v.genre] || GENRES_VIDEO.autre)),
     el('h3', {}, v.titre),
-    el('p', { class: 'vd-qui' }, el('span', {}, v.chaine), el('small', {}, `Partagé par ${v.prenom} · ${ilYa(v.t)}`)),
+    el('p', { class: 'vd-qui' }, v.chaine ? el('span', {}, v.chaine) : '', el('small', {}, `Partagé par ${v.prenom} · ${ilYa(v.t)}`)),
     el('div', { class: 'commu-actions' }, boutonAmen(v),
       el('button', { class: 'commu-act commu-plus', type: 'button', 'aria-label': 'Plus', onclick: () => menuVideo(v) }, '⋯')));
 }
@@ -87,17 +97,17 @@ function carteVideo(v) {
 function regarderVideo(v) {
   const f = el('div', { class: 'eg-page vd-page', role: 'dialog', 'aria-label': v.titre },
     el('header', { class: 'eg-haut' }, el('button', { class: 'eg-fermer', type: 'button', 'aria-label': 'Fermer', onclick: () => { f.remove(); dessinerVideos(); } }, '‹'), el('h2', {}, v.titre)),
-    el('div', { class: 'vd-lecteur' + (v.court ? ' court' : '') }, el('iframe', {
+    v.tel ? lecteurTel(v) : el('div', { class: 'vd-lecteur' + (v.court ? ' court' : '') }, el('iframe', {
       src: `https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&rel=0&playsinline=1`, title: v.titre,
       allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: '', referrerpolicy: 'strict-origin-when-cross-origin' })),
-    el('div', { class: 'vd-bas' }, el('p', { class: 'vd-qui' }, el('span', {}, v.chaine), el('small', {}, `Partagé par ${v.prenom}`)),
+    el('div', { class: 'vd-bas' }, el('p', { class: 'vd-qui' }, v.chaine ? el('span', {}, v.chaine) : '', el('small', {}, `Partagé par ${v.prenom}`)),
       el('div', { class: 'commu-actions' }, boutonAmen(v),
         el('button', { class: 'commu-act', type: 'button', onclick: () => partagerVideo(v) }, 'Partager'),
-        el('a', { class: 'commu-act', href: `https://www.youtube.com/watch?v=${v.yt}`, target: '_blank', rel: 'noopener' }, 'Ouvrir dans YouTube'))));
+        v.tel ? '' : el('a', { class: 'commu-act', href: `https://www.youtube.com/watch?v=${v.yt}`, target: '_blank', rel: 'noopener' }, 'Ouvrir dans YouTube'))));
   document.body.append(f);
 }
 
-const partagerVideo = v => partagerTexte(`${v.titre}\nhttps://youtu.be/${v.yt}\n\n${LIEN_APP}`);
+const partagerVideo = v => partagerTexte(v.tel ? `${v.titre}\n— ${v.prenom}, communauté Parolia\n${LIEN_APP}` : `${v.titre}\nhttps://youtu.be/${v.yt}\n\n${LIEN_APP}`);
 
 function feuilleVideo(titre) {
   const boite = el('div', { class: 'al-feuille-boite' }, el('h3', {}, titre));
@@ -107,28 +117,32 @@ function feuilleVideo(titre) {
 }
 
 function menuVideo(v) {
-  const { boite, fermer } = feuilleVideo(v.titre);
+  const { boite, fermer } = feuilleVideo(v.titre), photo = v.genre === 'photo';
   const oter = () => { VIDEOS.liste = VIDEOS.liste.filter(x => x.id !== v.id); dessinerVideos(); };
   boite.append(
     el('button', { class: 'btn large', type: 'button', onclick: () => { fermer(); partagerVideo(v); } }, '📤 Partager'),
     v.moi ? el('button', { class: 'btn large', type: 'button', onclick: async () => {
-      if (!confirm('Retirer ta vidéo ?')) return;
+      if (!confirm(photo ? 'Retirer ta photo ?' : 'Retirer ta vidéo ?')) return;
       fermer();
-      const r = await serveur('video_retirer', { id: v.id, email: etat.email });
-      if (r.ok) { oter(); toast('Vidéo retirée'); } else toast('Impossible de retirer pour le moment');
-    } }, '🗑️ Retirer ma vidéo')
+      const r = await serveur(action(v, 'retirer'), { id: v.id, email: etat.email });
+      if (r.ok) { oter(); toast(photo ? 'Photo retirée' : 'Vidéo retirée'); } else toast('Impossible de retirer pour le moment');
+    } }, photo ? '🗑️ Retirer ma photo' : '🗑️ Retirer ma vidéo')
       : el('button', { class: 'btn large', type: 'button', onclick: () => {
         fermer();
         etat.videosCachees = [...(etat.videosCachees || []), v.id]; sauver(); oter();
-        serveur('video_signaler', { id: v.id, email: etat.email });
-        toast('Merci, la vidéo est signalée et cachée pour toi 🛡️');
-      } }, '🚩 Signaler cette vidéo'),
+        serveur(action(v, 'signaler'), { id: v.id, email: etat.email });
+        toast('Merci, c\'est signalé et caché pour toi 🛡️');
+      } }, photo ? '🚩 Signaler cette photo' : '🚩 Signaler cette vidéo'),
+    v.tel && !v.moi ? el('button', { class: 'btn large', type: 'button', onclick: () => {
+      fermer(); etat.personnesBloquees = [...(etat.personnesBloquees || []), v.qui]; sauver(); dessinerVideos();
+      toast('Tu ne verras plus ce que cette personne partage');
+    } }, '🚫 Bloquer cette personne') : '',
     el('button', { class: 'al-stop', type: 'button', onclick: fermer }, 'Fermer'));
 }
 
 function proposerVideo() {
   if (!etat.email) { toast(ERREURS_VIDEO.compte); return; }
-  const { boite, fermer, ouverte } = feuilleVideo('Partager une vidéo');
+  const { boite, fermer, ouverte } = feuilleVideo('Lien YouTube');
   const champ = el('input', { type: 'url', class: 'vd-lien', inputmode: 'url', autocomplete: 'off', placeholder: 'Lien YouTube', 'aria-label': 'Lien YouTube' });
   const apercu = el('div', { class: 'vd-apercu cache' });
   const avis = el('p', { class: 'vd-avis cache', role: 'status' });
