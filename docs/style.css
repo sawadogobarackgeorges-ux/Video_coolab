@@ -1852,3 +1852,15 @@ html[data-theme=or] .dr-monde{color:#1d160c}
 .hl-etat{font-size:13px;font-weight:700;color:var(--doux)}.hl-etat svg{width:21px;height:21px}.hl-v.on .hl-etat{color:#2fbf71}
 .haut-langue .drapeau{width:26px;height:26px;border-radius:50%}
 @media(max-width:350px){.haut-langue{display:none}}
+/* Menu de gauche : les 5 boutons remplissent toute la hauteur (v5.50) */
+@media(min-width:860px){
+  :root{--menu:124px}
+  .menu{padding:calc(16px + env(safe-area-inset-top)) 0 calc(14px + env(safe-area-inset-bottom))}
+  .menu-logo{flex:none;width:clamp(48px,9vh,76px);height:clamp(48px,9vh,76px);margin-bottom:clamp(8px,2vh,20px)}
+  .menu-liens{flex:1 1 auto;gap:clamp(4px,1vh,10px)}
+  .menu-liens button{flex:1 1 0;width:108px;min-height:46px;padding:4px 2px;justify-content:center;gap:clamp(2px,.9vh,8px);border-radius:24px}
+  .menu-liens button svg{width:clamp(22px,4.6vh,42px);height:clamp(22px,4.6vh,42px)}
+  .menu-liens button span,.menu-liens button[data-vue=commu] span{font-size:clamp(12px,1.8vh,14px)}
+  .indic{width:108px;margin-left:-54px;border-radius:24px}
+}
+@media(min-width:860px) and (max-height:540px){.menu-liens button{min-height:40px}}
