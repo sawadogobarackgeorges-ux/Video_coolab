@@ -2578,8 +2578,8 @@ function afficherMenu() {
   $('#menuContenu').replaceChildren(
     el('button', { class: 'carte menu-profil', type: 'button', onclick: aller('param') }, avatar,
       el('span', {}, el('b', {}, etat.prenom || 'Mon profil'), el('small', {}, 'Mon profil et mes réglages')), ic('chevron')),
-    el('button', { class: 'ct-affiche ct-banniere', type: 'button', onclick: notesCulte }, el('img', { src: 'img/menu/culte.webp', alt: '' }),
-      el('div', {}, el('h3', {}, 'Notes de culte'), el('p', {}, 'Écris, dicte, puis le résumé'))),
+    el('div', { class: 'ct-duo' }, [['culte', 'Notes de culte', 'Écris, dicte, puis le résumé', notesCulte], ['enfants', 'Espace enfants', 'Histoires, jeux et prières', espaceEnfants]].map(([image, nom, texte, go]) =>
+      el('button', { class: 'ct-affiche ct-banniere', type: 'button', onclick: go }, el('img', { src: `img/menu/${image}.webp`, alt: '' }), el('div', {}, el('h3', {}, nom), el('p', {}, texte))))),
     el('div', { class: 'mt-grille' },
       tuile('priere', 'hp', 'Prière du jour', 'Une minute, avec la voix', () => priereDuJour()),
       tuile('ensemble', 'groupe', 'Prier ensemble', 'En même temps, ou en se parlant', () => ensemble('prier')),
@@ -2609,7 +2609,7 @@ function afficherMenu() {
 }
 // Prier ensemble, salle vocale, invitations : fichier chargé à la demande
 async function ensemble(page, ...args) {
-  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.56'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.57'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (window.ENSEMBLE) ENSEMBLE[page](...args); else toast('Pas de connexion internet.');
 }
 const monCode = () => { if (!etat.code) { etat.code = crypto.randomUUID(); sauver(); } return etat.code; };
@@ -2623,7 +2623,7 @@ function direInvitation() {
   rpc('invitation_arrivee', { p_ami: monCode(), p_par: etat.invitePar }).then(() => { etat.inviteDit = true; sauver(); }).catch(() => {});
 }
 async function eglises() {
-  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.56'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.57'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirEglises === 'function') ouvrirEglises(); else toast('Pas de connexion internet.');
 }
 let iaOccupe = false;
@@ -3037,7 +3037,7 @@ async function lancerReseau() {
     $('#commuOnglets').replaceChildren(...[['fil', 'Fil'], ['groupes', 'Groupes'], ['defis', 'Défis'], ['profil', 'Profil']].map(([k, t]) => el('button', { 'data-r': k, onclick: () => { if (R.moi || k === 'defis') allerR({ nom: k }); } }, t, k === 'defis' ? el('b', { id: 'defiBadge', class: 'cache' }) : null)));
     v.append(el('div', { id: 'reseau' }));
   }
-  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.56'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.57'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirReseau !== 'function') { $('#reseau').replaceChildren(el('div', { class: 'commu-vide' }, el('h3', {}, 'Pas de connexion'), el('p', {}, 'Vérifie ta connexion internet, puis réessaie.'), el('button', { class: 'btn principal', onclick: lancerReseau }, 'Réessayer'))); return; }
   ouvrirReseau();
 }
@@ -3817,7 +3817,7 @@ async function tempsCalme() {
     const bVoix = el('button', { class: 'tc-pill on', 'aria-label': 'Voix', onclick: () => { voix = !voix; bVoix.classList.toggle('on', voix); if (!voix) taireVoix(); } }, '🗣️ Voix');
     const bMus = el('button', { class: 'tc-pill' + (A.mode !== 'aucune' ? ' on' : ''), 'aria-label': 'Musique', onclick: () => { const on = A.mode === 'aucune'; choisirAmbiance(on ? 'louange' : 'aucune'); musique = on || musique; bMus.classList.toggle('on', on); } }, '🎵 Musique');
     boite.replaceChildren(anneau, icone, titre, texte, ref, extra,
-      el('div', { class: 'tc-ctrl' }, bPause, bVoix, bMus, el('button', { class: 'rond', 'aria-label': 'Quitter', onclick: () => { if (confirm('Arrêter le temps calme ?')) fermer(); } }, '✕')));
+      el('div', { class: 'tc-ctrl' }, bPause, bVoix, bMus, el('button', { class: 'rond tc-x', 'aria-label': 'Quitter', onclick: () => { if (confirm('Arrêter le temps calme ?')) fermer(); } }, '✕')));
     const montrer = (i, t) => {
       const [id, , ic, ti, tx] = PHASES_CALME[i];
       icone.textContent = ic; titre.textContent = ti; texte.textContent = tx; ref.textContent = ''; extra.replaceChildren();
@@ -4317,7 +4317,7 @@ async function priereDuJour() {
   const txt = el('p', { class: 'tc-txt verset entre' }, `« ${t} »`), pr = el('p', { class: 'tc-txt pj-priere' });
   const bVoix = el('button', { class: 'tc-pill on', onclick: () => { voix = !voix; bVoix.classList.toggle('on', voix); if (!voix) taireVoix(); } }, '🗣️ Voix');
   boite.append(el('p', { class: 'etiquette' }, `${ic} ${titre}`), txt, el('p', { class: 'tc-ref' }, ref), pr,
-    el('div', { class: 'tc-ctrl' }, bVoix, el('button', { class: 'btn principal', onclick: amen }, '🙏 Amen'), el('button', { class: 'rond', 'aria-label': 'Fermer', onclick: fermer }, '✕')));
+    el('div', { class: 'tc-ctrl' }, bVoix, el('button', { class: 'btn principal', onclick: amen }, '🙏 Amen'), el('button', { class: 'rond tc-x', 'aria-label': 'Fermer', onclick: fermer }, '✕')));
   const mots = priere.split(' ');
   const ecrire = () => { let i = 0; const tic = setInterval(() => { if (!f.isConnected) return clearInterval(tic); pr.textContent = mots.slice(0, ++i).join(' '); if (i >= mots.length) clearInterval(tic); }, 260); };
   const ip = numJour() % PRIERES_JOUR.length, son = new Audio(`audio/prieres/p${String(ip).padStart(2, '0')}.mp3`);
@@ -4405,7 +4405,7 @@ function regarderHistoire(nom, ref, img, vs, marquer, num = -1) {
   const bP = el('button', { class: 'rond', 'aria-label': 'Pause', onclick: () => { pause = !pause; bP.textContent = pause ? '▶' : '⏸'; if (modeSon) { pause ? son.pause() : son.play(); return; } if (pause) { clearTimeout(tm); taireVoix(); } else { i--; suivant(); } } }, '⏸');
   const bV = el('button', { class: 'tc-pill' + (voix ? ' on' : ''), onclick: () => { voix = !voix; bV.classList.toggle('on', voix); taireVoix(); } }, '🗣️ Voix');
   boite.append(el('p', { class: 'etiquette' }, '📽️ Histoire de la Bible'), titre, sous, barre,
-    el('div', { class: 'tc-ctrl' }, bP, bV, el('button', { class: 'rond', 'aria-label': 'Fermer', onclick: fermer }, '✕')));
+    el('div', { class: 'tc-ctrl' }, bP, bV, el('button', { class: 'rond tc-x', 'aria-label': 'Fermer', onclick: fermer }, '✕')));
   taireVoix();
   const voixTel = () => { if (voix) dire(nom, () => { tm = setTimeout(suivant, 300); }); else tm = setTimeout(suivant, 1200); };
   if (!son) { voixTel(); return; }
@@ -4568,11 +4568,12 @@ function fermerDessus() {
   if ($('#alSonne')) { arreterSonnerie(); return true; }
   const clic = s => { const b = [...document.querySelectorAll(s)].pop(); if (b) b.click(); return !!b; };
   if (clic('.md-plein .md-fermer')) return true;
+  if (clic('.hist-film.vu .tc-x') || clic('.hist-film.vu .btn.principal')) return true;
   if (clic('.pro-plein .pro-x') || clic('.eg-page .eg-fermer')) return true;
   if (clic('.fete:not(.fin) .fete-go')) return true;
   if (clic('.al-feuille')) return true; // toucher le fond ferme la fenêtre
   if (clic('.gi-fond') || clic('.ph-fond .gi-fermer') || clic('.df-jeu .df-quitter') || clic('.df-jeu .btn')) return true;
-  if ($('.tc.vu')) return clic('.tc.vu .tc-plus-tard') || clic('.tc.vu [aria-label=Quitter]') || clic('.tc.vu [aria-label=Fermer]') || clic('.tc.vu .btn.principal');
+  if ($('.tc.vu')) return clic('.tc.vu .tc-plus-tard') || clic('.tc.vu .tc-x') || clic('.tc.vu .btn.principal');
   if (!$('#tour').classList.contains('cache')) { $('#tourPasser').click(); return true; }
   if (!$('#feuille').classList.contains('cache')) { fermerFeuille(); return true; }
   if (document.body.classList.contains('zen')) { $('#medZen').click(); return true; }
