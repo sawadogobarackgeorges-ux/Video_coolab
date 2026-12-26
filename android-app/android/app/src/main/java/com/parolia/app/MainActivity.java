@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import com.getcapacitor.BridgeActivity;
@@ -35,6 +36,15 @@ public class MainActivity extends BridgeActivity {
                 ouvrirAncre("ia=" + Uri.encode(textes.get(0).trim()));
             } else {
                 ouvrirAncre("ia");
+            }
+        });
+        // Le triangle revient en arrière dans Parolia ; il ne quitte l'appli que depuis l'accueil.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (getBridge() == null || getBridge().getWebView() == null) { moveTaskToBack(true); return; }
+                getBridge().getWebView().evaluateJavascript("!!(window.paroliaRetour&&paroliaRetour())",
+                    fait -> { if (!"true".equals(fait)) moveTaskToBack(true); });
             }
         });
         traiter(getIntent());
