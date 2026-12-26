@@ -2084,3 +2084,5 @@ html.lecture-facile.lecture-facile{--serif:'OpenDyslexic','Jakarta',sans-serif;-
 .du-compte{display:grid;gap:8px}.du-compte>div{height:9px;border-radius:9px;background:var(--surface2);overflow:hidden}.du-compte i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#d99a2b,#f0bd5a)}.du-neuf{justify-self:start;font-style:normal;font-size:11.5px;font-weight:800;color:#5b3a00;background:#ffdf9a;border-radius:8px;padding:2px 8px;margin-bottom:3px}
 .du-carte h3,.du-carte p,.du-tete h3,.du-compte p{margin:0}.du-carte{contain:paint}.du-carte>img{object-position:50% 25%;margin-bottom:-26px;height:196px}.du-carte>div{position:relative;background:var(--surface)}@media(min-width:700px){.du-carte>img{height:calc(100% + 34px);margin-bottom:-34px}}
 .du-une img{height:128%}
+#menuContenu .du-compte{margin:4px 0 0}.du-groupe{display:grid;gap:12px;min-width:0}.du-groupe h3{margin:10px 0 0;font:700 1.3rem/1.25 var(--titre)}
+#menuContenu .du-groupe,#menuContenu .offres{margin-top:12px}

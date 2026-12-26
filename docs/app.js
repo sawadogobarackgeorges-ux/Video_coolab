@@ -2421,47 +2421,19 @@ function cartesCommu() {
     tuile('invite', 'partager', 'Inviter un ami', 'Gagne des badges à chaque ami', () => ensemble('inviter')),
     tuile('badges', 'trophee', 'Mes badges', 'Tes médailles et les prochaines', () => ensemble('badges')));
 }
-// Une page du Menu avec ses cartes. Aller vers un autre écran ferme la page.
-function groupeMenu(titre, cartes) { pageCulte(titre).corps.append(el('div', { class: 'mt-grille' }, cartes)); }
-const versVue = (vue, cible) => () => {
-  document.querySelectorAll('.eg-page').forEach(p => p.remove()); allerVue(vue);
-  if (cible) setTimeout(() => $(cible)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
-};
+// L'onglet Découvrir : le profil, puis toutes les fonctions en images (decouvrir.js)
+const versVue = vue => () => { document.querySelectorAll('.eg-page').forEach(p => p.remove()); allerVue(vue); };
 function afficherMenu() {
-  const ic = n => svgIc(`i-${n}`);
-  const avatar = el('span', { class: 'avatar', id: 'menuAvatar' });
+  const [compte, premier, ...groupes] = DECOUVRIR.groupes();
   $('#menuContenu').replaceChildren(
-    el('button', { class: 'carte menu-profil', type: 'button', onclick: versVue('param') }, avatar,
-      el('span', {}, el('b', {}, etat.prenom || 'Mon profil'), el('small', {}, 'Mon profil et mes réglages')), ic('chevron')),
-    el('button', { class: 'et-large', type: 'button', onclick: () => DECOUVRIR.tout() }, el('img', { src: 'img/scenes/01.webp', alt: '' }), el('span', {}, el('b', {}, 'Tout ce que Parolia sait faire'), el('small', {}, 'Toutes les fonctions, en images')), ic('chevron')),
-    el('div', { class: 'ct-duo' }, [
-      ['priere', 'Prier', 'Prière du jour, alarmes, temps calme, jeûne…', () => groupeMenu('Prier', [
-        tuile('priere', 'hp', 'Prière du jour', 'Une minute, avec la voix', () => priereDuJour()),
-        tuile('alarmes', 'chrono', 'Alarmes de prière', 'Choisis tes heures pour prier', versVue('mediter', '#carteAlarmes')),
-        tuile('calme', 'bougie', 'Temps calme', '5, 15 ou 30 minutes avec Dieu', () => tempsCalme()),
-        tuile('mediter', 'mediter', 'Méditer', 'Sons, louange et carnet de prière', versVue('mediter')),
-        tuile('humeur', 'coeur', 'Comment tu te sens ?', 'Un verset pour ton cœur', () => COEUR.humeur()),
-        tuile('jeune', 'chrono', 'Jeûne et prière', 'Un temps mis à part pour Dieu', () => COEUR.jeune()),
-        tuile('pierres', 'bougie', 'Pierres du souvenir', 'Tes prières exaucées', () => COEUR.pierres())])],
-      ['histoires', 'Apprendre', 'Plans, quiz, histoires, versets par cœur', () => groupeMenu('Apprendre', [
-        tuile('plans', 'plan', 'Plans', 'Lire jour après jour', versVue('plans')),
-        tuile('quiz-2', 'question', 'Quiz', 'Teste tes connaissances', versVue('quiz')),
-        tuile('histoires', 'livre', 'Histoires', 'À lire et à écouter', versVue('histoires')),
-        tuile('parcoeur', 'livre', 'Versets par cœur', 'Apprends et retiens la Parole', () => COEUR.parCoeur())])],
-      ['culte', 'Mes notes', 'Notes de culte, favoris, copie de tes notes', () => groupeMenu('Mes notes', [
-        tuile('culte', 'plume', 'Notes de culte', 'Écris, dicte, puis le résumé', notesCulte),
-        tuile('favoris-2', 'coeur', 'Mes favoris', 'Versets, notes et surlignages', versVue('favoris')),
-        tuile('../scenes/29', 'bougie', 'Journal de gratitude', 'Un merci, un verset', () => OUTILS.gratitude()),
-        tuile('../scenes/63', 'telecharger', 'Exporter mes notes', 'Texte, Markdown ou PDF', () => ETUDE.exporter())])],
-      ['enfants', 'Espace enfants', 'Histoires, jeux et prières', espaceEnfants]
-    ].map(([image, nom, texte, go]) => el('button', { class: 'ct-affiche ct-banniere', type: 'button', onclick: go },
-      el('img', { src: `img/menu/${image}.webp`, alt: '' }), el('div', {}, el('h3', {}, nom), el('p', {}, texte))))),
-    el('div', { class: 'offres' }, LIEN_DON ? carteDon() : '', cartePro()));
+    el('button', { class: 'carte menu-profil', type: 'button', onclick: versVue('param') }, el('span', { class: 'avatar', id: 'menuAvatar' }),
+      el('span', {}, el('b', {}, etat.prenom || 'Mon profil'), el('small', {}, 'Mon profil et mes réglages')), svgIc('i-chevron')),
+    compte, premier, el('div', { class: 'offres' }, LIEN_DON ? carteDon() : '', cartePro()), ...groupes);
   majAvatars();
 }
 // Prier ensemble, salle vocale, invitations : fichier chargé à la demande
 async function ensemble(page, ...args) {
-  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.67'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.68'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (window.ENSEMBLE) ENSEMBLE[page](...args); else toast('Pas de connexion internet.');
 }
 const monCode = () => { if (!etat.code) { etat.code = crypto.randomUUID(); sauver(); } return etat.code; };
@@ -2475,7 +2447,7 @@ function direInvitation() {
   rpc('invitation_arrivee', { p_ami: monCode(), p_par: etat.invitePar }).then(() => { etat.inviteDit = true; sauver(); }).catch(() => {});
 }
 async function eglises() {
-  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.67'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.68'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirEglises === 'function') ouvrirEglises(); else toast('Pas de connexion internet.');
 }
 let iaOccupe = false;
@@ -2888,7 +2860,7 @@ async function lancerReseau() {
     $('#commuOnglets').replaceChildren(...[['fil', 'Fil'], ['groupes', 'Groupes'], ['defis', 'Défis'], ['profil', 'Profil']].map(([k, t]) => el('button', { 'data-r': k, onclick: () => { if (R.moi || k === 'defis') allerR({ nom: k }); } }, t, k === 'defis' ? el('b', { id: 'defiBadge', class: 'cache' }) : null)));
     v.append(el('div', { id: 'reseau' }));
   }
-  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.67'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.68'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirReseau !== 'function') { $('#reseau').replaceChildren(el('div', { class: 'commu-vide' }, el('h3', {}, 'Pas de connexion'), el('p', {}, 'Vérifie ta connexion internet, puis réessaie.'), el('button', { class: 'btn principal', onclick: lancerReseau }, 'Réessayer'))); return; }
   ouvrirReseau();
 }
