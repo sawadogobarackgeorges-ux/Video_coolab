@@ -31,6 +31,10 @@ async function chargerVideos() {
     VIDEOS.erreur = e === 'action inconnue' ? 'bientot' : e === 'reseau' ? 'reseau' : 'serveur';
   }
   if (DEFI.onglet === 'videos') dessinerVideos();
+  if (!r.ok && !m.ok) return;
+  // Les commentaires n'apparaissent que si le serveur les connaît
+  const c = await serveur('comm_compter');
+  if (c.ok) { VIDEOS.nombres = c.nombres || {}; if (DEFI.onglet === 'videos') dessinerVideos(); }
 }
 
 function videVideos(image, titre, texte, ...suite) {
@@ -91,6 +95,7 @@ function carteVideo(v) {
     el('h3', {}, v.titre),
     el('p', { class: 'vd-qui' }, v.chaine ? el('span', {}, v.chaine) : '', el('small', {}, `Partagé par ${v.prenom} · ${ilYa(v.t)}`)),
     el('div', { class: 'commu-actions' }, boutonAmen(v),
+      VIDEOS.nombres ? el('button', { class: 'commu-act', type: 'button', 'aria-label': 'Commentaires', onclick: () => regarderVideo(v) }, svgIc('i-bulle'), el('b', {}, VIDEOS.nombres[v.id] || '')) : '',
       el('button', { class: 'commu-act commu-plus', type: 'button', 'aria-label': 'Plus', onclick: () => menuVideo(v) }, '⋯')));
 }
 
@@ -103,8 +108,52 @@ function regarderVideo(v) {
     el('div', { class: 'vd-bas' }, el('p', { class: 'vd-qui' }, v.chaine ? el('span', {}, v.chaine) : '', el('small', {}, `Partagé par ${v.prenom}`)),
       el('div', { class: 'commu-actions' }, boutonAmen(v),
         el('button', { class: 'commu-act', type: 'button', onclick: () => partagerVideo(v) }, 'Partager'),
-        v.tel ? '' : el('a', { class: 'commu-act', href: `https://www.youtube.com/watch?v=${v.yt}`, target: '_blank', rel: 'noopener' }, 'Ouvrir dans YouTube'))));
+        v.tel ? '' : el('a', { class: 'commu-act', href: `https://www.youtube.com/watch?v=${v.yt}`, target: '_blank', rel: 'noopener' }, 'Ouvrir dans YouTube')),
+      VIDEOS.nombres ? commentaires(v) : ''));
   document.body.append(f);
+}
+
+const ERREURS_COMM = {
+  vide: 'Écris d\'abord ton commentaire.', lien: 'Pas de lien dans les commentaires.',
+  contact: 'Ne donne pas ton numéro ni ton email ici, pour ta sécurité.',
+  limite: 'Tu as beaucoup écrit aujourd\'hui. Reviens demain 🙏',
+  refuse: 'Ce commentaire n\'est pas accepté. Écris avec respect et douceur.',
+  occupe: 'La vérification est occupée. Réessaie dans quelques minutes 🙏',
+  compte: 'Connecte-toi avec ton email pour commenter.', reseau: 'Pas de connexion internet.',
+};
+function commentaires(v) {
+  const liste = el('div', { class: 'commu-reponses' }, el('p', { class: 'vd-qui' }, '…')), titre = el('h3', {}, 'Commentaires');
+  const champ = el('input', { type: 'text', maxlength: 300, placeholder: 'Écris un commentaire…', 'aria-label': 'Écris un commentaire…' });
+  const envoyer = el('button', { class: 'ia-envoyer', type: 'submit', 'aria-label': 'Envoyer' }, '➤');
+  const lire = async () => {
+    const r = await serveur('comm_lire', { video: v.id, email: etat.email });
+    if (!r.ok) { liste.replaceChildren(el('p', { class: 'vd-qui' }, 'Impossible de lire les commentaires pour le moment.')); return; }
+    const caches = etat.commCaches || [], bloques = etat.personnesBloquees || [];
+    const l = r.liste.filter(c => !caches.includes(c.id) && !bloques.includes(c.qui)); VIDEOS.nombres[v.id] = l.length;
+    liste.replaceChildren(...(l.length ? l.map(ligne) : [el('p', { class: 'vd-qui' }, 'Écris le premier commentaire 🙏')]));
+  };
+  const ligne = c => el('div', { class: 'commu-rep' }, el('span', { class: 'commu-av', style: `background:${couleurNom(c.prenom)}` }, (c.prenom[0] || '?').toUpperCase()),
+    el('div', {}, el('div', { class: 'commu-rep-tete' }, el('b', { 'data-brut': '' }, c.prenom), ' ', el('small', {}, ilYa(c.t))), el('p', { 'data-brut': '' }, c.texte)),
+    el('button', { class: 'commu-act', type: 'button', 'aria-label': 'Plus', onclick: () => menu(c) }, '⋯'));
+  const menu = c => {
+    const { boite, fermer } = feuilleVideo('Commentaire');
+    const bouton = (texte, faire) => el('button', { class: 'btn large', type: 'button', onclick: () => { fermer(); faire(); } }, texte);
+    boite.append(...(c.moi ? [bouton('🗑️ Supprimer mon commentaire', async () => { const r = await serveur('comm_retirer', { id: c.id, email: etat.email }); toast(r.ok ? 'Commentaire supprimé' : 'Impossible de retirer pour le moment'); lire(); })] : [
+      bouton('🚩 Signaler ce commentaire', () => { etat.commCaches = [...(etat.commCaches || []), c.id].slice(-300); sauver(); serveur('comm_signaler', { id: c.id }); toast('Merci, c\'est signalé et caché pour toi 🛡️'); lire(); }),
+      bouton('🚫 Bloquer cette personne', () => { etat.personnesBloquees = [...(etat.personnesBloquees || []), c.qui]; sauver(); toast('Tu ne verras plus ce que cette personne partage'); lire(); })]),
+      el('button', { class: 'al-stop', type: 'button', onclick: fermer }, 'Fermer'));
+  };
+  const form = el('form', { class: 'commu-rep-form', onsubmit: async e => {
+    e.preventDefault(); const texte = champ.value.trim();
+    if (!etat.email) { toast(ERREURS_COMM.compte); return; }
+    if (texte.length < 2) { toast(ERREURS_COMM.vide); return; }
+    champ.disabled = envoyer.disabled = true;
+    const r = await serveur('comm_poster', { video: v.id, texte, email: etat.email, prenom: etat.prenom });
+    champ.disabled = envoyer.disabled = false;
+    if (r.ok) { champ.value = ''; vibrer(12); lire(); } else toast(ERREURS_COMM[r.erreur] || ERREURS_VIDEO.serveur);
+  } }, champ, envoyer);
+  lire();
+  return el('section', { class: 'vd-comm' }, titre, form, liste);
 }
 
 const partagerVideo = v => partagerTexte(v.tel ? `${v.titre}\n— ${v.prenom}, communauté Parolia\n${LIEN_APP}` : `${v.titre}\nhttps://youtu.be/${v.yt}\n\n${LIEN_APP}`);
