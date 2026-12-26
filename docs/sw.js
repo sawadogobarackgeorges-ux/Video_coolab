@@ -1,7 +1,8 @@
 /* Parolia — service worker : hors ligne + rappels */
 // À chaque mise en ligne : augmenter VERSION, et ?v= ici ET dans index.html (sinon l'ancienne copie reste)
-const VERSION = 'parolia-v92';
-const COQUILLE = ['./', 'index.html', 'style.css?v=5.47', 'app.js?v=5.47', 'langues.js?v=5.47', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/app.webp', 'icons/favicon-48.png', 'img/ui/feu.webp', 'img/ui/eclair.webp', 'img/ui/coeur.webp', 'icons/logo.svg', 'fonts/Lora-italic.woff2', 'fonts/Lora-normal.woff2', 'fonts/PlusJakartaSans-normal.woff2', 'icons/badge.png', 'data/books.json', 'data/versets.json', 'data/quiz.json', 'audio/debut_h.mp3', 'audio/alarme.mp3', 'audio/notification.mp3', 'audio/arrivee.mp3', 'img/badges/graine.webp', 'audio/debut_l.mp3', 'icons/logo-512.webp', 'fonts/Cinzel-normal.woff2', 'fonts/PlayfairDisplay-italic.woff2', 'fonts/PlayfairDisplay-normal.woff2'];
+const VERSION = 'parolia-v93';
+const DRAPEAUX = 'au bd bf bj br bw cd cn cz de dk es et fi fm fr gb gh gr gt hr ht hu id il in iq ir is it jp ke kr lt mg ml mm mw na ne ng nl no np pg ph pk pl ro rs ru rw sa se sn so tg th to tr tz ua ug us vn za zm zw'.split(' ').map(p => `img/drapeaux/${p}.webp`);
+const COQUILLE = [...DRAPEAUX, 'img/menu/priere.webp', 'img/menu/ensemble.webp', 'img/menu/alarmes.webp', 'img/menu/calme.webp', 'img/menu/plans.webp', 'img/menu/quiz.webp', 'img/menu/histoires.webp', 'img/menu/mediter.webp', 'img/menu/eglises.webp', 'img/menu/favoris.webp', 'img/menu/badges.webp', 'img/menu/invite.webp', 'img/menu/don.webp', 'img/menu/pro.webp', './', 'index.html', 'style.css?v=5.48', 'app.js?v=5.48', 'langues.js?v=5.48', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/app.webp', 'icons/favicon-48.png', 'img/ui/feu.webp', 'img/ui/eclair.webp', 'img/ui/coeur.webp', 'icons/logo.svg', 'fonts/Lora-italic.woff2', 'fonts/Lora-normal.woff2', 'fonts/PlusJakartaSans-normal.woff2', 'icons/badge.png', 'data/books.json', 'data/versets.json', 'data/quiz.json', 'audio/debut_h.mp3', 'audio/alarme.mp3', 'audio/notification.mp3', 'audio/arrivee.mp3', 'img/badges/graine.webp', 'audio/debut_l.mp3', 'icons/logo-512.webp', 'fonts/Cinzel-normal.woff2', 'fonts/PlayfairDisplay-italic.woff2', 'fonts/PlayfairDisplay-normal.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(COQUILLE)).then(() => self.skipWaiting()));
@@ -12,7 +13,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/video/')) return;
-  if (/\/data\/(b\d\d\.json|langues\/\w+\/b\d\d\.gz)$/.test(url.pathname)) {
+  if (/\/data\/((\w+\/)?b\d\d\.json|langues\/\w+\/b\d\d\.gz)$/.test(url.pathname)) {
     // Livres de la Bible : gardés pour la lecture hors ligne
     e.respondWith(caches.open('parolia-bible').then(async c => (await c.match(e.request)) || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; })));
     return;

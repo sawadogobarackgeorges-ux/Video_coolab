@@ -73,7 +73,7 @@ async function ouvrirReseau() {
   const z = zoneR();
   if (!R.bd) {
     z.replaceChildren(...attenteR());
-    if (!window.supabase) await new Promise((ok, non) => { const s = document.createElement('script'); s.src = 'lib/supabase.js?v=5.47'; s.onload = ok; s.onerror = () => { s.remove(); non(new Error('fetch')); }; document.head.append(s); }).catch(() => {});
+    if (!window.supabase) await new Promise((ok, non) => { const s = document.createElement('script'); s.src = 'lib/supabase.js?v=5.48'; s.onload = ok; s.onerror = () => { s.remove(); non(new Error('fetch')); }; document.head.append(s); }).catch(() => {});
     if (!window.supabase) { z.replaceChildren(videR('📡', 'Pas de connexion', 'Vérifie ta connexion internet, puis réessaie.', el('button', { class: 'btn principal', onclick: ouvrirReseau }, 'Réessayer'))); return; }
     R.bd = window.supabase.createClient(RESEAU.url, RESEAU.cle, { auth: { storageKey: 'parolia-reseau', detectSessionInUrl: false } });
   }
