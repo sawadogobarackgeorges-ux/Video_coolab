@@ -3,7 +3,7 @@
    Données : data/lieux.json (OpenBible.info, CC BY) et data/etude.json (écrites pour Parolia, versets à l'appui). */
 const ETUDE = (() => {
   const donnees = {};
-  const charger = nom => donnees[nom] = donnees[nom] || fetch(`data/${nom}.json?v=5.64`).then(r => { if (!r.ok) throw new Error('reseau'); return r.json(); }).catch(e => { delete donnees[nom]; throw e; });
+  const charger = nom => donnees[nom] = donnees[nom] || fetch(`data/${nom}.json?v=5.65`).then(r => { if (!r.ok) throw new Error('reseau'); return r.json(); }).catch(e => { delete donnees[nom]; throw e; });
   const refTexte = ([b, c, v, f]) => `${livre(b).name} ${c}:${v}${f > v ? '-' + f : ''}`;
   const allerRef = ([b, c, v]) => { document.querySelectorAll('.eg-page,.al-feuille').forEach(x => x.remove()); ouvrirRef({ dataset: { b, c, v } }); };
   const vignette = (img, titre, sous, clic) => el('button', { class: 'et-carte', type: 'button', onclick: clic }, el('img', { src: img, alt: '', loading: 'lazy' }), el('span', {}, el('b', {}, titre), el('small', {}, sous)));
@@ -138,7 +138,8 @@ const ETUDE = (() => {
       if (ep) rang.append(vignette(`img/scenes/${EPOQUES[ep[0]][0]}.webp`, 'À quelle époque ?', EPOQUES[ep[0]][1], () => frise(...ep)));
       if (P.length) rang.append(vignette('img/scenes/24.webp', 'Récits côte à côte', P.length > 1 ? `${P.length} récits` : P[0][0], () => recits(b, c)));
       if (M.length) rang.append(vignette('img/menu/parcoeur.webp', 'Mots à comprendre', M.length > 1 ? `${M.length} mots` : '1 mot', () => mots(b, c)));
-      if (!rang.children.length) corps.append(el('p', {}, G && D ? 'Pas encore d\'aide pour ce chapitre.' : 'Connecte-toi à internet une première fois'));
+      rang.append(vignette('img/scenes/05.webp', 'Deux versions côte à côte', 'Compare verset par verset', () => OUTILS.deuxVersions(b, c)));
+      if (VOIX_TEL && versionActuelle().lang === 'fr-FR') OUTILS.nomsDe(b, c).then(N => { if (N.length) rang.append(vignette('img/scenes/63.webp', 'Noms à prononcer', N.length > 1 ? `${N.length} noms` : '1 nom', () => OUTILS.prononcer(b, c, N))); }).catch(() => {});
     });
   }
   const large = (img, titre, sous, clic) => el('button', { class: 'et-large', type: 'button', onclick: clic }, el('img', { src: img, alt: '' }), el('span', {}, el('b', {}, titre), el('small', {}, sous)), svgIc('i-chevron'));
@@ -196,7 +197,8 @@ const ETUDE = (() => {
     vignette('img/menu/alarmes.webp', 'J\'ai un petit moment', '3, 7 ou 15 minutes', monTemps),
     vignette('img/scenes/18.webp', 'L\'histoire de la Bible', '12 époques', () => frise()),
     vignette('img/scenes/24.webp', 'Récits côte à côte', 'Compare les témoins', () => recits()),
-    vignette('img/menu/parcoeur.webp', 'Mots à comprendre', 'Expliqués simplement', () => mots()))));
+    vignette('img/menu/parcoeur.webp', 'Mots à comprendre', 'Expliqués simplement', () => mots()),
+    vignette('img/scenes/60.webp', 'Vérifier un verset', 'Vu sur internet ? Vérifie', () => OUTILS.verifier()))));
 
   /* ================= Mode calme et lecture facile ================= */
   function appliquer() {
@@ -245,6 +247,7 @@ const ETUDE = (() => {
     partie('Mes versets surlignés', Object.entries(etat.surl || {}).map(([r, c]) => [r, T(c)]));
     partie('Mes notes de culte', (etat.cultes || []).map(n => [[d(n.t), n.titre, n.qui].filter(Boolean).join(' · '), [n.texte, n.resume].filter(Boolean).join('\n\n')]));
     partie('Mon carnet de prière', (etat.prieres || []).map(p => [d(p.d) + (p.ex ? ' · ' + T('exaucée') : ''), p.t || T('(prière vocale)')]));
+    partie('Mes mercis', (etat.merci || []).map(x => [d(x.d), `${x.t}\n${refTexte(x.v)}`]));
     partie('Mes versets appris', Object.values(etat.coeur || {}).map(x => [refTexte(x.v), '']));
     return S;
   }
@@ -275,5 +278,5 @@ const ETUDE = (() => {
   });
 
   appliquer(); reglages();
-  return { bande, accueilBible, frise, carte, recits, mots, monTemps, exporter, stopChapitre, regler };
+  return { charger, comprendre, bande, accueilBible, frise, carte, recits, mots, monTemps, exporter, stopChapitre, regler };
 })();
