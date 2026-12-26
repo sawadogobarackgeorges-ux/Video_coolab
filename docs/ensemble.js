@@ -58,7 +58,7 @@ window.ENSEMBLE = (() => {
     corps.append(
       el('section', { class: 'en-rond' }, nb, quoi), el('p', { class: 'en-priere' }, priere), bouton,
       el('section', { class: 'en-carte en-rdv' }, el('div', {}, el('b', {}, 'Le rendez-vous de tous'), el('small', {}, 'Chaque jour, à la même heure dans le monde entier. Chez toi :'), el('strong', { 'data-brut': '' }, hm)), rappel),
-      el('section', { class: 'en-carte' }, el('b', {}, 'Salle de prière vocale'), el('small', {}, 'Parlez et priez ensemble, comme dans un appel. Jusqu\'à 6 personnes.'),
+      el('section', { class: 'en-carte' }, el('b', {}, 'Salle de prière'), el('small', {}, 'Parlez, voyez-vous et priez ensemble, comme dans un appel. Jusqu\'à 6 personnes.'),
         el('button', { class: 'btn principal large', onclick: () => salle(nouveauCode()) }, '🎙️ Ouvrir une salle'),
         el('form', { class: 'eg-ville', onsubmit: e => { e.preventDefault(); salle(code.value); } }, code, el('button', { class: 'btn', type: 'submit' }, 'Rejoindre'))));
     compter(null);
@@ -74,21 +74,23 @@ window.ENSEMBLE = (() => {
     if (enSalle) { toast('Quitte d\'abord la salle ouverte.'); return; }
     enSalle = true;
     const moi = crypto.randomUUID(), nomMoi = etat.prenom || 'Ami';
-    const pairs = new Map(), partis = new Set(); // pairs : id → { pc, audio, file, essai, essais }
-    let voix = null, canal = null, client = null, muet = false, fini = false, tic = null;
+    const pairs = new Map(), partis = new Set(); // pairs : id → { pc, audio, video, file, essai, essais }
+    let voix = null, camera = null, face = 'user', canal = null, client = null, muet = false, fini = false, tic = null;
     const arrivee = Date.now(), presence = () => canal.track({ n: nomMoi, t: arrivee });
-    const muets = new Set(), connus = new Map(); // connus : id → { x, vu }, pour ne pas couper un appel sur une absence d'un instant
+    const muets = new Set(), filmes = new Set(), connus = new Map(); // connus : id → { x, vu }, pour ne pas couper un appel sur une absence d'un instant
     const quitter = () => {
       if (fini) return; fini = true; enSalle = false; clearInterval(tic); laisserDormir();
       for (const id of [...pairs.keys()]) couper(id);
-      voix?.getTracks().forEach(t => t.stop());
+      voix?.getTracks().forEach(t => t.stop()); camera?.stop();
       if (client) Promise.allSettled([canal.send({ type: 'broadcast', event: 'signal', payload: { de: moi, parti: true } }), canal.untrack()]).then(() => client.removeAllChannels()).finally(() => client.realtime.disconnect());
     };
     const { corps, fermer } = page('Salle de prière', quitter);
     const etatZ = el('p', { class: 'petit eg-etat' }, 'Autorise le micro pour entrer…'), liste = el('div', { class: 'en-gens' });
     const lisible = `${code.slice(0, 4)}-${code.slice(4)}`;
-    const bMuet = el('button', { class: 'btn large', disabled: '' }, '🎙️ Couper mon micro');
-    corps.append(etatZ, liste, bMuet,
+    const bMuet = el('button', { class: 'btn', disabled: '' }, '🎙️ Couper mon micro');
+    const bCam = el('button', { class: 'btn', disabled: '' }, '📹 Allumer ma caméra'), bTourner = el('button', { class: 'btn cache' }, 'Tourner la caméra');
+    const maVideo = el('video', { class: 'en-video', autoplay: '', playsinline: '' }); maVideo.muted = true;
+    corps.append(etatZ, liste, el('div', { class: 'en-boutons' }, bMuet, bCam, bTourner),
       el('section', { class: 'en-carte' }, el('small', {}, 'Code de la salle'), el('strong', { class: 'en-code', 'data-brut': '' }, lisible),
         el('button', { class: 'btn principal large', onclick: () => partagerTexte(`🙏 Viens prier avec moi sur Parolia. Touche ce lien pour entrer dans la salle :\n${LIEN_APP}#salle=${code}\n(code : ${lisible})`) }, 'Inviter des proches'),
         el('small', {}, 'Donne ce code seulement à des gens que tu connais. La conversation n\'est pas enregistrée.')),
@@ -106,36 +108,45 @@ window.ENSEMBLE = (() => {
         const m = id === moi ? muet : muets.has(id), s = id === moi ? 'connected' : pairs.get(id)?.pc.connectionState;
         const texte = id === moi ? 'Toi' : s === 'connected' ? (m ? 'Micro coupé' : 'Dans la salle') : s === 'failed' ? 'La voix ne passe pas entre vos deux réseaux' : 'Connexion…';
         const nom = String(x.n || '').slice(0, 30);
-        return el('div', { class: 'en-pers' + (s === 'failed' ? ' en-echec' : ''), 'data-id': id }, el('span', { class: 'en-av', 'data-brut': '' }, m ? '🔇' : (nom[0] || '?').toUpperCase()), el('b', { 'data-brut': '' }, nom), el('small', {}, texte));
+        const film = id === moi ? camera && maVideo : filmes.has(id) && s === 'connected' && pairs.get(id).video;
+        return el('div', { class: 'en-pers' + (s === 'failed' ? ' en-echec' : '') + (film ? ' en-cam' : ''), 'data-id': id }, film || el('span', { class: 'en-av', 'data-brut': '' }, m ? '🔇' : (nom[0] || '?').toUpperCase()), el('b', { 'data-brut': '' }, nom), el('small', {}, texte));
       }));
+      liste.querySelectorAll('video').forEach(v => v.play().catch(() => {})); // une vidéo déplacée dans la page se met en pause
       etatZ.textContent = gens.length > 1 ? 'Vous êtes ensemble. Vous pouvez prier.' : 'La salle est ouverte. Invite tes proches avec le bouton.';
     };
-    const direMicro = () => canal.send({ type: 'broadcast', event: 'signal', payload: { de: moi, micro: muet ? 'coupe' : 'ouvert' } });
+    const direMicro = () => canal.send({ type: 'broadcast', event: 'signal', payload: { de: moi, micro: muet ? 'coupe' : 'ouvert', camera: !!camera } });
     const envoyer = (a, d) => canal.send({ type: 'broadcast', event: 'signal', payload: { de: moi, a, ...d } });
-    const couper = id => { const p = pairs.get(id); if (!p) return; pairs.delete(id); p.pc.close(); p.audio.srcObject = null; p.audio.remove(); };
+    const couper = id => { const p = pairs.get(id); if (!p) return; pairs.delete(id); p.pc.close(); p.audio.srcObject = p.video.srcObject = null; p.audio.remove(); };
     // On attend les adresses réseau et on envoie tout en un message : Supabase limite le nombre de messages par seconde.
     const envoyerSdp = async (id, pc) => {
       if (pc.iceGatheringState !== 'complete') await new Promise(ok => { setTimeout(ok, 2500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') ok(); }); });
       if (!fini && pc.signalingState !== 'closed') await envoyer(id, { sdp: pc.localDescription.toJSON() });
     };
-    const proposer = async (id, p, relance) => { p.essai = Date.now(); await p.pc.setLocalDescription(await p.pc.createOffer({ iceRestart: !!relance })); await envoyerSdp(id, p.pc); };
+    // Toujours deux lignes, voix puis image : allumer la caméra ne demande alors aucun nouvel appel.
+    const preparer = pc => {
+      if (!pc.getTransceivers().length) { pc.addTransceiver('audio'); pc.addTransceiver('video'); }
+      const [a, v] = pc.getTransceivers();
+      a.direction = v.direction = 'sendrecv';
+      return Promise.all([a.sender.replaceTrack(voix.getAudioTracks()[0]), v.sender.replaceTrack(camera)]);
+    };
+    const proposer = async (id, p, relance) => { p.essai = Date.now(); await preparer(p.pc); await p.pc.setLocalDescription(await p.pc.createOffer({ iceRestart: !!relance })); await envoyerSdp(id, p.pc); };
     const pair = id => {
       let p = pairs.get(id); if (p) return p;
       const pc = new RTCPeerConnection({ iceServers: RELAIS }), audio = el('audio', { autoplay: '', playsinline: '' });
-      p = { pc, audio, file: Promise.resolve(), essai: Date.now(), essais: 0 }; pairs.set(id, p); document.body.append(audio);
-      voix.getTracks().forEach(t => pc.addTrack(t, voix));
-      pc.ontrack = e => { audio.srcObject = e.streams[0]; audio.play().catch(() => {}); };
-      pc.onconnectionstatechange = () => { if (pc.connectionState === 'connected') { p.essais = 0; if (muet) direMicro(); } dessiner(); };
+      const video = el('video', { class: 'en-video', autoplay: '', playsinline: '' }); video.muted = true;
+      p = { pc, audio, video, file: Promise.resolve(), essai: Date.now(), essais: 0 }; pairs.set(id, p); document.body.append(audio);
+      pc.ontrack = e => { const z = e.track.kind === 'video' ? video : audio; z.srcObject = new MediaStream([e.track]); z.play().catch(() => {}); };
+      pc.onconnectionstatechange = () => { if (pc.connectionState === 'connected') { p.essais = 0; if (muet || camera) direMicro(); } dessiner(); };
       return p;
     };
-    const recevoir = ({ de, a, sdp, parti, micro }) => {
-      if (micro && de) { if (micro === 'coupe') muets.add(de); else muets.delete(de); dessiner(); return; }
+    const recevoir = ({ de, a, sdp, parti, micro, camera: film }) => {
+      if (micro && de) { if (micro === 'coupe') muets.add(de); else muets.delete(de); if (film) filmes.add(de); else filmes.delete(de); dessiner(); return; }
       if (parti && de) { partis.add(de); couper(de); dessiner(); return; }
       if (fini || a !== moi || !de || !sdp || (!pairs.has(de) && pairs.size >= MAX_SALLE - 1)) return;
       const p = pair(de);
       p.file = p.file.then(async () => {
         await p.pc.setRemoteDescription(sdp);
-        if (sdp.type === 'offer') { await p.pc.setLocalDescription(await p.pc.createAnswer()); await envoyerSdp(de, p.pc); }
+        if (sdp.type === 'offer') { await preparer(p.pc); await p.pc.setLocalDescription(await p.pc.createAnswer()); await envoyerSdp(de, p.pc); }
       }).catch(() => {});
     };
     const synchroniser = () => {
@@ -166,29 +177,57 @@ window.ENSEMBLE = (() => {
       synchroniser();
     }).subscribe(s => {
       if (fini) return;
-      if (s === 'SUBSCRIBED') { bMuet.disabled = false; presence(); garderAllume(); noterJour('priere'); dessiner(); }
+      if (s === 'SUBSCRIBED') { bMuet.disabled = bCam.disabled = false; presence(); garderAllume(); noterJour('priere'); dessiner(); }
       else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') etatZ.textContent = 'La connexion est coupée. Je réessaie…';
     });
     bMuet.onclick = () => { muet = !muet; voix.getAudioTracks().forEach(t => { t.enabled = !muet; }); bMuet.textContent = muet ? '🔇 Remettre mon micro' : '🎙️ Couper mon micro'; direMicro(); dessiner(); };
+    const filmer = async quoi => {
+      bCam.disabled = bTourner.disabled = true;
+      camera?.stop(); camera = null; maVideo.srcObject = null;
+      if (quoi) {
+        try {
+          // petite image : elle part vers chaque personne, le forfait et le réseau doivent suivre
+          const flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: face, width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 15, max: 20 } } });
+          if (fini) { flux.getTracks().forEach(t => t.stop()); return; }
+          camera = flux.getVideoTracks()[0]; maVideo.srcObject = flux; maVideo.classList.toggle('miroir', face === 'user');
+          camera.onended = () => { if (camera) filmer(false); };
+        } catch (e) { toast(EST_APPLI ? 'La caméra n\'est pas autorisée. Mets Parolia à jour dans le Play Store.' : 'La caméra n\'est pas autorisée dans les réglages.'); }
+      }
+      for (const p of pairs.values()) p.pc.getTransceivers()[1]?.sender.replaceTrack(camera).catch(() => {});
+      bCam.textContent = camera ? 'Éteindre ma caméra' : '📹 Allumer ma caméra'; bTourner.classList.toggle('cache', !camera);
+      bCam.disabled = bTourner.disabled = false; direMicro(); dessiner();
+    };
+    bCam.onclick = () => filmer(!camera);
+    bTourner.onclick = () => { face = face === 'user' ? 'environment' : 'user'; filmer(true); };
     // un cercle autour de la personne qui parle
     let tour = 0;
     tic = setInterval(() => { if (++tour % 10 === 0) synchroniser(); pairs.forEach((p, id) => {
-      const s = p.pc.getReceivers()[0]?.getSynchronizationSources?.()[0];
+      const s = p.pc.getTransceivers()[0]?.receiver.getSynchronizationSources?.()[0];
       liste.querySelector(`[data-id="${id}"]`)?.classList.toggle('en-parle', (s?.audioLevel || 0) > .02);
     }); }, 300);
   }
 
   /* ---------- Invitations ---------- */
-  const RANGS = [[1, '🤝', 'Messager'], [3, '🌱', 'Semeur'], [10, '🐑', 'Berger'], [25, '🌍', 'Ambassadeur']];
+  const caseBadge = (b, n, texte) => {
+    const gagne = n >= b[0];
+    return el('button', { class: 'md-case' + (gagne ? '' : ' pas'), type: 'button', onclick: () => gagne ? montrerMedaille(b, texte(b[0])) : toast(`À gagner : ${texte(b[0])}`) }, medaille(b[1]), el('b', {}, b[2]), el('small', {}, texte(b[0])));
+  };
+  function badges() {
+    const { corps } = page('Mes badges');
+    const jours = etat.serieMax || 0, amis = etat.amisVenus || 0;
+    corps.append(el('h3', {}, 'Fidélité'), el('p', { class: 'petit' }, 'Ouvre Parolia chaque jour pour les gagner.'), el('div', { class: 'md-grille' }, ...BADGES.map(b => caseBadge(b, jours, joursTexte))),
+      el('h3', {}, 'Amis'), el('p', { class: 'petit' }, 'Fais connaître la Parole autour de toi.'), el('div', { class: 'md-grille' }, ...BADGES_AMIS.map(b => caseBadge(b, amis, amisTexte))),
+      el('button', { class: 'btn principal large', onclick: inviter }, 'Inviter un ami'));
+  }
   function inviter() {
     const { corps } = page('Inviter un ami');
     const nb = el('b', { class: 'en-nb', 'data-brut': '' }, etat.amisVenus || 0), quoi = el('span', {}, 'amis venus grâce à toi');
-    const rangs = el('div', { class: 'en-rangs' }), suite = el('p', { class: 'petit' });
+    const rangs = el('div', { class: 'md-grille' }), suite = el('p', { class: 'petit' });
     const lien = `${LIEN_APP}?ami=${monCode()}`;
     const maj = n => {
       nb.textContent = n; quoi.textContent = n === 1 ? 'ami venu grâce à toi' : 'amis venus grâce à toi';
-      rangs.replaceChildren(...RANGS.map(([m, ic, nom]) => el('div', { class: 'en-rang' + (n >= m ? ' gagne' : '') }, el('span', {}, ic), el('b', {}, nom), el('small', { 'data-brut': '' }, m))));
-      const s = RANGS.find(r => n < r[0]); suite.textContent = s ? `Encore ${s[0] - n} pour le badge suivant` : 'Tu as tous les badges. Merci !';
+      rangs.replaceChildren(...BADGES_AMIS.map(b => caseBadge(b, n, amisTexte)));
+      const s = BADGES_AMIS.find(r => n < r[0]); suite.textContent = s ? `Encore ${s[0] - n} pour le badge suivant` : 'Tu as tous les badges. Merci !';
     };
     corps.append(el('section', { class: 'en-rond' }, nb, quoi), rangs, suite,
       el('button', { class: 'btn principal large', onclick: inviterAmis }, 'Envoyer mon invitation'),
@@ -197,8 +236,8 @@ window.ENSEMBLE = (() => {
     maj(etat.amisVenus || 0);
     rpc('invitations_compte', { p_moi: monCode() }).then(n => {
       const avant = etat.amisVenus || 0; etat.amisVenus = n; sauver(); maj(n);
-      const b = RANGS.filter(r => n >= r[0] && avant < r[0]).pop(); if (b) { fete(); toast(`Nouveau badge : ${b[1]} ${b[2]} !`); }
+      const b = BADGES_AMIS.filter(r => n >= r[0] && avant < r[0]).pop(); if (b) montrerMedaille(b, amisTexte(b[0]), true);
     }).catch(() => {});
   }
-  return { prier, salle, inviter };
+  return { prier, salle, inviter, badges };
 })();

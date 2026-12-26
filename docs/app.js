@@ -151,7 +151,7 @@ document.addEventListener('pointerdown', e => {
 function fete() {
   const couleurs = ['#ffc24a', '#ff7a59', '#f25f8c', '#9b7bff', '#7ea6ff', '#ffffff'];
   for (let i = 0; i < 60; i++) {
-    const p = el('i', { style: `position:fixed;left:50%;top:42%;width:${6 + Math.random() * 7}px;height:${10 + Math.random() * 9}px;background:${couleurs[i % 6]};border-radius:2px;z-index:70;pointer-events:none;transition:transform 1.5s cubic-bezier(.15,.8,.3,1),opacity 1.5s` });
+    const p = el('i', { style: `position:fixed;left:50%;top:42%;width:${6 + Math.random() * 7}px;height:${10 + Math.random() * 9}px;background:${couleurs[i % 6]};border-radius:2px;z-index:99;pointer-events:none;transition:transform 1.5s cubic-bezier(.15,.8,.3,1),opacity 1.5s` });
     document.body.append(p);
     const a = Math.random() * Math.PI * 2, r = 140 + Math.random() * 260;
     requestAnimationFrame(() => requestAnimationFrame(() => { p.style.transform = `translate(${Math.cos(a) * r}px,${Math.sin(a) * r + 180}px) rotate(${Math.random() * 720}deg)`; p.style.opacity = 0; }));
@@ -2560,6 +2560,7 @@ function afficherMenu() {
       ligne('groupe', 'Prier ensemble', 'En même temps, ou en se parlant', () => ensemble('prier')),
       ligne('chrono', 'Alarmes de prière', 'Choisis tes heures pour prier', aller('mediter', '#carteAlarmes')),
       ligne('eglise', 'Églises près de moi', 'Sur la carte, avec le chemin', eglises),
+      ligne('trophee', 'Mes badges', 'Tes médailles et les prochaines', () => ensemble('badges')),
       ligne('coeur', 'Mes favoris', 'Versets, notes et surlignages', aller('favoris'))),
     ...groupe('Partager Parolia',
       el('div', { class: 'ligne colonne menu-lien' }, el('span', {}, 'Le lien de Parolia'),
@@ -4185,15 +4186,35 @@ function afficherVersetHeure() {
     el('div', { class: 'actions' }, el('button', { class: 'btn', onclick: () => ecouterSeul(v) }, '🔊 Écouter'), el('button', { class: 'btn', onclick: () => ouvrirFeuille(v) }, '⋯ Plus')));
 }
 setInterval(() => { if (document.visibilityState === 'visible') afficherVersetHeure(); }, 60000);
-var BADGES = [[3, '🌱', 'Graine'], [7, '📖', 'Disciple'], [15, '🏅', 'Pionnier'], [30, '🛡️', 'Fidèle'], [60, '🕯️', 'Veilleur'], [100, '🏛️', 'Pilier'], [200, '🦅', 'Aigle'], [365, '👑', 'Couronne de vie']];
+// [seuil, image de img/badges/, nom]
+var BADGES = [[3, 'graine', 'Graine'], [7, 'disciple', 'Disciple'], [15, 'pionnier', 'Pionnier'], [30, 'fidele', 'Fidèle'], [60, 'veilleur', 'Veilleur'], [100, 'pilier', 'Pilier'], [200, 'aigle', 'Aigle'], [365, 'couronne', 'Couronne de vie']];
+var BADGES_AMIS = [[1, 'messager', 'Messager'], [3, 'semeur', 'Semeur'], [10, 'rassembleur', 'Rassembleur'], [25, 'ambassadeur', 'Ambassadeur']];
+const medaille = (id, attrs = {}) => el('img', { src: `img/badges/${id}.webp`, alt: '', width: 220, height: 220, loading: 'lazy', ...attrs });
+const joursTexte = n => `${n} jour${n > 1 ? 's' : ''} de suite`, amisTexte = n => n > 1 ? `${n} amis invités` : '1 ami invité';
+// La médaille en grand : quand on la gagne, ou en la touchant dans « Mes badges »
+function montrerMedaille([, id, nom], texte, nouvelle) {
+  $('.md-plein')?.remove();
+  const fermer = () => { f.classList.remove('vu'); setTimeout(() => f.remove(), 300); };
+  const f = el('div', { class: 'md-plein', role: 'dialog', 'aria-modal': 'true', 'aria-label': nom, onclick: e => { if (e.target === f) fermer(); } },
+    el('i', { class: 'md-rayons', 'aria-hidden': 'true' }), nouvelle ? el('p', { class: 'md-sur' }, 'Nouveau badge !') : '',
+    medaille(id, { class: 'md-grande', loading: 'eager' }), el('h2', {}, nom), el('p', {}, texte),
+    el('button', { class: 'btn principal md-fermer', onclick: fermer }, nouvelle ? 'Merci Seigneur !' : 'Fermer'),
+    el('button', { class: 'btn md-partager', onclick: () => partagerTexte(`🏅 J'ai gagné le badge « ${nom} » sur Parolia !\n${LIEN_APP}?ami=${monCode()}`) }, 'Partager'));
+  document.body.append(f); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.add('vu')));
+  if (nouvelle) { setTimeout(fete, 350); vibrer([60, 40, 90]); }
+}
 function afficherBadges() {
   const z = $('#badgesSerie'); if (!z) return;
   const s = serie(); etat.serieMax = Math.max(etat.serieMax || 0, s);
   const nouveau = BADGES.filter(b => etat.serieMax >= b[0]).length;
-  if (nouveau > (etat.badgesVus || 0)) { const b = BADGES[nouveau - 1]; etat.badgesVus = nouveau; sauver(); if (etat.serieMax > 0) setTimeout(() => { fete(); toast(`Nouveau badge : ${b[1]} ${b[2]} !`); }, 900); }
-  const suiv = BADGES.find(b => s < b[0]);
-  z.replaceChildren(el('div', { class: 'bd-ligne' }, ...BADGES.map(([n, ic, nom]) => el('span', { class: 'bd' + (etat.serieMax >= n ? ' gagne' : ''), title: `${nom} : ${n} jours` }, ic, el('small', {}, n)))),
-    suiv ? el('p', { class: 'petit bd-msg' }, `Encore ${suiv[0] - s} jour${suiv[0] - s > 1 ? 's' : ''} pour le badge ${suiv[1]} ${suiv[2]} (${suiv[0]} jours)`) : el('p', { class: 'petit' }, 'Tous les badges gagnés ! 👑'));
+  if (nouveau > (etat.badgesVus || 0)) { const b = BADGES[nouveau - 1]; etat.badgesVus = nouveau; sauver(); setTimeout(() => montrerMedaille(b, joursTexte(b[0]), true), 900); }
+  const suiv = BADGES.find(b => etat.serieMax < b[0]), but = suiv || BADGES[BADGES.length - 1];
+  z.replaceChildren(el('button', { class: 'bd-suivant', type: 'button', onclick: () => ensemble('badges') },
+    medaille(but[1], { class: suiv ? 'md-attente' : '' }),
+    el('span', {}, el('b', {}, suiv ? but[2] : 'Tous les badges gagnés !'),
+      suiv ? el('small', {}, suiv[0] - s > 1 ? `Encore ${suiv[0] - s} jours pour ce badge` : 'Encore 1 jour pour ce badge') : '',
+      suiv ? el('i', { class: 'bd-barre' }, el('i', { style: `width:${Math.max(4, Math.min(100, s / suiv[0] * 100))}%` })) : ''),
+    svgIc('i-chevron')));
 }
 var PRIERES_JOUR = [
   [19, 23, 1, 'Seigneur, tu es mon berger. Aujourd\'hui je ne veux pas avoir peur de manquer. Conduis-moi, garde mon cœur en paix, et apprends-moi à te faire confiance dans chaque petite chose. Amen.'],
@@ -4445,6 +4466,7 @@ async function restaurer(e) {
 function fermerDessus() {
   if ($('#alSonne')) { arreterSonnerie(); return true; }
   const clic = s => { const b = [...document.querySelectorAll(s)].pop(); if (b) b.click(); return !!b; };
+  if (clic('.md-plein .md-fermer')) return true;
   if (clic('.pro-plein .pro-x') || clic('.eg-page .eg-fermer')) return true;
   if (clic('.fete:not(.fin) .fete-go')) return true;
   if (clic('.al-feuille')) return true; // toucher le fond ferme la fenêtre
