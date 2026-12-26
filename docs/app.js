@@ -160,6 +160,7 @@ document.addEventListener('pointerdown', e => {
   b.style.overflow = 'hidden'; b.append(o); setTimeout(() => o.remove(), 650);
 });
 function fete() {
+  if (etat.calme) return;
   const couleurs = ['#ffc24a', '#ff7a59', '#f25f8c', '#9b7bff', '#7ea6ff', '#ffffff'];
   for (let i = 0; i < 60; i++) {
     const p = el('i', { style: `position:fixed;left:50%;top:42%;width:${6 + Math.random() * 7}px;height:${10 + Math.random() * 9}px;background:${couleurs[i % 6]};border-radius:2px;z-index:99;pointer-events:none;transition:transform 1.5s cubic-bezier(.15,.8,.3,1),opacity 1.5s` });
@@ -187,7 +188,6 @@ function majCompteurs() {
   compter($('#cChap'), Object.keys(etat.chapLus).length);
   compter($('#cFav'), etat.favoris.length);
   majAvatars();
-  $('#pointCloche').classList.toggle('cache', etat.notif);
 }
 // Le ciel du verset suit l'heure (aube, jour, couchant, nuit)
 function cielDeLHeure() {
@@ -210,20 +210,12 @@ function afficherVerset(anime = true) {
   const pts = $('#pointsHero'); pts.innerHTML = '';
   for (let i = 0; i < 5; i++) pts.append(el('i', { class: i === ((etat.decalage % 5) + 5) % 5 ? 'on' : '' }));
 }
-function afficherBulle() {
-  const luAuj = etat.lus.includes(jourCle()), s = serie();
-  $('#bulleTexte').innerHTML = '';
-  $('#bulleTexte').textContent = luAuj
-    ? (s > 1 ? `Bravo ! ${s} jours d'affilée 🔥 Reviens demain pour continuer.` : 'Bravo ! Ta lecture du jour est faite 🙌')
-    : (etat.prenom ? `${etat.prenom}, as-tu lu ta Bible aujourd'hui\u00a0?` : "As-tu lu ta Bible aujourd'hui\u00a0?");
-  $('#bulleChoix').classList.toggle('cache', luAuj);
-}
 // Parcours du jour (4 étapes)
 const ETAPES = [
   { id: 'verset', ic: 'i-son', t: 'Écouter le verset du jour',
     d: 'Une minute pour ton cœur', go: () => { faitEtape('verset'); ecouterSeul(versetDuJour()); } },
   { id: 'lire', ic: 'i-livre', t: 'Lire un chapitre',
-    d: 'Ta lecture du jour', go: () => lireAujourdhui() },
+    get d() { const j = planJours(etat.plan)[etat.planJour]; return j ? texteChapitres(j) : 'Ta lecture du jour'; }, go: () => lireAujourdhui() },
   { id: 'prier', ic: 'i-bougie', t: 'Prier et méditer',
     d: 'Un temps de calme avec Dieu', go: () => allerVue('mediter') },
   { id: 'quiz', ic: 'i-trophee', t: 'Jouer au quiz',
@@ -299,7 +291,7 @@ function mission(ev) {
   if (m.fait || MISSIONS[m.k % MISSIONS.length].ev !== ev) return;
   m.fait = true; m.nb++; m.j = jourCle(); sauver();
   const tour = m.nb % MISSIONS.length === 0;
-  setTimeout(() => { fete(); toast(tour ? `${MISSIONS.length} missions réussies, bravo ! 🏆` : 'Mission du jour réussie 🎉'); }, 900);
+  if (!etat.calme) setTimeout(() => { fete(); toast(tour ? `${MISSIONS.length} missions réussies, bravo ! 🏆` : 'Mission du jour réussie 🎉'); }, 900);
   afficherMission();
 }
 function afficherMission() {
@@ -320,7 +312,7 @@ function afficherMission() {
 function afficherAccueil() {
   afficherMission(); if (typeof COEUR !== 'undefined') COEUR.accueil();
   $('#salut').textContent = salutation();
-  majCompteurs(); afficherVerset(); afficherBulle(); afficherParcours();
+  majCompteurs(); afficherVerset(); afficherParcours(); afficherReprendre(); afficherBadges();
 
   const s = serie();
   $('#serieNb').textContent = s; $('#serieTxt').textContent = s > 1 ? "jours d'affilée" : "jour d'affilée";
@@ -331,6 +323,8 @@ function afficherAccueil() {
   }
   $('#semaineMsg').textContent = nb === 7 ? 'Semaine parfaite ! 🏆' : nb ? `${nb} jour${nb > 1 ? 's' : ''} de lecture cette semaine. Continue !` : 'Commence ta série aujourd\'hui ✨';
 
+}
+function afficherLectureJour() {
   const plan = PLANS[etat.plan], jours = planJours(etat.plan), fini = etat.planJour >= jours.length;
   $('#ljTuile').textContent = plan.emoji; $('#ljTuile').style.background = plan.couleur;
   $('#ljPlan').textContent = plan.nom;
@@ -343,8 +337,6 @@ function afficherAccueil() {
   $('#btnJaiLu').classList.toggle('fait', luAuj);
   $('#btnLireJour').textContent = fini ? 'Choisir un plan' : 'Lire maintenant';
 
-  afficherReprendre(); afficherPlansAccueil(); afficherFavorisAccueil();
-  afficherVersetHeure(); afficherBadges(); afficherPriereCarte(); afficherHistoires();
 }
 function titreSection(t, action) {
   return el('div', { class: 'section-titre' }, el('h3', {}, t), action ? el('button', { onclick: action }, 'Tout voir', svgIc('i-chevron')) : null);
@@ -360,19 +352,7 @@ function afficherReprendre() {
       el('h4', {}, `${l.name} ${c}`), el('p', {}, `${famille(b)[0]} · chapitre ${c} sur ${l.chapters}`));
   })));
 }
-function afficherPlansAccueil() {
-  const bloc = $('#blocPlans'); bloc.innerHTML = '';
-  bloc.append(titreSection('Plans de lecture', () => allerVue('plans')), el('div', { class: 'defile' }, Object.entries(PLANS).map(([id, p], i) =>
-    el('button', { class: 'vignette plan-v', style: `animation-delay:${i * .06}s`, onclick: () => allerVue('plans') },
-      el('div', { class: 'image', style: `background:${p.couleur}` }, p.emoji),
-      el('h4', {}, p.nom), el('p', {}, id === etat.plan ? `En cours · jour ${Math.min(etat.planJour + 1, planJours(id).length)}` : `${planJours(id).length} jours`)))));
-}
 function carteCitation(f, i) { return el('button', { class: 'citation', style: `background-image:${urlPaysage(f.ref.length * 13 + i)};animation-delay:${i * .05}s`, onclick: () => ouvrirFeuille(f) }, el('p', {}, f.text), el('b', {}, f.ref)); }
-function afficherFavorisAccueil() {
-  const bloc = $('#blocFavoris'); bloc.innerHTML = '';
-  if (!etat.favoris.length) return;
-  bloc.append(titreSection('Mes versets favoris', () => allerVue('favoris')), el('div', { class: 'defile' }, [...etat.favoris].reverse().slice(0, 10).map(carteCitation)));
-}
 function afficherFavoris() {
   afficherEtude();
   const z = $('#listeFavoris'); z.innerHTML = '';
@@ -433,14 +413,14 @@ function ouvrirFeuille(v, span = null) {
   $('#fRef').textContent = v.ref; $('#fTexte').textContent = v.text;
   majCoeur($('#fFavori'), estFavori(v.ref));
   etudeFeuille(v);
-  $('#feuille').classList.remove('cache'); vibrer(8);
+  $('#feuille').classList.remove('cache', 'tout'); vibrer(8);
 }
 function fermerFeuille() { $('#feuille').classList.add('cache'); if (spanFeuille) spanFeuille.classList.remove('choisi'); spanFeuille = null; }
 
 /* ================= Bible ================= */
 let testament = 'AT';
 function afficherLivres(focus = false) {
-  $('#lireEcouter').classList.add('cache'); $('#lireEspace').classList.remove('cache');
+  $('#lireEcouter').classList.add('cache'); $('#lirePure').classList.add('cache'); $('#lireEspace').classList.remove('cache');
   $('#lireTitre').textContent = 'La Bible'; $('#lireRetour').classList.add('cache'); $('#progLecture').style.width = 0;
   const zone = $('#lireContenu'); zone.innerHTML = '';
   const champ = el('input', { class: 'recherche', type: 'search', placeholder: '🔎  Un livre, un mot ou Jean 3:16' });
@@ -465,11 +445,11 @@ function afficherLivres(focus = false) {
   } }, t === 'AT' ? 'Ancien Testament' : 'Nouveau Testament')));
   champ.addEventListener('input', remplir);
   champ.addEventListener('keydown', e => { if (e.key === 'Enter' && champ.value.trim().length >= 3) { champ.blur(); chercherBible(champ.value); } });
-  remplir(); zone.append(bandeVersions(), carteHorsLigne(), champ, seg, liste);
+  remplir(); zone.append(champ, bandeVersions(), ETUDE.accueilBible(), seg, liste);
   if (focus) setTimeout(() => champ.focus(), 300);
 }
 function afficherChapitres(n) {
-  $('#lireEcouter').classList.add('cache'); $('#lireEspace').classList.remove('cache');
+  $('#lireEcouter').classList.add('cache'); $('#lirePure').classList.add('cache'); $('#lireEspace').classList.remove('cache');
   const l = livre(n);
   $('#lireTitre').textContent = l.name;
   const r = $('#lireRetour'); r.classList.remove('cache'); r.onclick = () => afficherLivres();
@@ -489,7 +469,7 @@ async function ouvrirChapitre(b, c, suite = null) {
   sauver();
   $('#lireTitre').textContent = `${l.name} ${c}`;
   const r = $('#lireRetour'); r.classList.remove('cache'); r.onclick = () => { arreterVoix(); suite ? allerVue('accueil') : afficherChapitres(b); };
-  $('#lireEcouter').classList.remove('cache'); $('#lireEspace').classList.add('cache');
+  $('#lireEcouter').classList.remove('cache'); $('#lirePure').classList.remove('cache'); $('#lireEspace').classList.add('cache');
   if (!V.actif) { V.b = b; V.c = c; V.suite = suite; } else { V.b = b; V.c = c; V.suite = suite; }
   const zone = $('#lireContenu');
   const ver = versionActuelle();
@@ -526,7 +506,7 @@ async function ouvrirChapitre(b, c, suite = null) {
     nav.append(el('button', { class: 'btn' + (etat.chapLus[`${b}:${c}`] ? ' fait' : ''), onclick: e => { marquer(); e.currentTarget.classList.add('fait'); e.currentTarget.textContent = '✓ Lu'; toast('Chapitre marqué comme lu ⚡'); } }, etat.chapLus[`${b}:${c}`] ? '✓ Lu' : 'Marquer lu'));
     if (c < l.chapters) nav.append(el('button', { class: 'btn principal', onclick: () => { marquer(); ouvrirChapitre(b, c + 1); } }, `${c + 1} ›`));
   }
-  zone.append(texte, nav, el('p', { class: 'aide' }, 'Touche un verset pour le garder, le copier ou le partager · glisse pour changer de chapitre'));
+  zone.append(texte, nav, ETUDE.bande(b, c), el('p', { class: 'aide' }, 'Touche un verset pour le garder, le copier ou le partager · glisse pour changer de chapitre'));
   window.scrollTo(0, 0); majProgression();
   let x0 = null, y0 = null;
   texte.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
@@ -550,6 +530,7 @@ function lireAujourdhui() {
 
 /* ================= Plans ================= */
 function afficherPlans() {
+  afficherLectureJour();
   const zone = $('#listePlans'); zone.innerHTML = '';
   Object.entries(PLANS).forEach(([id, p], i) => {
     const n = planJours(id).length, actif = id === etat.plan;
@@ -624,7 +605,7 @@ async function partagerConfigAvecSW() {
   const c = await caches.open('lumi-config');
   const ancien = await c.match('config').then(r => r && r.json()).catch(() => null);
   await c.put('config', new Response(JSON.stringify({
-    notif: etat.notif, heures: etat.heures, prenom: etat.prenom, lus: etat.lus.slice(-3), decalage: etat.decalage,
+    notif: etat.notif && !etat.calme, heures: etat.heures, prenom: etat.prenom, lus: etat.lus.slice(-3), decalage: etat.decalage,
     versets: VERSETS.length ? VERSETS.map(x => ({ t: x.text, r: x.ref })) : (ancien && ancien.versets) || [],
     envoyes: (ancien && ancien.envoyes) || {},
     alarmes: etat.alarmes || [], alFaits: etat.alFaits || {},
@@ -641,7 +622,7 @@ async function enregistrerSyncPeriodique() {
   } catch (e) {}
 }
 async function verifierRappels() {
-  if (!etat.notif || !('Notification' in window) || Notification.permission !== 'granted') return;
+  if (!etat.notif || etat.calme || !('Notification' in window) || Notification.permission !== 'granted') return;
   const c = await caches.open('lumi-config'); const r = await c.match('config'); if (!r) return;
   const conf = await r.json(); const auj = jourCle(), d = new Date();
   const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -798,7 +779,7 @@ function afficherPrieres() {
       el('span', {}, el('button', { class: 'ex', onclick: () => { p.ex = !p.ex; p.exd = p.ex ? Date.now() : 0; sauver(); afficherPrieres(); if (p.ex) { fete(); toast('Gloire à Dieu ! 🙌'); } } }, p.ex ? '✓ Exaucée' : 'Exaucée ?'), ' ',
         el('button', { onclick: () => { if (confirm('Supprimer cette prière ?')) { etat.prieres = etat.prieres.filter(x => x !== p); if (p.a) effacerVoix(p.a); sauver(); afficherPrieres(); } } }, '✕'))))));
 }
-function afficherMediter() { afficherVersetMed(); cycleSouffle(); afficherMesYT(); afficherPrieres(); afficherAlarmes(); majStatsMed();
+function afficherMediter() { afficherVersetHeure(); afficherVersetMed(); cycleSouffle(); afficherMesYT(); afficherPrieres(); afficherAlarmes(); majStatsMed();
   document.querySelectorAll('#minutes button').forEach(b => b.classList.toggle('on', +b.dataset.min === (etat.medMin || 10)));
   $('#medVolume').value = etat.medVolume ?? 60; }
 function brancherMediter() {
@@ -891,6 +872,7 @@ function lireVerset(i) {
 }
 async function finChapitreVoix() {
   noterLecture(V.b, V.c);
+  if (ETUDE.stopChapitre()) { arreterVoix(); return; }
   const l = livre(V.b);
   let prochain = null;
   if (V.suite) { const k = V.suite.findIndex(([x, y]) => x === V.b && y === V.c); if (k < V.suite.length - 1) prochain = V.suite[k + 1]; }
@@ -1091,25 +1073,13 @@ async function demarrer() {
   $('#avatar').onclick = () => allerVue('param');
   brancherPhoto();
   $('#hautRecherche').onclick = () => { allerVue('lire', false); afficherLivres(true); };
-  $('#hautCloche').onclick = () => { allerVue('param'); setTimeout(() => $('#titreRappels').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); };
   $('#btnPartager').onclick = () => partagerTexte(texteVerset(versetDuJour()));
-  $('#btnCopier').onclick = () => copier(versetDuJour());
-  $('#btnImage').onclick = () => studioPhoto(versetDuJour(), numJour() + etat.decalage);
-  $('#btnFavori').onclick = e => { majCoeur(e.currentTarget, basculerFavori(versetDuJour())); afficherFavorisAccueil(); };
+  $('#btnPlusVerset').onclick = () => ouvrirFeuille(versetDuJour());
+  $('#btnFavori').onclick = e => { majCoeur(e.currentTarget, basculerFavori(versetDuJour())); };
   $('#btnLireJour').onclick = lireAujourdhui;
-  $('#banniereQuiz').onclick = () => allerVue('quiz');
-  $('#btnVideoVerset').onclick = () => videoVerset(versetDuJour());
   $('#fVideo').onclick = () => { const v = versetFeuille; fermerFeuille(); videoVerset(v); };
   brancherQuiz(); brancherIA();
   $('#btnJaiLu').onclick = marquerLu;
-  $('#bulleOui').onclick = () => { marquerLu(); };
-  $('#bulleNon').onclick = () => { toast('Allez, on lit ensemble ! 📖'); setTimeout(lireAujourdhui, 500); };
-  const autreVerset = () => { etat.decalage = etat.decalage + 1 + Math.floor(Math.random() * 20); sauver(); afficherVerset(); $('#hero').scrollIntoView({ behavior: 'smooth', block: 'center' }); vibrer(10); };
-  document.querySelectorAll('#puces button').forEach(b => b.onclick = () => ({
-    video: () => videoVerset(versetDuJour()), ia: () => allerVue('ia'), quiz: () => allerVue('quiz'), mediter: () => allerVue('mediter'), lire: () => allerVue('lire'), jour: lireAujourdhui, hasard: autreVerset, favoris: () => allerVue('favoris'),
-    rappels: () => $('#hautCloche').click(),
-    inviter: () => inviterAmis()
-  })[b.dataset.act]());
   // glisser sur le verset du jour pour en voir un autre
   let hx = null;
   $('#hero').addEventListener('touchstart', e => hx = e.touches[0].clientX, { passive: true });
@@ -1117,7 +1087,7 @@ async function demarrer() {
 
   brancherMediter(); brancherAlarmes(); brancherCommu(); brancherVoix();
   $('#feuille').onclick = e => { if (e.target.id === 'feuille') fermerFeuille(); };
-  $('#fFavori').onclick = () => { const oui = basculerFavori(versetFeuille); majCoeur($('#fFavori'), oui); if (spanFeuille) spanFeuille.classList.toggle('fav', oui); afficherFavorisAccueil(); if ($('#v-favoris').classList.contains('active')) afficherFavoris(); };
+  $('#fFavori').onclick = () => { const oui = basculerFavori(versetFeuille); majCoeur($('#fFavori'), oui); if (spanFeuille) spanFeuille.classList.toggle('fav', oui); if ($('#v-favoris').classList.contains('active')) afficherFavoris(); };
   $('#fCopier').onclick = () => { copier(versetFeuille); fermerFeuille(); };
   $('#fImage').onclick = () => { const v = versetFeuille; fermerFeuille(); studioPhoto(v, v.ref.length * 13); };
   $('#fPartager').onclick = () => { partagerTexte(texteVerset(versetFeuille)); fermerFeuille(); };
@@ -1147,7 +1117,6 @@ async function demarrer() {
   $('#pInterligne').value = etat.interligne || 1.8;
   $('#pInterligne').oninput = e => { etat.interligne = +e.target.value; appliquerLecture(); };
   $('#pInterligne').onchange = sauver;
-  $('#pPro').replaceChildren(LIEN_DON ? carteDon() : '', cartePro());
   $('#pWidget').classList.toggle('cache', !EST_APPLI);
   $('#pWidget').onclick = ajouterWidget;
   $('#pVoixIA').checked = etat.voixIA !== false;
@@ -1155,12 +1124,10 @@ async function demarrer() {
   $('#pPure').checked = !!etat.pure;
   $('#pPure').onchange = e => { etat.pure = e.target.checked; sauver(); appliquerLecture(); };
   $('#lirePure').onclick = () => { etat.pure = !etat.pure; sauver(); appliquerLecture(); $('#pPure').checked = etat.pure; toast(etat.pure ? 'Lecture pure : rien que le texte 📖' : 'Numéros des versets affichés'); };
-  $('#btnTempsCalme').onclick = tempsCalme;
-  $('#btnPriereJour').onclick = priereDuJour;
+  $('#fPlusActions').onclick = () => $('#feuille').classList.add('tout');
   $('#fNote').onclick = () => noteVerset(versetFeuille);
   $('#fComparer').onclick = () => comparerVerset(versetFeuille);
   $('#pRevoirTour').onclick = () => presentation(() => {});
-  $('#pPartagerApp').onclick = () => inviterAmis();
   $('#pInstaller').onclick = async () => { if (invite) { invite.prompt(); await invite.userChoice; invite = null; $('#pInstaller').classList.add('cache'); } };
   $('#pGuideInst').onclick = () => guideInstallation();
   if (EST_APPLI) $('#pGuideInst').classList.add('cache');
@@ -1456,11 +1423,9 @@ function finQuiz() {
   $('#qfScore').textContent = '0'; setTimeout(() => compter($('#qfScore'), Z.score), 300);
   $('#qfDetail').textContent = `${Z.bonnes} bonne${Z.bonnes > 1 ? 's' : ''} réponse${Z.bonnes > 1 ? 's' : ''} sur ${n}`;
   sonQuiz('fin'); if (et >= 2 || record) setTimeout(fete, 600);
-  $('#bqInfo').textContent = `Record : ${q.record} points`;
 }
 function arreterQuiz() { Z.essai = (Z.essai || 0) + 1; clearInterval(Z.minuteur); Z.fini = true; }
 function brancherQuiz() {
-  if (etat.quiz.record) $('#bqInfo').textContent = `Record : ${etat.quiz.record} points`;
   document.querySelectorAll('#quizNiveaux button').forEach(b => b.onclick = () => { Z.niveau = +b.dataset.n; document.querySelectorAll('#quizNiveaux button').forEach(x => x.classList.toggle('on', x === b)); vibrer(8); });
   $('#qjQuitter').onclick = () => { arreterQuiz(); afficherQuiz(); };
   $('#qjSuivant').onclick = () => { Z.i++; if (Z.i < Z.qs.length) questionQuiz(); else finQuiz(); };
@@ -2186,9 +2151,6 @@ function visiteDuJour() {
 const SUGGESTIONS = [
   () => ['📖', 'Comprendre', `Explique-moi le verset du jour : ${versetDuJour().ref}`],
   () => ['🕊️', 'Réconfort', 'Donne-moi 3 versets quand j\'ai peur'],
-  () => ['🙏', 'Prière', 'Prie avec moi pour ma famille'],
-  () => ['🧠', 'Quiz', 'Crée-moi un quiz de 5 questions sur Moïse'],
-  () => ['📜', 'Résumé', 'Résume le livre de Ruth en quelques lignes'],
   () => ['🌱', 'Débuter', 'Comment commencer à lire la Bible ?'],
 ];
 /* Références bibliques cliquables : « Jean 3:16 », « Psaume 23 », « 1 Corinthiens 13:4-7 » */
@@ -2398,7 +2360,6 @@ function noterPro(r) {
   etat.pro = r.pro ? { jeton: r.jeton, vu: Date.now() } : null;
   sauver(); majReste();
   if ($('#v-menu').classList.contains('active')) afficherMenu();
-  if ($('#v-param').classList.contains('active')) $('#pPro').replaceChildren(LIEN_DON ? carteDon() : '', cartePro());
 }
 async function verifierPro() {
   if (!ACHAT) return;
@@ -2457,47 +2418,45 @@ function cartesCommu() {
     tuile('invite', 'partager', 'Inviter un ami', 'Gagne des badges à chaque ami', () => ensemble('inviter')),
     tuile('badges', 'trophee', 'Mes badges', 'Tes médailles et les prochaines', () => ensemble('badges')));
 }
+// Une page du Menu avec ses cartes. Aller vers un autre écran ferme la page.
+function groupeMenu(titre, cartes) { pageCulte(titre).corps.append(el('div', { class: 'mt-grille' }, cartes)); }
+const versVue = (vue, cible) => () => {
+  document.querySelectorAll('.eg-page').forEach(p => p.remove()); allerVue(vue);
+  if (cible) setTimeout(() => $(cible)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+};
 function afficherMenu() {
   const ic = n => svgIc(`i-${n}`);
-  const aller = (vue, cible) => () => { allerVue(vue); if (cible) setTimeout(() => $(cible)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); };
-  const mini = (icone, titre, go, image) => el('button', { class: 'mm', type: 'button', onclick: go }, image || el('span', { class: 'mm-ic' }, ic(icone)), el('b', {}, titre));
-  const titre = t => el('p', { class: 'groupe-titre' }, t);
   const avatar = el('span', { class: 'avatar', id: 'menuAvatar' });
   $('#menuContenu').replaceChildren(
-    el('button', { class: 'carte menu-profil', type: 'button', onclick: aller('param') }, avatar,
+    el('button', { class: 'carte menu-profil', type: 'button', onclick: versVue('param') }, avatar,
       el('span', {}, el('b', {}, etat.prenom || 'Mon profil'), el('small', {}, 'Mon profil et mes réglages')), ic('chevron')),
-    el('div', { class: 'ct-duo' }, [['culte', 'Notes de culte', 'Écris, dicte, puis le résumé', notesCulte], ['enfants', 'Espace enfants', 'Histoires, jeux et prières', espaceEnfants]].map(([image, nom, texte, go]) =>
-      el('button', { class: 'ct-affiche ct-banniere', type: 'button', onclick: go }, el('img', { src: `img/menu/${image}.webp`, alt: '' }), el('div', {}, el('h3', {}, nom), el('p', {}, texte))))),
-    el('div', { class: 'mt-grille' },
-      tuile('priere', 'hp', 'Prière du jour', 'Une minute, avec la voix', () => priereDuJour()),
-      tuile('alarmes', 'chrono', 'Alarmes de prière', 'Choisis tes heures pour prier', aller('mediter', '#carteAlarmes')),
-      tuile('calme', 'bougie', 'Temps calme', '5, 15 ou 30 minutes avec Dieu', () => tempsCalme()),
-      tuile('plans', 'plan', 'Plans', 'Lire jour après jour', aller('plans')),
-      tuile('quiz-2', 'question', 'Quiz', 'Teste tes connaissances', aller('quiz')),
-      tuile('histoires', 'livre', 'Histoires', 'À lire et à écouter', aller('histoires')),
-      tuile('mediter', 'mediter', 'Méditer', 'Prière, sons et alarmes', aller('mediter')),
-      tuile('favoris-2', 'coeur', 'Mes favoris', 'Versets, notes et surlignages', aller('favoris')),
-      tuile('humeur', 'coeur', 'Comment tu te sens ?', 'Un verset pour ton cœur', () => COEUR.humeur()),
-      tuile('parcoeur', 'livre', 'Versets par cœur', 'Apprends et retiens la Parole', () => COEUR.parCoeur()),
-      tuile('jeune', 'chrono', 'Jeûne et prière', 'Un temps mis à part pour Dieu', () => COEUR.jeune()),
-      tuile('pierres', 'bougie', 'Pierres du souvenir', 'Tes prières exaucées', () => COEUR.pierres())),
-    el('div', { class: 'offres' }, LIEN_DON ? carteDon() : '', cartePro()),
-    titre('Réglages'),
-    el('div', { class: 'mm-grille' },
-      mini('globe', 'Langue', choisirLangue, drapeau(etat.version, langueChoisie())),
-      mini('image', 'Thème et couleurs', aller('param', '#titreTheme')),
-      mini('cloche', 'Rappels', aller('param', '#titreRappels')),
-      mini('livre', 'Lecture et voix', aller('param', '#titreLecture')),
-      mini('telecharger', 'Lire sans internet', ouvrirHorsLigne),
-      mini('copier', 'Copier le lien de Parolia', async () => { try { await navigator.clipboard.writeText(LIEN_APP); toast('Lien copié ✓'); } catch (e) { inviterAmis(); } }),
-      EST_APPLI ? mini('tel', 'Ajouter le widget', ajouterWidget) : mini('telecharger', 'Installer Parolia', () => guideInstallation()),
-      mini('reglage', 'Tous les réglages', aller('param'))));
-  $('#menuDon').classList.toggle('cache', !LIEN_DON); $('#menuDon').onclick = () => open(LIEN_DON, '_blank', 'noopener');
+    el('div', { class: 'ct-duo' }, [
+      ['priere', 'Prier', 'Prière du jour, alarmes, temps calme, jeûne…', () => groupeMenu('Prier', [
+        tuile('priere', 'hp', 'Prière du jour', 'Une minute, avec la voix', () => priereDuJour()),
+        tuile('alarmes', 'chrono', 'Alarmes de prière', 'Choisis tes heures pour prier', versVue('mediter', '#carteAlarmes')),
+        tuile('calme', 'bougie', 'Temps calme', '5, 15 ou 30 minutes avec Dieu', () => tempsCalme()),
+        tuile('mediter', 'mediter', 'Méditer', 'Sons, louange et carnet de prière', versVue('mediter')),
+        tuile('humeur', 'coeur', 'Comment tu te sens ?', 'Un verset pour ton cœur', () => COEUR.humeur()),
+        tuile('jeune', 'chrono', 'Jeûne et prière', 'Un temps mis à part pour Dieu', () => COEUR.jeune()),
+        tuile('pierres', 'bougie', 'Pierres du souvenir', 'Tes prières exaucées', () => COEUR.pierres())])],
+      ['histoires', 'Apprendre', 'Plans, quiz, histoires, versets par cœur', () => groupeMenu('Apprendre', [
+        tuile('plans', 'plan', 'Plans', 'Lire jour après jour', versVue('plans')),
+        tuile('quiz-2', 'question', 'Quiz', 'Teste tes connaissances', versVue('quiz')),
+        tuile('histoires', 'livre', 'Histoires', 'À lire et à écouter', versVue('histoires')),
+        tuile('parcoeur', 'livre', 'Versets par cœur', 'Apprends et retiens la Parole', () => COEUR.parCoeur())])],
+      ['culte', 'Mes notes', 'Notes de culte, favoris, copie de tes notes', () => groupeMenu('Mes notes', [
+        tuile('culte', 'plume', 'Notes de culte', 'Écris, dicte, puis le résumé', notesCulte),
+        tuile('favoris-2', 'coeur', 'Mes favoris', 'Versets, notes et surlignages', versVue('favoris')),
+        tuile('../scenes/63', 'telecharger', 'Exporter mes notes', 'Texte, Markdown ou PDF', () => ETUDE.exporter())])],
+      ['enfants', 'Espace enfants', 'Histoires, jeux et prières', espaceEnfants]
+    ].map(([image, nom, texte, go]) => el('button', { class: 'ct-affiche ct-banniere', type: 'button', onclick: go },
+      el('img', { src: `img/menu/${image}.webp`, alt: '' }), el('div', {}, el('h3', {}, nom), el('p', {}, texte))))),
+    el('div', { class: 'offres' }, LIEN_DON ? carteDon() : '', cartePro()));
   majAvatars();
 }
 // Prier ensemble, salle vocale, invitations : fichier chargé à la demande
 async function ensemble(page, ...args) {
-  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.63'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.64'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (window.ENSEMBLE) ENSEMBLE[page](...args); else toast('Pas de connexion internet.');
 }
 const monCode = () => { if (!etat.code) { etat.code = crypto.randomUUID(); sauver(); } return etat.code; };
@@ -2511,7 +2470,7 @@ function direInvitation() {
   rpc('invitation_arrivee', { p_ami: monCode(), p_par: etat.invitePar }).then(() => { etat.inviteDit = true; sauver(); }).catch(() => {});
 }
 async function eglises() {
-  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.63'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.64'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirEglises === 'function') ouvrirEglises(); else toast('Pas de connexion internet.');
 }
 let iaOccupe = false;
@@ -2849,10 +2808,9 @@ function bandeVersions() {
   const ici = versionActuelle();
   const carte = v => el('button', { class: 'bv-carte' + (v === ici ? ' on' : ''), type: 'button', 'aria-pressed': String(v === ici), onclick: () => { if (v !== ici) prendreVersion(v); } },
     drapeau(v.id), el('b', { 'data-brut': '' }, v.z ? v.nom : v.nom.replace(/^David /, '').replace(/ \(.*/, '')), el('small', {}, v.z ? v.langue.replace(/ \(.*/, '') : v.langue));
-  const reste = VERSIONS.filter(v => v.z && v !== ici);
   const b = el('div', { class: 'bv-bande' },
     el('button', { class: 'bv-carte bv-toutes', type: 'button', onclick: choisirLangue }, el('span', { class: 'drapeau dr-monde' }, svgIc('i-globe')), el('b', {}, 'Toutes'), el('small', {}, `${VERSIONS.length} Bibles`)),
-    ...(ici.z ? [carte(ici)] : []), ...VERSIONS.filter(v => !v.z).map(carte), ...reste.map(carte));
+    ...(ici.z ? [carte(ici)] : []), ...VERSIONS.filter(v => !v.z).map(carte));
   requestAnimationFrame(() => { const on = b.querySelector('.on'); if (on && on.offsetLeft + on.offsetWidth > b.clientWidth) b.scrollLeft = on.offsetLeft - 120; });
   return b;
 }
@@ -2925,7 +2883,7 @@ async function lancerReseau() {
     $('#commuOnglets').replaceChildren(...[['fil', 'Fil'], ['groupes', 'Groupes'], ['defis', 'Défis'], ['profil', 'Profil']].map(([k, t]) => el('button', { 'data-r': k, onclick: () => { if (R.moi || k === 'defis') allerR({ nom: k }); } }, t, k === 'defis' ? el('b', { id: 'defiBadge', class: 'cache' }) : null)));
     v.append(el('div', { id: 'reseau' }));
   }
-  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.63'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.64'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirReseau !== 'function') { $('#reseau').replaceChildren(el('div', { class: 'commu-vide' }, el('h3', {}, 'Pas de connexion'), el('p', {}, 'Vérifie ta connexion internet, puis réessaie.'), el('button', { class: 'btn principal', onclick: lancerReseau }, 'Réessayer'))); return; }
   ouvrirReseau();
 }
@@ -3087,9 +3045,8 @@ function brancherCommu() {
     COM.type = b.dataset.t; document.querySelectorAll('#commuTypes button').forEach(x => x.classList.toggle('on', x === b));
     $('#commuTexte').placeholder = TYPES_COM[COM.type][2];
   });
-  document.querySelectorAll('#commuFiltres button').forEach(b => b.onclick = () => {
-    COM.filtre = b.dataset.f; document.querySelectorAll('#commuFiltres button').forEach(x => x.classList.toggle('on', x === b)); dessinerCommu();
-  });
+  $('#commuFiltres').onchange = e => { COM.filtre = e.target.value; dessinerCommu(); };
+  $('#commuTexte').onfocus = () => $('.commu-ecrire').classList.add('ouvert');
   $('#commuTexte').oninput = e => { $('#commuCompte').textContent = `${e.target.value.length} / 600`; };
   $('#commuRafraichir').onclick = () => { chargerCommu(); toast('Actualisé ✓'); };
   $('#commuPublier').onclick = async () => {
@@ -3974,7 +3931,7 @@ async function planifierNatif() {
     let id = 1;
     const aLHeure = (jours, h) => { const d = new Date(); d.setDate(d.getDate() + jours); const [hh, mm] = h.split(':').map(Number); d.setHours(hh, mm, 0, 0); return d; };
     // Verset du jour, pour les 21 prochains jours
-    if (etat.notif) for (let j = 0; j < 21; j++) for (const h of etat.heures) {
+    if (etat.notif && !etat.calme) for (let j = 0; j < 21; j++) for (const h of etat.heures) {
       const quand = aLHeure(j, h); if (quand <= maint) continue;
       const v = VERSETS[(((numJour(quand) * 7 + etat.decalage) % L) + L) % L];
       const suite = finNotif(j === 0 && etat.lus.includes(jourCle())), ref = traduire(v.ref);
@@ -4138,7 +4095,7 @@ function afficherVersetHeure() {
     el('p', { class: 'vh-texte' }, `« ${v.text} »`), el('p', { class: 'vh-ref' }, v.ref), pts,
     el('div', { class: 'actions' }, el('button', { class: 'btn', onclick: () => ecouterSeul(v) }, '🔊 Écouter'), el('button', { class: 'btn', onclick: () => ouvrirFeuille(v) }, '⋯ Plus')));
 }
-setInterval(() => { if (document.visibilityState === 'visible') afficherVersetHeure(); }, 60000);
+setInterval(() => { if (document.visibilityState === 'visible' && $('#v-mediter').classList.contains('active')) afficherVersetHeure(); }, 60000);
 // [seuil, image de img/badges/, nom]
 var BADGES = [[3, 'graine', 'Graine'], [7, 'disciple', 'Disciple'], [15, 'pionnier', 'Pionnier'], [30, 'fidele', 'Fidèle'], [60, 'veilleur', 'Veilleur'], [100, 'pilier', 'Pilier'], [200, 'aigle', 'Aigle'], [365, 'couronne', 'Couronne de vie']];
 var BADGES_AMIS = [[1, 'messager', 'Messager'], [3, 'semeur', 'Semeur'], [10, 'rassembleur', 'Rassembleur'], [25, 'ambassadeur', 'Ambassadeur']];
@@ -4186,13 +4143,6 @@ var PRIERES_JOUR = [
   [62, 1, 9, 'Père, je te demande pardon pour ce que j\'ai mal fait. Merci de me pardonner et de me purifier. Donne-moi un cœur nouveau. Amen.']
 ];
 function momentPriere() { const h = new Date().getHours(); return h < 12 ? ['Prière du matin', '🌅'] : h >= 18 ? ['Prière du soir', '🌙'] : ['Prière du jour', '🙏']; }
-function afficherPriereCarte() {
-  const b = $('#btnPriereJour'); if (!b) return;
-  const [t, ic] = momentPriere(), fait = (etat.joursAct.priere || []).includes(jourCle());
-  const n = numJour() % 66 + 1;
-  b.style.backgroundImage = `linear-gradient(90deg,rgba(10,16,50,.82),rgba(10,16,50,.25)),url(img/scenes/${String(n).padStart(2, '0')}.webp)`;
-  b.replaceChildren(el('span', { class: 'pj-ic' }, ic), el('span', {}, el('b', {}, t), el('small', {}, fait ? '✓ Faite aujourd\'hui · tu peux la refaire' : '1 minute pour fortifier ta foi')), el('span', { class: 'tc-carte-go' }, '▶'));
-}
 async function priereDuJour() {
   if ($('.tc')) return;
   const [b, c, v, priere] = PRIERES_JOUR[numJour() % PRIERES_JOUR.length];
@@ -4204,7 +4154,7 @@ async function priereDuJour() {
   let voix = true;
   let fermerSon = () => {};
   const fermer = () => { fermerSon(); taireVoix(); f.classList.remove('vu'); setTimeout(() => f.remove(), 500); };
-  const amen = () => { fermerSon(); taireVoix(); noterJour('priere'); faitEtape('prier'); fete(); vibrer([60, 40, 60]); afficherPriereCarte();
+  const amen = () => { fermerSon(); taireVoix(); noterJour('priere'); faitEtape('prier'); fete(); vibrer([60, 40, 60]); 
     boite.replaceChildren(el('div', { class: 'tc-ic' }, '🙌'), el('h2', {}, 'Amen'), el('p', { class: 'tc-txt' }, 'Que la paix de Dieu garde ton cœur aujourd\'hui.'), el('button', { class: 'btn principal', onclick: fermer }, 'Terminer')); };
   const txt = el('p', { class: 'tc-txt verset entre' }, `« ${t} »`), pr = el('p', { class: 'tc-txt pj-priere' });
   const bVoix = el('button', { class: 'tc-pill on', onclick: () => { voix = !voix; bVoix.classList.toggle('on', voix); if (!voix) taireVoix(); } }, '🗣️ Voix');
@@ -4244,17 +4194,13 @@ const vignetteHistoire = (h, i) => el('button', { class: 'vignette hist-v', styl
   el('div', { class: 'image', style: `background-image:url(img/scenes/${String(h[1]).padStart(2, '0')}.webp)` },
     el('span', { class: 'lecture' }, '▶'), (etat.histVues || {})[i] ? el('span', { class: 'hist-vu' }, '✓') : null),
   el('h4', {}, h[0]), el('p', {}, `${livre(h[1]).name} ${h[2]} · ${h[5]}`));
-function afficherHistoires() {
-  const bloc = $('#blocHistoires'); if (!bloc) return; bloc.innerHTML = '';
-  bloc.append(titreSection('Histoires de la Bible', () => allerVue('histoires')), el('div', { class: 'defile' }, HISTOIRES.map(vignetteHistoire)));
-}
 function afficherToutesHistoires() { $('#listeHistoires').replaceChildren(...HISTOIRES.map(vignetteHistoire)); }
 async function ouvrirHistoire(i) {
   const [nom, b, c, v1, v2, sous] = HISTOIRES[i], l = livre(b);
   const vs = (await chapitreLangue(b, c)).slice(v1 - 1, v2), ref = `${l.name} ${c}:${v1}-${v2}`;
   const img = `img/scenes/${String(b).padStart(2, '0')}.webp`;
   const f = el('div', { class: 'al-feuille' }), fermer = () => { taireVoix(); f.remove(); };
-  const marquer = () => { etat.histVues = { ...(etat.histVues || {}), [i]: 1 }; sauver(); afficherHistoires(); mission('histoire'); };
+  const marquer = () => { etat.histVues = { ...(etat.histVues || {}), [i]: 1 }; sauver(); if ($('#v-histoires').classList.contains('active')) afficherToutesHistoires(); mission('histoire'); };
   f.append(el('div', { class: 'al-feuille-boite at-feuille hist-feuille' },
     el('div', { class: 'hist-image', style: `background-image:url(${img})` }, el('div', {}, el('b', {}, nom), el('small', {}, `${ref} · ${sous}`))),
     el('div', { class: 'hist-onglets' },
@@ -4403,19 +4349,11 @@ async function telechargerBible(visible, liste = [versionActuelle()]) {
 function majBibleLocale() {
   const toutes = versionsPrincipales(), faites = toutes.filter(v => horsLigne().includes(v.id)).length;
   $('#pHorsLigneEtat').textContent = `${faites} / ${toutes.length} versions sur ton appareil`;
-  document.querySelectorAll('.hl-carte').forEach(z => z.replaceWith(carteHorsLigne()));
   document.querySelectorAll('.hl-v').forEach(b => {
     const id = b.dataset.id, enCours = bibleEnCours?.id === id, fait = horsLigne().includes(id);
     b.classList.toggle('on', fait); b.style.setProperty('--p', enCours ? bibleEnCours.n / 66 : fait ? 1 : 0);
     b.querySelector('.hl-etat').replaceChildren(enCours ? `${Math.round(bibleEnCours.n / 66 * 100)} %` : svgIc(fait ? 'i-check' : 'i-telecharger'));
   });
-}
-function carteHorsLigne() {
-  const toutes = versionsPrincipales(), faites = toutes.filter(v => horsLigne().includes(v.id)).length, tout = faites === toutes.length;
-  const part = (faites + (bibleEnCours?.n || 0) / 66) / toutes.length;
-  return el('button', { class: 'hl-carte' + (tout ? ' on' : ''), type: 'button', onclick: ouvrirHorsLigne },
-    el('span', { class: 'hl-rond', style: `--p:${Math.min(1, part)}` }, el('i', {}, svgIc(tout ? 'i-check' : 'i-telecharger'))),
-    el('span', {}, el('b', {}, 'Lire sans internet'), el('small', {}, `${faites} / ${toutes.length} versions sur ton appareil`)), svgIc('i-chevron'));
 }
 function ouvrirHorsLigne() {
   const f = el('div', { class: 'al-feuille' }), ici = versionActuelle();
