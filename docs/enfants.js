@@ -61,7 +61,7 @@ function espaceEnfants() {
 async function histoireEnfant(i) {
   const [nom, b, c, v1, v2] = HISTOIRES[i];
   let vs = [];
-  try { vs = ((await chargerLivre(b))[c - 1] || []).slice(v1 - 1, v2); } catch (e) {}
+  try { vs = (await chapitreLangue(b, c)).slice(v1 - 1, v2); } catch (e) {}
   if (!vs.length) { toast('Pas de connexion internet.'); return; }
   regarderHistoire(nom, `${livre(b).name} ${c}:${v1}-${v2}`, `img/scenes/${String(b).padStart(2, '0')}.webp`, vs, () => {
     if (!(etat.histVues || {})[i]) gagnerEtoiles(3);
