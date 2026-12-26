@@ -39,7 +39,7 @@ window.ENSEMBLE = (() => {
       if (bat) { arreter(); bouton.textContent = '🙏 Je prie maintenant'; bouton.classList.add('principal'); f.classList.remove('en-prie'); fete(); toast('Amen !'); setTimeout(() => compter(null), 800); return; }
       bat = setInterval(() => compter(monCode()), 30000);
       bouton.textContent = 'Amen, j\'ai fini'; bouton.classList.remove('principal'); f.classList.add('en-prie');
-      noterJour('priere'); faitEtape('prier'); garderAllume(); compter(monCode());
+      noterJour('priere'); faitEtape('prier'); garderAllume(); new Audio('audio/notification.mp3').play().catch(() => {}); compter(monCode());
     };
     const regard = setInterval(() => { if (!bat && !document.hidden) compter(null); }, 45000);
     const h = new Date(); h.setUTCHours(HEURE_UTC, 0, 0, 0);
@@ -149,9 +149,12 @@ window.ENSEMBLE = (() => {
         if (sdp.type === 'offer') { await preparer(p.pc); await p.pc.setLocalDescription(await p.pc.createAnswer()); await envoyerSdp(de, p.pc); }
       }).catch(() => {});
     };
+    const vus = new Set();
     const synchroniser = () => {
       if (fini) return;
       const autres = presents().map(([id]) => id);
+      // quelqu'un entre après nous : une petite mélodie (et une notification si on est ailleurs)
+      for (const [id, x] of presents()) if (!vus.has(id)) { vus.add(id); if (x.t > arrivee) prevenir('🙏 Salle de prière', `${String(x.n || 'Quelqu\'un').slice(0, 30)} est là pour prier avec toi`); }
       // l'appel peut arriver avant que la liste des présents soit à jour : on ne coupe pas trop vite
       for (const [id, p] of [...pairs]) if (!autres.includes(id) && p.pc.connectionState !== 'connected' && Date.now() - p.essai > 12000) couper(id);
       // un seul des deux téléphones appelle l'autre : celui dont le numéro est le plus petit

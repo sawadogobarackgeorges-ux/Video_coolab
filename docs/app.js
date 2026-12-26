@@ -2722,7 +2722,7 @@ function sonnerieTour() {
   [659.3, 784, 987.8, 1318.5, 987.8, 784].forEach((f, i) => clocheNote(c, f, t + i * 0.32, 0.32));
 }
 function arreterSonnerie() {
-  clearInterval(ALR.boucle); clearInterval(ALR.vib); clearTimeout(ALR.fin);
+  ALR.son?.pause(); clearInterval(ALR.boucle); clearInterval(ALR.vib); clearTimeout(ALR.fin);
   try { navigator.vibrate && navigator.vibrate(0); } catch (e) {}
   const o = $('#alSonne'); if (o) { o.classList.add('fin'); setTimeout(() => o.remove(), 400); }
   ALR.actuelle = null;
@@ -2730,7 +2730,10 @@ function arreterSonnerie() {
 function sonnerAlarme(a, test = false) {
   arreterSonnerie(); ALR.actuelle = a;
   try { ALR.ctx = ALR.ctx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
-  sonnerieTour(); ALR.boucle = setInterval(sonnerieTour, 2600);
+  // La mélodie de prière ; si le téléphone la refuse, la cloche fabriquée par l'application
+  ALR.son = ALR.son || Object.assign(new Audio('audio/alarme.mp3'), { loop: true });
+  ALR.son.currentTime = 0;
+  ALR.son.play().catch(() => { if (ALR.actuelle !== a) return; sonnerieTour(); ALR.boucle = setInterval(sonnerieTour, 2600); });
   const vib = () => { try { navigator.vibrate && navigator.vibrate([700, 300, 700, 300, 700]); } catch (e) {} };
   vib(); ALR.vib = setInterval(vib, 2600);
   ALR.fin = setTimeout(arreterSonnerie, 3 * 60 * 1000);
@@ -2752,6 +2755,16 @@ function sonnerAlarme(a, test = false) {
   o.addEventListener('pointerdown', () => ALR.ctx && ALR.ctx.state === 'suspended' && ALR.ctx.resume());
   document.body.append(o);
   if (!test && document.visibilityState !== 'visible') notifierAlarme(a);
+}
+// Petite mélodie, et notification si Parolia est derrière une autre application
+async function prevenir(titre, texte, son = 'arrivee') {
+  new Audio(`audio/${son}.mp3`).play().catch(() => {});
+  if (document.visibilityState === 'visible') return;
+  try {
+    if (NATIF) { if ((await NATIF.checkPermissions()).display === 'granted') await NATIF.schedule({ notifications: [{ id: 9998, title: titre, body: texte, ...canalNatif('verset') }] }); return; }
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    (await navigator.serviceWorker.ready).showNotification(titre, { body: texte, icon: 'icons/icon-192.png', badge: 'icons/badge.png', tag: 'parolia-salle', renotify: true, vibrate: [200, 100, 200] });
+  } catch (e) {}
 }
 async function notifierAlarme(a) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
@@ -3992,11 +4005,15 @@ async function permissionNatif() {
   } catch (e) { return false; }
 }
 // Deux catégories dans les réglages du téléphone, pour régler le son de chacune
-const canalNatif = id => ({ channelId: 'parolia-' + id });
+// Les mélodies sont dans l'appli Android (res/raw) depuis la version qui contient ParoliaAchat.
+// Un son de catégorie ne peut pas être changé après coup : d'où les nouveaux noms « -2 ».
+const canalNatif = id => ({ channelId: 'parolia-' + id + (ACHAT ? '-2' : '') });
 async function creerCanaux() {
   try {
-    await NATIF.createChannel({ id: 'parolia-verset', name: 'Verset du jour', importance: 4, visibility: 1, vibration: true });
-    await NATIF.createChannel({ id: 'parolia-alarme', name: 'Alarmes de prière', importance: 5, visibility: 1, vibration: true });
+    const son = f => ACHAT ? { sound: f } : {};
+    await NATIF.createChannel({ id: canalNatif('verset').channelId, name: 'Verset du jour', importance: 4, visibility: 1, vibration: true, ...son('notification_parolia.mp3') });
+    await NATIF.createChannel({ id: canalNatif('alarme').channelId, name: 'Alarmes de prière', importance: 5, visibility: 1, vibration: true, ...son('alarme_priere.mp3') });
+    if (ACHAT) for (const id of ['parolia-verset', 'parolia-alarme']) await NATIF.deleteChannel({ id });
   } catch (e) {}
 }
 // Depuis Android 14, l'heure exacte est refusée par défaut. Ne jamais planifier en « exact » sans cet accord :
@@ -4189,8 +4206,8 @@ setInterval(() => { if (document.visibilityState === 'visible') afficherVersetHe
 // [seuil, image de img/badges/, nom]
 var BADGES = [[3, 'graine', 'Graine'], [7, 'disciple', 'Disciple'], [15, 'pionnier', 'Pionnier'], [30, 'fidele', 'Fidèle'], [60, 'veilleur', 'Veilleur'], [100, 'pilier', 'Pilier'], [200, 'aigle', 'Aigle'], [365, 'couronne', 'Couronne de vie']];
 var BADGES_AMIS = [[1, 'messager', 'Messager'], [3, 'semeur', 'Semeur'], [10, 'rassembleur', 'Rassembleur'], [25, 'ambassadeur', 'Ambassadeur']];
-const medaille = (id, attrs = {}) => el('img', { src: `img/badges/${id}.webp`, alt: '', width: 220, height: 220, loading: 'lazy', ...attrs });
-const joursTexte = n => `${n} jour${n > 1 ? 's' : ''} de suite`, amisTexte = n => n > 1 ? `${n} amis invités` : '1 ami invité';
+const medaille = (id, attrs = {}) => el('img', { src: `img/badges/${id}.webp`, alt: '', width: 220, height: 220, loading: 'lazy', onerror: e => { e.target.style.visibility = 'hidden'; }, ...attrs });
+const joursTexte = n => `${n} jours`, amisTexte = n => n > 1 ? `${n} amis invités` : '1 ami invité';
 // La médaille en grand : quand on la gagne, ou en la touchant dans « Mes badges »
 function montrerMedaille([, id, nom], texte, nouvelle) {
   $('.md-plein')?.remove();
@@ -4201,7 +4218,7 @@ function montrerMedaille([, id, nom], texte, nouvelle) {
     el('button', { class: 'btn principal md-fermer', onclick: fermer }, nouvelle ? 'Merci Seigneur !' : 'Fermer'),
     el('button', { class: 'btn md-partager', onclick: () => partagerTexte(`🏅 J'ai gagné le badge « ${nom} » sur Parolia !\n${LIEN_APP}?ami=${monCode()}`) }, 'Partager'));
   document.body.append(f); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.add('vu')));
-  if (nouvelle) { setTimeout(fete, 350); vibrer([60, 40, 90]); }
+  if (nouvelle) { setTimeout(fete, 350); new Audio('audio/notification.mp3').play().catch(() => {}); vibrer([60, 40, 90]); }
 }
 function afficherBadges() {
   const z = $('#badgesSerie'); if (!z) return;
