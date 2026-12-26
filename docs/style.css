@@ -2013,3 +2013,5 @@ html[data-theme=or] .dr-monde{color:#1d160c}
 .pro-ciel,.pro-titre,.pro-haut{background-color:transparent;z-index:1}
 .mt-grille b,.mt-grille small,.enf-carte b,.ct-affiche h3{hyphens:auto}
 .pro-x{display:grid;place-items:center;padding:0}.pro-ciel{max-height:300px}
+.vd-comm{display:grid;gap:12px;margin-top:18px}.vd-comm h3{margin:0}.vd-comm .commu-reponses{margin:0}.vd-comm .commu-rep .commu-act{padding:6px 8px;align-self:center}.vd-comm p{overflow-wrap:anywhere}.vd-page{overflow-y:auto}.commu-act svg{width:18px;height:18px}
+.commu-rep-form,.vd-comm{min-width:0}.vd-comm{grid-template-columns:minmax(0,1fr)}.vd-page .eg-haut h2{min-width:0}.vd-bas .vd-qui{flex-wrap:wrap}
