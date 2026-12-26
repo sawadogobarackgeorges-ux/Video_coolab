@@ -1864,3 +1864,9 @@ html[data-theme=or] .dr-monde{color:#1d160c}
   .indic{width:108px;margin-left:-54px;border-radius:24px}
 }
 @media(min-width:860px) and (max-height:540px){.menu-liens button{min-height:40px}}
+
+/* Communauté : prier ensemble, églises, amis et badges en haut (v5.51) */
+.commu-cartes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}
+@media(min-width:620px){.commu-cartes{gap:14px}.commu-cartes .mt img{aspect-ratio:16/9}}
+@media(max-width:619px){.commu-cartes .mt b{font-size:12px}.commu-cartes .mt img{border-radius:15px}.commu-cartes .mt-ic{width:32px;height:32px;margin-top:-18px}.commu-cartes .mt-ic svg{width:17px;height:17px}}
+@media(max-width:340px){.commu-cartes{grid-template-columns:repeat(2,minmax(0,1fr))}}

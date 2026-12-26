@@ -1,4 +1,4 @@
-/* Prier ensemble, salle de prière vocale, invitations (v5.50).
+/* Prier ensemble, salle de prière vocale, invitations (v5.51).
    La voix passe directement d'un téléphone à l'autre (WebRTC) : elle n'est ni enregistrée, ni envoyée à Parolia.
    Supabase Realtime sert seulement à mettre les téléphones en contact. */
 window.ENSEMBLE = (() => {
@@ -178,7 +178,7 @@ window.ENSEMBLE = (() => {
     }
     if (fini) { voix.getTracks().forEach(t => t.stop()); return; }
     etatZ.textContent = 'J\'ouvre la salle…';
-    try { if (!window.supabase) await new Promise((ok, non) => { const s = document.createElement('script'); s.src = 'lib/supabase.js?v=5.50'; s.onload = ok; s.onerror = non; document.head.append(s); }); }
+    try { if (!window.supabase) await new Promise((ok, non) => { const s = document.createElement('script'); s.src = 'lib/supabase.js?v=5.51'; s.onload = ok; s.onerror = non; document.head.append(s); }); }
     catch (e) { etatZ.textContent = 'Pas de connexion internet.'; voix.getTracks().forEach(t => t.stop()); return; }
     if (fini) return;
     client = window.supabase.createClient(BASE.url, BASE.cle, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'parolia-salle' }, realtime: { params: { eventsPerSecond: 20 } } });
