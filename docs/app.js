@@ -2578,6 +2578,8 @@ function afficherMenu() {
   $('#menuContenu').replaceChildren(
     el('button', { class: 'carte menu-profil', type: 'button', onclick: aller('param') }, avatar,
       el('span', {}, el('b', {}, etat.prenom || 'Mon profil'), el('small', {}, 'Mon profil et mes réglages')), ic('chevron')),
+    el('button', { class: 'ct-affiche ct-banniere', type: 'button', onclick: notesCulte }, el('img', { src: 'img/menu/culte.webp', alt: '' }),
+      el('div', {}, el('h3', {}, 'Notes de culte'), el('p', {}, 'Écris, dicte, puis le résumé'))),
     el('div', { class: 'mt-grille' },
       tuile('priere', 'hp', 'Prière du jour', 'Une minute, avec la voix', () => priereDuJour()),
       tuile('ensemble', 'groupe', 'Prier ensemble', 'En même temps, ou en se parlant', () => ensemble('prier')),
@@ -2607,7 +2609,7 @@ function afficherMenu() {
 }
 // Prier ensemble, salle vocale, invitations : fichier chargé à la demande
 async function ensemble(page, ...args) {
-  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.55'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.56'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (window.ENSEMBLE) ENSEMBLE[page](...args); else toast('Pas de connexion internet.');
 }
 const monCode = () => { if (!etat.code) { etat.code = crypto.randomUUID(); sauver(); } return etat.code; };
@@ -2621,7 +2623,7 @@ function direInvitation() {
   rpc('invitation_arrivee', { p_ami: monCode(), p_par: etat.invitePar }).then(() => { etat.inviteDit = true; sauver(); }).catch(() => {});
 }
 async function eglises() {
-  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.55'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.56'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirEglises === 'function') ouvrirEglises(); else toast('Pas de connexion internet.');
 }
 let iaOccupe = false;
@@ -3035,7 +3037,7 @@ async function lancerReseau() {
     $('#commuOnglets').replaceChildren(...[['fil', 'Fil'], ['groupes', 'Groupes'], ['defis', 'Défis'], ['profil', 'Profil']].map(([k, t]) => el('button', { 'data-r': k, onclick: () => { if (R.moi || k === 'defis') allerR({ nom: k }); } }, t, k === 'defis' ? el('b', { id: 'defiBadge', class: 'cache' }) : null)));
     v.append(el('div', { id: 'reseau' }));
   }
-  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.55'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.56'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirReseau !== 'function') { $('#reseau').replaceChildren(el('div', { class: 'commu-vide' }, el('h3', {}, 'Pas de connexion'), el('p', {}, 'Vérifie ta connexion internet, puis réessaie.'), el('button', { class: 'btn principal', onclick: lancerReseau }, 'Réessayer'))); return; }
   ouvrirReseau();
 }
