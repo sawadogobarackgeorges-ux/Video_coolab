@@ -8,9 +8,12 @@
 <meta name="theme-color" content="#f4f7fc">
 <script>try{var e=JSON.parse(localStorage.getItem('parolia')||'{}');if(e.theme)document.documentElement.dataset.theme=e.theme;if(e.police)document.documentElement.dataset.police=e.police}catch(x){}</script>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/favicon-48.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css">
+<link rel="preload" as="font" type="font/woff2" href="fonts/PlusJakartaSans-normal.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/PlayfairDisplay-normal.woff2" crossorigin>
+<link rel="preload" as="script" href="app.js?v=5.47">
+<link rel="stylesheet" href="style.css?v=5.47">
 </head>
 <body>
 <canvas id="fond" aria-hidden="true"></canvas>
@@ -51,6 +54,11 @@
     <use href="#pageG"/><use href="#pageD"/>
     <path d="M120 134 L120 200" stroke="#c9a76a" stroke-width="2"/>
   </symbol>
+  <symbol id="m-accueil" viewBox="0 0 28 28"><path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="M2.800 13.600 14 3.700l11.200 9.900"/><path fill="currentColor" d="M20 4.300h3.100v5.500L20 7.100z"/><path fill="currentColor" fill-rule="evenodd" d="M14 7.900l8.700 7.700v7.600a2 2 0 0 1-2 2H7.300a2 2 0 0 1-2-2v-7.600zM11.900 25.200h4.200v-5.700a2.100 2.100 0 0 0-4.200 0z"/></symbol>
+  <symbol id="m-bible" viewBox="0 0 28 28"><path fill="currentColor" d="M13.200 6.300C10.700 4.500 7.300 4 3.600 4.400c-.6.100-1 .5-1 1.100v14.700c0 .7.500 1.100 1.200 1.100 3.600-.3 6.800.2 9.400 1.800zM14.800 6.300c2.500-1.800 5.900-2.300 9.600-1.900.6.100 1 .5 1 1.100v14.700c0 .7-.5 1.100-1.200 1.100-3.600-.3-6.800.2-9.400 1.800z"/><path fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" d="M2.800 23.700c4.300-.6 8.100-.2 11.200 1.700 3.100-1.900 6.900-2.300 11.200-1.700"/></symbol>
+  <symbol id="m-commu" viewBox="0 0 34 28"><g fill="currentColor"><circle cx="17" cy="8.300" r="4.500"/><path d="M8.600 24.300c0-5.700 3.300-9.700 8.400-9.700s8.400 4 8.400 9.700z"/><circle cx="7.300" cy="10.300" r="3.400"/><path d="M1 24.300c0-5 2.200-8.700 6.300-8.700 1.100 0 2.100.3 2.900.7-2.200 2-3.300 4.800-3.400 8z"/><circle cx="26.700" cy="10.300" r="3.400"/><path d="M33 24.300c0-5-2.200-8.700-6.300-8.700-1.100 0-2.100.3-2.900.7 2.200 2 3.300 4.800 3.400 8z"/></g></symbol>
+  <symbol id="m-ia" viewBox="0 0 28 28"><g fill="currentColor"><path d="M15.800 5.600c1 6 3.600 8.800 9.700 9.900-6.100 1.100-8.700 3.900-9.700 10-1-6.100-3.600-8.900-9.700-10 6.100-1.100 8.700-3.900 9.700-9.900z"/><path d="M6.300 4.500c.5 2.700 1.600 3.900 4.300 4.400-2.700.5-3.800 1.700-4.300 4.400-.5-2.700-1.600-3.900-4.300-4.400 2.700-.5 3.800-1.700 4.300-4.400z"/><circle cx="13.200" cy="3.400" r="1.500"/></g></symbol>
+  <symbol id="m-menu" viewBox="0 0 28 28"><g fill="currentColor"><rect x="3.700" y="3.700" width="9.300" height="9.300" rx="2.700"/><rect x="15" y="3.700" width="9.300" height="9.300" rx="2.700"/><rect x="3.700" y="15" width="9.300" height="9.300" rx="2.700"/><rect x="15" y="15" width="9.300" height="9.300" rx="2.700"/></g></symbol>
   <symbol id="i-maison" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-livre" viewBox="0 0 24 24"><path d="M12 6c-2-1.6-5-2-8-1.4V19c3-.6 6-.2 8 1.4 2-1.6 5-2 8-1.4V4.6C17 4 14 4.4 12 6zm0 0v14.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
@@ -62,6 +70,8 @@
   <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9.5" r="1.8" fill="currentColor"/><path d="m4 18 5-5 3.5 3.5L15 14l5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-groupe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.2c2.4.1 4 1.6 4.5 4.3"/></g></symbol>
   <symbol id="i-cloche" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></g></symbol>
+  <symbol id="i-eglise" viewBox="0 0 24 24"><path d="M12 2v5M10 4h4M12 7l6 4v10H6V11zM10 21v-4a2 2 0 0 1 4 0v4M6 14H3v7h3M18 14h3v7h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-retour" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-mediter" viewBox="0 0 24 24"><path d="M12 3.5c1.6 1.8 2.4 3.4 2.4 4.9a2.4 2.4 0 0 1-4.8 0c0-1.5.8-3.1 2.4-4.9zM4 20c1.5-3.2 4.4-5 8-5s6.5 1.8 8 5M7.5 13.5 5 12M16.5 13.5 19 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -109,7 +119,7 @@
   <div class="tour-piste" id="tourPiste">
     <section class="tour-slide" style="--c1:#ffb347;--c2:#ff7a59">
       <div class="ts-visuel">
-        <div class="ts-tel"><div class="ts-notif"><img src="icons/icon-192.png" alt=""><div><b>📖 Psaume 23:1</b><span>« L'Éternel est mon berger : je ne manquerai de rien. »</span></div></div><div class="ts-notif n2"><img src="icons/icon-192.png" alt=""><div><b>⏰ 06:00</b><span>C'est l'heure de ta lecture 🙏</span></div></div></div>
+        <div class="ts-tel"><div class="ts-notif"><img src="icons/app.webp" alt=""><div><b>📖 Psaume 23:1</b><span>« L'Éternel est mon berger : je ne manquerai de rien. »</span></div></div><div class="ts-notif n2"><img src="icons/app.webp" alt=""><div><b>⏰ 06:00</b><span>C'est l'heure de ta lecture 🙏</span></div></div></div>
       </div>
       <h2>Un verset <span class="degrade">chaque jour</span></h2><p>Le verset arrive en entier dans tes notifications, avec un rappel pour lire ta Bible.</p>
     </section>
@@ -164,9 +174,10 @@
 <!-- Bienvenue (première ouverture) -->
 <div id="bienvenue" class="ecran-plein cache">
   <div class="bv">
-    <img class="bv-logo" src="icons/app.png" alt="">
+    <img class="bv-logo" src="icons/app.webp" alt="">
     <div class="bv-etapes"><i class="on"></i><i></i></div>
     <div class="bv-etape" id="bvE1">
+      <button type="button" class="lg-pastille" id="bvLangue">🌍 <span id="bvLangueNom" data-brut>Français</span> ▾</button>
       <h2>Bienvenue sur <span class="degrade">Parolia</span></h2>
       <p>Chaque jour, un verset pour ton cœur et un petit rappel pour lire ta Bible.</p>
       <div id="bvGoogleZone" class="bv-google cache">
@@ -202,14 +213,14 @@
 <div id="coquille" class="coquille cache">
   <!-- Menu latéral (tablette) / barre du bas (téléphone) -->
   <nav class="menu" id="menu">
-    <img class="menu-logo" src="icons/app.png" alt="Parolia">
+    <img class="menu-logo" src="icons/app.webp" alt="Parolia">
     <div class="menu-liens">
       <i class="indic" id="indic"></i>
-      <button data-vue="accueil" class="actif"><svg><use href="#i-maison"/></svg><span>Accueil</span></button>
-      <button data-vue="lire"><svg><use href="#i-livre"/></svg><span>Bible</span></button>
-      <button data-vue="commu"><svg><use href="#i-groupe"/></svg><span>Communauté</span></button>
-      <button data-vue="ia"><svg><use href="#i-ia"/></svg><span>Parolia IA</span></button>
-      <button data-vue="menu"><svg><use href="#i-menu"/></svg><span>Menu</span></button>
+      <button data-vue="accueil" class="actif"><svg><use href="#m-accueil"/></svg><span>Accueil</span></button>
+      <button data-vue="lire"><svg><use href="#m-bible"/></svg><span>Bible</span></button>
+      <button data-vue="commu"><svg><use href="#m-commu"/></svg><span>Communauté</span></button>
+      <button data-vue="ia"><svg><use href="#m-ia"/></svg><span>Parolia IA</span></button>
+      <button data-vue="menu"><svg><use href="#m-menu"/></svg><span>Menu</span></button>
     </div>
   </nav>
 
@@ -248,8 +259,11 @@
           </div>
           <div class="points-hero" id="pointsHero"></div>
         </div>
-        <img class="hero-logo" src="icons/app.png" alt="">
+        <img class="hero-logo" src="icons/app.webp" alt="">
       </article>
+
+      <!-- Mission du jour -->
+      <article class="carte mj" id="missionJour"></article>
 
       <!-- Temps calme -->
       <button class="carte tc-carte" id="btnTempsCalme">
@@ -272,7 +286,7 @@
 
       <!-- Bulle « As-tu lu ? » -->
       <div class="bulle-zone" id="bulleZone">
-        <div class="bulle-perso"><img src="icons/app.png" alt=""><i></i><i></i></div>
+        <div class="bulle-perso"><img src="icons/app.webp" alt=""><i></i><i></i></div>
         <div class="bulle" id="bulle">
           <p id="bulleTexte">As-tu lu ta Bible aujourd'hui&nbsp;?</p>
         </div>
@@ -577,6 +591,11 @@
         </div>
       </div>
 
+      <p class="groupe-titre" id="titreLangue">Langue</p>
+      <div class="groupe">
+        <button class="ligne" id="pLangue"><svg class="ic"><use href="#i-globe"/></svg><span>Langue de l'application</span><b class="lg-nom" id="pLangueNom">Français</b><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
+      </div>
+
       <p class="groupe-titre" id="titreTheme">Thème</p>
       <div class="themes" id="pThemes"></div>
 
@@ -631,13 +650,13 @@
       <p class="groupe-titre">À propos</p>
       <div class="groupe">
         <div class="ligne colonne"><p style="margin:0;line-height:1.5">✨ <b>Parolia</b> a été imaginée et créée par un jeune prodige, <b>Sawadogo Barack</b>, passionné de création et d'intelligence artificielle, pour aider chacun à vivre chaque jour avec la Parole de Dieu. 🙏</p></div>
-        <div class="ligne colonne"><p class="petit" style="margin:0">Texte biblique : <b>Louis Segond 1910</b>, Darby, Martin, Crampon, King James, Reina-Valera 1909 (domaine public) et Bíblia Livre (licence libre), données scrollmapper/bible_databases. Parolia marche aussi sans Internet après la première ouverture. Tes favoris, tes notes et ta progression restent sur ton appareil ; ton prénom, ton email, tes questions à l'IA et tes messages passent par le serveur de Parolia (voir Confidentialité). Polices Playfair Display, Cinzel, EB Garamond, Cormorant Garamond, Literata, Lora et Plus Jakarta Sans (licence libre OFL). Icônes 3D : Fluent Emoji de Microsoft (licence MIT). Références croisées : OpenBible.info (licence CC BY).</p></div>
+        <div class="ligne colonne"><p class="petit" style="margin:0">Texte biblique : <b>Louis Segond 1910</b>, Darby, Martin, Crampon, King James, Reina-Valera 1909 (domaine public) et Bíblia Livre (licence libre), données scrollmapper/bible_databases. Bibles des autres langues : eBible.org, domaine public ou licences CC BY et CC BY-SA (le nom de l'éditeur est écrit dans le choix de la version). Églises : contributeurs d'OpenStreetMap (ODbL), carte Leaflet. Parolia marche aussi sans Internet après la première ouverture. Tes favoris, tes notes et ta progression restent sur ton appareil ; ton prénom, ton email, tes questions à l'IA et tes messages passent par le serveur de Parolia (voir Confidentialité). Polices Playfair Display, Cinzel, EB Garamond, Cormorant Garamond, Literata, Lora et Plus Jakarta Sans (licence libre OFL). Icônes 3D : Fluent Emoji de Microsoft (licence MIT). Références croisées : OpenBible.info (licence CC BY).</p></div>
         <button class="ligne" id="pDeconnexion"><span>🚪 Se déconnecter</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
         <a class="ligne" href="confidentialite.html"><span>Confidentialité</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></a>
         <button class="ligne" id="pSupprimerCompte"><span>Supprimer mon compte</span><svg class="ic petit-ic"><use href="#i-chevron"/></svg></button>
         <button class="ligne danger" id="pEffacer"><span>Tout effacer</span></button>
       </div>
-      <p class="version">Parolia · version 5.43 · créée par Sawadogo Barack · <a href="confidentialite.html" style="color:inherit">Confidentialité</a></p>
+      <p class="version">Parolia · version 5.47 · créée par Sawadogo Barack · <a href="confidentialite.html" style="color:inherit">Confidentialité</a></p>
     </section>
   </main>
 </div>
@@ -678,6 +697,7 @@
 </div>
 
 <div id="toast" class="toast"></div>
-<script src="app.js"></script>
+<script src="langues.js?v=5.47"></script>
+<script src="app.js?v=5.47"></script>
 </body>
 </html>
