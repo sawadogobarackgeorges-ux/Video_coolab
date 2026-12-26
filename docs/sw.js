@@ -1,14 +1,14 @@
 /* Parolia — service worker : hors ligne + rappels */
 // À chaque mise en ligne : augmenter VERSION, et ?v= ici ET dans index.html (sinon l'ancienne copie reste)
-const VERSION = 'parolia-v98';
+const VERSION = 'parolia-v99';
 const DRAPEAUX = 'au bd bf bj br bw cd cn cz de dk es et fi fm fr gb gh gr gt hr ht hu id il in iq ir is it jp ke kr lt mg ml mm mw na ne ng nl no np pg ph pk pl ro rs ru rw sa se sn so tg th to tr tz ua ug us vn za zm zw'.split(' ').map(p => `img/drapeaux/${p}.webp`);
-const COQUILLE = [...DRAPEAUX, 'img/menu/priere.webp', 'img/menu/ensemble.webp', 'img/menu/alarmes.webp', 'img/menu/calme.webp', 'img/menu/plans.webp', 'img/menu/quiz-2.webp', 'img/menu/histoires.webp', 'img/menu/mediter.webp', 'img/menu/eglises.webp', 'img/menu/favoris-2.webp', 'img/menu/badges.webp', 'img/menu/invite.webp', 'img/menu/don.webp', 'img/menu/pro.webp', './', 'index.html', 'style.css?v=5.53', 'app.js?v=5.53', 'videos.js?v=5.53', 'langues.js?v=5.53', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/app.webp', 'icons/favicon-48.png', 'img/ui/feu.webp', 'img/ui/eclair.webp', 'img/ui/coeur.webp', 'icons/logo.svg', 'fonts/Lora-italic.woff2', 'fonts/Lora-normal.woff2', 'fonts/PlusJakartaSans-normal.woff2', 'icons/badge.png', 'data/books.json', 'data/versets.json', 'data/quiz.json', 'audio/debut_h.mp3', 'audio/alarme.mp3', 'audio/notification.mp3', 'audio/arrivee.mp3', 'img/badges/graine.webp', 'audio/debut_l.mp3', 'icons/logo-512.webp', 'fonts/Cinzel-normal.woff2', 'fonts/PlayfairDisplay-italic.woff2', 'fonts/PlayfairDisplay-normal.woff2'];
+const COQUILLE = [...DRAPEAUX, 'img/menu/priere.webp', 'img/menu/ensemble.webp', 'img/menu/alarmes.webp', 'img/menu/calme.webp', 'img/menu/plans.webp', 'img/menu/quiz-2.webp', 'img/menu/histoires.webp', 'img/menu/mediter.webp', 'img/menu/eglises.webp', 'img/menu/favoris-2.webp', 'img/menu/badges.webp', 'img/menu/invite.webp', 'img/menu/don.webp', 'img/menu/pro.webp', './', 'index.html', 'style.css?v=5.54', 'app.js?v=5.54', 'videos.js?v=5.54', 'medias.js?v=5.54', 'langues.js?v=5.54', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/app.webp', 'icons/favicon-48.png', 'img/ui/feu.webp', 'img/ui/eclair.webp', 'img/ui/coeur.webp', 'icons/logo.svg', 'fonts/Lora-italic.woff2', 'fonts/Lora-normal.woff2', 'fonts/PlusJakartaSans-normal.woff2', 'icons/badge.png', 'data/books.json', 'data/versets.json', 'data/quiz.json', 'audio/debut_h.mp3', 'audio/alarme.mp3', 'audio/notification.mp3', 'audio/arrivee.mp3', 'img/badges/graine.webp', 'audio/debut_l.mp3', 'icons/logo-512.webp', 'fonts/Cinzel-normal.woff2', 'fonts/PlayfairDisplay-italic.woff2', 'fonts/PlayfairDisplay-normal.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(COQUILLE)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== 'lumi-config' && k !== 'parolia-bible').map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== 'lumi-config' && k !== 'parolia-bible' && k !== 'parolia-medias').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
