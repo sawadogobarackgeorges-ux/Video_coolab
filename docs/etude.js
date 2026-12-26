@@ -3,7 +3,7 @@
    Données : data/lieux.json (OpenBible.info, CC BY) et data/etude.json (écrites pour Parolia, versets à l'appui). */
 const ETUDE = (() => {
   const donnees = {};
-  const charger = nom => donnees[nom] = donnees[nom] || fetch(`data/${nom}.json?v=5.65`).then(r => { if (!r.ok) throw new Error('reseau'); return r.json(); }).catch(e => { delete donnees[nom]; throw e; });
+  const charger = nom => donnees[nom] = donnees[nom] || fetch(`data/${nom}.json?v=5.66`).then(r => { if (!r.ok) throw new Error('reseau'); return r.json(); }).catch(e => { delete donnees[nom]; throw e; });
   const refTexte = ([b, c, v, f]) => `${livre(b).name} ${c}:${v}${f > v ? '-' + f : ''}`;
   const allerRef = ([b, c, v]) => { document.querySelectorAll('.eg-page,.al-feuille').forEach(x => x.remove()); ouvrirRef({ dataset: { b, c, v } }); };
   const vignette = (img, titre, sous, clic) => el('button', { class: 'et-carte', type: 'button', onclick: clic }, el('img', { src: img, alt: '', loading: 'lazy' }), el('span', {}, el('b', {}, titre), el('small', {}, sous)));
@@ -139,6 +139,7 @@ const ETUDE = (() => {
       if (P.length) rang.append(vignette('img/scenes/24.webp', 'Récits côte à côte', P.length > 1 ? `${P.length} récits` : P[0][0], () => recits(b, c)));
       if (M.length) rang.append(vignette('img/menu/parcoeur.webp', 'Mots à comprendre', M.length > 1 ? `${M.length} mots` : '1 mot', () => mots(b, c)));
       rang.append(vignette('img/scenes/05.webp', 'Deux versions côte à côte', 'Compare verset par verset', () => OUTILS.deuxVersions(b, c)));
+      rang.append(vignette('img/scenes/64.webp', 'Pour ton groupe', 'Questions et notes à partager', () => SAVOIR.groupe(b, c)));
       if (VOIX_TEL && versionActuelle().lang === 'fr-FR') OUTILS.nomsDe(b, c).then(N => { if (N.length) rang.append(vignette('img/scenes/63.webp', 'Noms à prononcer', N.length > 1 ? `${N.length} noms` : '1 nom', () => OUTILS.prononcer(b, c, N))); }).catch(() => {});
     });
   }
@@ -198,6 +199,7 @@ const ETUDE = (() => {
     vignette('img/scenes/18.webp', 'L\'histoire de la Bible', '12 époques', () => frise()),
     vignette('img/scenes/24.webp', 'Récits côte à côte', 'Compare les témoins', () => recits()),
     vignette('img/menu/parcoeur.webp', 'Mots à comprendre', 'Expliqués simplement', () => mots()),
+    vignette('img/scenes/33.webp', 'Personnages et thèmes', 'Qui est relié à qui ?', () => SAVOIR.personnages()),
     vignette('img/scenes/60.webp', 'Vérifier un verset', 'Vu sur internet ? Vérifie', () => OUTILS.verifier()))));
 
   /* ================= Mode calme et lecture facile ================= */

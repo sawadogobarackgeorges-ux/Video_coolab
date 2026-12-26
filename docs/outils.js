@@ -76,11 +76,33 @@ const OUTILS = (() => {
     }
     return { ...best, dite, A };
   }
+  // Une page de Bible papier : le téléphone lit la photo lui-même, elle n'est envoyée nulle part
+  let lecteur = null;
+  const lectureOk = () => lecteur = lecteur || (async () => {
+    if (!window.Tesseract) await new Promise((ok, non) => { const s = document.createElement('script'); s.src = 'lib/ocr/tesseract.min.js?v=7'; s.onload = ok; s.onerror = () => { s.remove(); non(new Error('reseau')); }; document.head.append(s); });
+    const base = new URL('lib/ocr/', location.href).href, faire = coeur => Tesseract.createWorker('fra', 1, { workerPath: base + 'worker.min.js', corePath: base + coeur, langPath: base.replace(/\/$/, ''), workerBlobURL: false, gzip: true });
+    try { return await faire('tesseract-core-simd-lstm.wasm.js'); } catch (e) { return faire('tesseract-core-lstm.wasm.js'); }
+  })().catch(e => { lecteur = null; throw e; });
+  function photo(champ, bouton, ouverte) {
+    const texte = el('span', {}, 'Photographier une Bible papier'), fichier = el('input', { type: 'file', accept: 'image/*', class: 'cache', onchange: async () => {
+      const f = fichier.files[0]; fichier.value = ''; if (!f) return;
+      texte.textContent = 'Je lis la photo…';
+      try {
+        const lit = await lectureOk(), img = await createImageBitmap(f), k = Math.min(1, 2000 / Math.max(img.width, img.height)), t = el('canvas', { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+        t.getContext('2d').drawImage(img, 0, 0, t.width, t.height);
+        const { data } = await lit.recognize(t); if (!ouverte()) return;
+        const lu = data.text.replace(/-\n/g, '').replace(/\s+/g, ' ').replace(/\b\d+\b/g, ' ').replace(/ {2,}/g, ' ').trim().slice(0, 900);
+        if (mots(lu).length < 4) toast('Je n\'arrive pas à lire. Approche-toi d\'un seul verset, avec de la lumière.'); else { champ.value = lu; bouton.click(); }
+      } catch (e) { toast(navigator.onLine === false ? 'Connecte-toi à internet une première fois' : 'La photo n\'a pas pu être lue'); }
+      texte.textContent = 'Photographier une Bible papier';
+    } });
+    return el('label', { class: 'btn large ou-photo' }, svgIc('i-image'), texte, fichier);
+  }
   function verifier(depart = '') {
     const { corps, ouverte } = pageCulte('Vérifier un verset');
     const champ = el('textarea', { class: 'at-champ', rows: 4, maxlength: 900, placeholder: 'Colle ici le verset vu sur internet ou entendu…' }); champ.value = depart;
     const sortie = el('div', { class: 'ou-sortie', 'aria-live': 'polite' }), bouton = el('button', { class: 'btn principal large', type: 'button' }, 'Vérifier');
-    corps.append(affiche('img/scenes/60.webp', 'Est-ce vraiment dans la Bible ?', 'Parolia compare avec la vraie Bible, sans intelligence artificielle.'), champ, bouton, sortie);
+    corps.append(affiche('img/scenes/60.webp', 'Est-ce vraiment dans la Bible ?', 'Parolia compare avec la vraie Bible, sans intelligence artificielle.'), champ, bouton, photo(champ, bouton, ouverte), sortie);
     bouton.onclick = async () => {
       if (bouton.disabled) return;
       bouton.disabled = true; const barre = el('i'); sortie.replaceChildren(el('div', { class: 'ou-barre' }, barre));
