@@ -608,7 +608,7 @@ function optionsNotif(v) {
   return {
     titre: `📖 ${traduire(v.ref)}`,
     body: `« ${v.text} »\n\n${finNotif(dejaLu)}`,
-    icon: 'icons/icon-192.png', badge: 'icons/badge.png', tag: 'parolia-verset', renotify: true, silent: false,
+    icon: 'icons/icon-192.png', badge: 'icons/badge-2.png', tag: 'parolia-verset', renotify: true, silent: false,
     vibrate: [200, 100, 200, 100, 300], requireInteraction: false, timestamp: Date.now(),
     actions: [{ action: 'lire', title: traduire('📖 Lire') }, { action: 'partager', title: traduire('📤 Partager') }],
     data: { url: './#lire-jour', ref: v.ref, text: v.text }
@@ -2497,7 +2497,7 @@ function afficherMenu() {
 }
 // Prier ensemble, salle vocale, invitations : fichier chargé à la demande
 async function ensemble(page, ...args) {
-  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.61'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.62'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (window.ENSEMBLE) ENSEMBLE[page](...args); else toast('Pas de connexion internet.');
 }
 const monCode = () => { if (!etat.code) { etat.code = crypto.randomUUID(); sauver(); } return etat.code; };
@@ -2511,7 +2511,7 @@ function direInvitation() {
   rpc('invitation_arrivee', { p_ami: monCode(), p_par: etat.invitePar }).then(() => { etat.inviteDit = true; sauver(); }).catch(() => {});
 }
 async function eglises() {
-  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.61'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.62'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirEglises === 'function') ouvrirEglises(); else toast('Pas de connexion internet.');
 }
 let iaOccupe = false;
@@ -2680,7 +2680,7 @@ async function prevenir(titre, texte, son = 'arrivee') {
   try {
     if (NATIF) { if ((await NATIF.checkPermissions()).display === 'granted') await NATIF.schedule({ notifications: [{ id: 9998, title: titre, body: texte, ...canalNatif('verset') }] }); return; }
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    (await navigator.serviceWorker.ready).showNotification(titre, { body: texte, icon: 'icons/icon-192.png', badge: 'icons/badge.png', tag: 'parolia-salle', renotify: true, vibrate: [200, 100, 200] });
+    (await navigator.serviceWorker.ready).showNotification(titre, { body: texte, icon: 'icons/icon-192.png', badge: 'icons/badge-2.png', tag: 'parolia-salle', renotify: true, vibrate: [200, 100, 200] });
   } catch (e) {}
 }
 async function notifierAlarme(a) {
@@ -2694,7 +2694,7 @@ async function notifierAlarme(a) {
 function optionsAlarme(a) {
   return {
     titre: traduire('⏰ C\'est l\'heure de prier 🙏'), body: a.note || traduire('Prends un moment avec Dieu.'),
-    icon: 'icons/icon-192.png', badge: 'icons/badge.png', tag: 'parolia-alarme', renotify: true,
+    icon: 'icons/icon-192.png', badge: 'icons/badge-2.png', tag: 'parolia-alarme', renotify: true,
     requireInteraction: true, silent: false, vibrate: [700, 300, 700, 300, 700, 300, 700],
     actions: [{ action: 'prier', title: '🙏 Prier' }], data: { alarme: a.id }
   };
@@ -2925,7 +2925,7 @@ async function lancerReseau() {
     $('#commuOnglets').replaceChildren(...[['fil', 'Fil'], ['groupes', 'Groupes'], ['defis', 'Défis'], ['profil', 'Profil']].map(([k, t]) => el('button', { 'data-r': k, onclick: () => { if (R.moi || k === 'defis') allerR({ nom: k }); } }, t, k === 'defis' ? el('b', { id: 'defiBadge', class: 'cache' }) : null)));
     v.append(el('div', { id: 'reseau' }));
   }
-  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.61'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.62'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirReseau !== 'function') { $('#reseau').replaceChildren(el('div', { class: 'commu-vide' }, el('h3', {}, 'Pas de connexion'), el('p', {}, 'Vérifie ta connexion internet, puis réessaie.'), el('button', { class: 'btn principal', onclick: lancerReseau }, 'Réessayer'))); return; }
   ouvrirReseau();
 }
@@ -3940,7 +3940,8 @@ async function permissionNatif() {
 // Deux catégories dans les réglages du téléphone, pour régler le son de chacune
 // Les mélodies sont dans l'appli Android (res/raw) depuis la version qui contient ParoliaAchat.
 // Un son de catégorie ne peut pas être changé après coup : d'où les nouveaux noms « -2 ».
-const canalNatif = id => ({ channelId: 'parolia-' + id + (ACHAT ? '-2' : '') });
+// Le grand logo n'existe que dans les applis Android récentes (celles qui ont aussi l'achat)
+const canalNatif = id => ({ channelId: 'parolia-' + id + (ACHAT ? '-2' : ''), iconColor: '#14245c', ...(ACHAT ? { largeIcon: 'logo_parolia' } : {}) });
 async function creerCanaux() {
   try {
     const son = f => ACHAT ? { sound: f } : {};

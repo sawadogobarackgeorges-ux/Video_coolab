@@ -1,8 +1,8 @@
 /* Parolia — service worker : hors ligne + rappels */
 // À chaque mise en ligne : augmenter VERSION, et ?v= ici ET dans index.html (sinon l'ancienne copie reste)
-const VERSION = 'parolia-v106';
+const VERSION = 'parolia-v107';
 const DRAPEAUX = 'au bd bf bj br bw cd cn cz de dk es et fi fm fr gb gh gr gt hr ht hu id il in iq ir is it jp ke kr lt mg ml mm mw na ne ng nl no np pg ph pk pl ro rs ru rw sa se sn so tg th to tr tz ua ug us vn za zm zw'.split(' ').map(p => `img/drapeaux/${p}.webp`);
-const COQUILLE = [...DRAPEAUX, 'img/menu/priere.webp', 'img/menu/culte.webp', 'img/menu/enfants.webp', 'img/menu/ensemble.webp', 'img/menu/alarmes.webp', 'img/menu/calme.webp', 'img/menu/plans.webp', 'img/menu/quiz-2.webp', 'img/menu/histoires.webp', 'img/menu/mediter.webp', 'img/menu/eglises.webp', 'img/menu/favoris-2.webp', 'img/menu/badges.webp', 'img/menu/invite.webp', 'img/menu/don.webp', 'img/menu/pro.webp', './', 'index.html', 'style.css?v=5.61', 'app.js?v=5.61', 'videos.js?v=5.61', 'medias.js?v=5.61', 'culte.js?v=5.61', 'enfants.js?v=5.61', 'coeur.js?v=5.61', 'img/menu/jeune.webp', 'img/menu/parcoeur.webp', 'img/menu/humeur.webp', 'img/menu/pierres.webp', 'img/scenes/04.webp', 'img/coeur/triste.webp', 'img/coeur/peur.webp', 'img/coeur/stress.webp', 'img/coeur/colere.webp', 'img/coeur/seul.webp', 'img/coeur/fatigue.webp', 'img/coeur/coupable.webp', 'img/coeur/malade.webp', 'img/coeur/perdu.webp', 'img/coeur/merci.webp', 'img/coeur/telephone.webp', 'img/coeur/bonbon.webp', 'img/coeur/assiette.webp', 'img/coeur/soleil.webp', 'img/coeur/raisin.webp', 'langues.js?v=5.61', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/app.webp', 'icons/favicon-48.png', 'img/ui/feu.webp', 'img/ui/eclair.webp', 'img/ui/coeur.webp', 'icons/logo.svg', 'fonts/Lora-italic.woff2', 'fonts/Lora-normal.woff2', 'fonts/PlusJakartaSans-normal.woff2', 'icons/badge.png', 'data/books.json', 'data/versets.json', 'data/quiz.json', 'audio/debut_h.mp3', 'audio/alarme.mp3', 'audio/notification.mp3', 'audio/arrivee.mp3', 'img/badges/graine.webp', 'audio/debut_l.mp3', 'icons/logo-512.webp', 'fonts/Cinzel-normal.woff2', 'fonts/PlayfairDisplay-italic.woff2', 'fonts/PlayfairDisplay-normal.woff2'];
+const COQUILLE = [...DRAPEAUX, 'img/menu/priere.webp', 'img/menu/culte.webp', 'img/menu/enfants.webp', 'img/menu/ensemble.webp', 'img/menu/alarmes.webp', 'img/menu/calme.webp', 'img/menu/plans.webp', 'img/menu/quiz-2.webp', 'img/menu/histoires.webp', 'img/menu/mediter.webp', 'img/menu/eglises.webp', 'img/menu/favoris-2.webp', 'img/menu/badges.webp', 'img/menu/invite.webp', 'img/menu/don.webp', 'img/menu/pro.webp', './', 'index.html', 'style.css?v=5.62', 'app.js?v=5.62', 'videos.js?v=5.62', 'medias.js?v=5.62', 'culte.js?v=5.62', 'enfants.js?v=5.62', 'coeur.js?v=5.62', 'img/menu/jeune.webp', 'img/menu/parcoeur.webp', 'img/menu/humeur.webp', 'img/menu/pierres.webp', 'img/scenes/04.webp', 'img/coeur/triste.webp', 'img/coeur/peur.webp', 'img/coeur/stress.webp', 'img/coeur/colere.webp', 'img/coeur/seul.webp', 'img/coeur/fatigue.webp', 'img/coeur/coupable.webp', 'img/coeur/malade.webp', 'img/coeur/perdu.webp', 'img/coeur/merci.webp', 'img/coeur/telephone.webp', 'img/coeur/bonbon.webp', 'img/coeur/assiette.webp', 'img/coeur/soleil.webp', 'img/coeur/raisin.webp', 'langues.js?v=5.62', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/app.webp', 'icons/favicon-48.png', 'img/ui/feu.webp', 'img/ui/eclair.webp', 'img/ui/coeur.webp', 'icons/logo.svg', 'fonts/Lora-italic.woff2', 'fonts/Lora-normal.woff2', 'fonts/PlusJakartaSans-normal.woff2', 'icons/badge-2.png', 'data/books.json', 'data/versets.json', 'data/quiz.json', 'audio/debut_h.mp3', 'audio/alarme.mp3', 'audio/notification.mp3', 'audio/arrivee.mp3', 'img/badges/graine.webp', 'audio/debut_l.mp3', 'icons/logo-512.webp', 'fonts/Cinzel-normal.woff2', 'fonts/PlayfairDisplay-italic.woff2', 'fonts/PlayfairDisplay-normal.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(COQUILLE)).then(() => self.skipWaiting()));
@@ -58,7 +58,7 @@ async function rappels() {
   const mots = conf.mots || {};
   const suite = dejaLu ? mots.lu || 'Belle journée avec Dieu ✨' : mots.aLire || (conf.prenom ? conf.prenom + ', c' : 'C') + "'est l'heure de ta lecture 🙏";
   await self.registration.showNotification(`📖 ${v.r}`, {
-    body: `« ${v.t} »\n\n${suite}`, icon: 'icons/icon-192.png', badge: 'icons/badge.png', tag: 'parolia-verset', renotify: true, silent: false,
+    body: `« ${v.t} »\n\n${suite}`, icon: 'icons/icon-192.png', badge: 'icons/badge-2.png', tag: 'parolia-verset', renotify: true, silent: false,
     vibrate: [200, 100, 200, 100, 300], timestamp: Date.now(),
     actions: [{ action: 'lire', title: '📖 Lire' }, { action: 'partager', title: '📤 Partager' }],
     data: { url: './#lire-jour', ref: v.r, text: v.t }
@@ -75,7 +75,7 @@ async function alarmes(c, conf) {
     if (ecart < 0 || ecart > 60 || faits[cle] || conf.envoyes['al ' + cle]) continue;
     conf.envoyes['al ' + cle] = 1; envoye = true;
     await self.registration.showNotification((conf.mots || {}).prier || '⏰ C\'est l\'heure de prier 🙏', {
-      body: a.note || (conf.mots || {}).moment || 'Prends un moment avec Dieu.', icon: 'icons/icon-192.png', badge: 'icons/badge.png',
+      body: a.note || (conf.mots || {}).moment || 'Prends un moment avec Dieu.', icon: 'icons/icon-192.png', badge: 'icons/badge-2.png',
       tag: 'parolia-alarme', renotify: true, requireInteraction: true, silent: false,
       vibrate: [700, 300, 700, 300, 700, 300, 700], actions: [{ action: 'prier', title: '🙏 Prier' }], data: { alarme: a.id }
     });

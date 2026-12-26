@@ -12,7 +12,7 @@
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_parolia",
-      "iconColor": "#1f4fd1"
+      "iconColor": "#14245c"
     }
   }
 }
