@@ -2607,7 +2607,7 @@ function afficherMenu() {
 }
 // Prier ensemble, salle vocale, invitations : fichier chargé à la demande
 async function ensemble(page, ...args) {
-  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.51'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.52'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (window.ENSEMBLE) ENSEMBLE[page](...args); else toast('Pas de connexion internet.');
 }
 const monCode = () => { if (!etat.code) { etat.code = crypto.randomUUID(); sauver(); } return etat.code; };
@@ -2621,7 +2621,7 @@ function direInvitation() {
   rpc('invitation_arrivee', { p_ami: monCode(), p_par: etat.invitePar }).then(() => { etat.inviteDit = true; sauver(); }).catch(() => {});
 }
 async function eglises() {
-  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.51'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.52'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirEglises === 'function') ouvrirEglises(); else toast('Pas de connexion internet.');
 }
 let iaOccupe = false;
@@ -3035,7 +3035,7 @@ async function lancerReseau() {
     $('#commuOnglets').replaceChildren(...[['fil', 'Fil'], ['groupes', 'Groupes'], ['defis', 'Défis'], ['profil', 'Profil']].map(([k, t]) => el('button', { 'data-r': k, onclick: () => { if (R.moi || k === 'defis') allerR({ nom: k }); } }, t, k === 'defis' ? el('b', { id: 'defiBadge', class: 'cache' }) : null)));
     v.append(el('div', { id: 'reseau' }));
   }
-  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.51'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.52'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirReseau !== 'function') { $('#reseau').replaceChildren(el('div', { class: 'commu-vide' }, el('h3', {}, 'Pas de connexion'), el('p', {}, 'Vérifie ta connexion internet, puis réessaie.'), el('button', { class: 'btn principal', onclick: lancerReseau }, 'Réessayer'))); return; }
   ouvrirReseau();
 }
@@ -3085,6 +3085,7 @@ async function chargerCommu(silence = false) {
 function afficherCommu() { cartesCommu();
   if (RESEAU.url) { lancerReseau(); return; }
   if (DEFI.onglet === 'defis') dessinerDefis();
+  if (DEFI.onglet === 'videos') { dessinerVideos(); chargerVideos(); }
   chargerDefis();
   document.querySelectorAll('#commuTypes button').forEach(b => b.classList.toggle('on', b.dataset.t === COM.type));
   if (!COM.posts.length && !COM.erreur) $('#commuFil').replaceChildren(...[0, 1, 2].map(() => el('div', { class: 'commu-post squelette' }, el('i'), el('i'), el('i'))));
@@ -3602,7 +3603,9 @@ function ongletCommu(o) {
   document.querySelectorAll('#commuOnglets button').forEach(b => b.classList.toggle('on', b.dataset.o === o));
   $('#commuMsg').classList.toggle('cache', o !== 'msg');
   $('#commuDefis').classList.toggle('cache', o !== 'defis');
+  $('#commuVideos').classList.toggle('cache', o !== 'videos');
   if (o === 'defis') { dessinerDefis(); chargerDefis(); }
+  if (o === 'videos') { dessinerVideos(); chargerVideos(); }
 }
 
 // Lien WhatsApp « #defi=1.2.3.4.5~3~Marie » : on joue le même défi

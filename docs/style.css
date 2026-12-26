@@ -1870,3 +1870,43 @@ html[data-theme=or] .dr-monde{color:#1d160c}
 @media(min-width:620px){.commu-cartes{gap:14px}.commu-cartes .mt img{aspect-ratio:16/9}}
 @media(max-width:619px){.commu-cartes .mt b{font-size:12px}.commu-cartes .mt img{border-radius:15px}.commu-cartes .mt-ic{width:32px;height:32px;margin-top:-18px}.commu-cartes .mt-ic svg{width:17px;height:17px}}
 @media(max-width:340px){.commu-cartes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ===== Vidéos de la communauté ===== */
+.vd-ajouter{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;margin:0 0 16px;border-radius:20px;background:var(--surface);border:1.5px solid var(--bord);color:var(--texte);text-align:start}
+.vd-ajouter>span:nth-child(2){flex:1;min-width:0}.vd-ajouter b,.vd-ajouter small{display:block}.vd-ajouter small{color:var(--doux)}
+.vd-ajouter>svg{width:24px;height:24px;flex:none;color:var(--bleu)}
+.vd-play{display:grid;place-items:center;flex:none;width:54px;height:38px;border-radius:12px;background:#e02424;color:#fff}
+.vd-play svg{width:20px;height:20px}
+.vd-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:20px 16px;margin-top:4px}
+.vd-carte{min-width:0;display:flex;flex-direction:column}
+.vd-image{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;padding:0;background:var(--surface2)}
+.vd-image img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.vd-image:active img{transform:scale(1.05)}
+.vd-image .vd-play{position:absolute;inset:0;margin:auto;opacity:.94}
+.vd-genre{position:absolute;inset-inline-start:8px;bottom:8px;padding:3px 10px;border-radius:99px;background:rgba(10,16,34,.78);color:#fff;font-size:12px;font-weight:700}
+.vd-carte h3{margin:10px 2px 4px;font-family:inherit;font-size:16px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.vd-qui{margin:0 2px;color:var(--doux);font-size:14px}.vd-qui span,.vd-qui small{display:block;overflow-wrap:anywhere}
+.vd-carte .commu-actions{margin-top:auto}
+.vd-page .eg-haut h2{font-size:1.05rem;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.vd-lecteur{width:min(100%,calc((100dvh - 210px)*16/9));min-width:min(100%,300px);aspect-ratio:16/9;margin:0 auto;background:#000}
+.vd-lecteur.court{width:min(100%,calc((100dvh - 190px)*9/16));min-width:0;aspect-ratio:9/16}
+.vd-lecteur iframe{width:100%;height:100%;border:0;display:block}
+.vd-bas{max-width:900px;margin:0 auto;padding:14px 18px}
+.vd-bas .commu-actions{flex-wrap:wrap}.vd-bas a{text-decoration:none}
+.vd-champ{display:flex;gap:8px}
+.vd-lien{flex:1;min-width:0;padding:13px 14px;border-radius:14px;border:1.5px solid var(--bord);background:var(--surface2);color:var(--texte);font-size:16px}
+.vd-apercu{position:relative;aspect-ratio:16/9;width:min(100%,45dvh);margin:0 auto;border-radius:14px;overflow:hidden;background:var(--surface2)}
+.vd-apercu img{width:100%;height:100%;object-fit:cover;display:block}
+.vd-apercu.verifie::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent) no-repeat;background-size:35% 100%;animation:vdScan 1.8s linear infinite}
+@keyframes vdScan{from{background-position:-60% 0}to{background-position:160% 0}}
+.vd-avis{margin:0;padding:10px 14px;border-radius:12px;background:var(--surface2)}
+.vd-avis.non{background:color-mix(in srgb,#e02424 14%,var(--surface))}.vd-avis small{display:block;margin-top:4px;color:var(--doux)}
+.vd-accord{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--doux)}.vd-accord input{width:22px;height:22px;flex:none;accent-color:var(--bleu)}
+@media(max-width:420px){.commu-onglets button{padding:10px 4px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){.vd-apercu.verifie::after{animation-duration:6s}}
+.commu-onglets button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+.commu-onglets button svg{width:18px;height:18px;flex:none;margin:0}
+.vd-carte .vd-qui,.vd-bas .vd-qui{margin-bottom:10px}
+.al-feuille-boite{grid-template-columns:minmax(0,1fr);max-height:100dvh;overflow-y:auto}
+.vd-champ{flex-wrap:wrap}.vd-champ .vd-lien{flex:1 1 150px}
+@media(max-width:340px){.commu-onglets{border-radius:22px}.commu-onglets button{flex-direction:column;flex:1 1 auto;padding:9px 2px;font-size:10px;gap:3px}.commu-onglets button svg{width:14px;height:14px}}
