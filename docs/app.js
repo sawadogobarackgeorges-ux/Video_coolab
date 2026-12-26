@@ -2118,17 +2118,24 @@ const SERVEURS = [
 ];
 const SERVEUR = SERVEURS[0];
 let serveurBon = 0; // le dernier qui a répondu
+const LECTURE = /_(lire|joueurs)$/; // demandes qu'on peut refaire sans risque de doublon
 async function appelServeur(url, action, donnees) {
+  const stop = new AbortController(), delai = LECTURE.test(action) ? setTimeout(() => stop.abort(), 25000) : 0;
   try {
-    const r = await fetch(url, { method: 'POST', body: JSON.stringify({ action, ...donnees }) });
+    const r = await fetch(url, { method: 'POST', body: JSON.stringify({ action, ...donnees }), signal: stop.signal });
     const t = await r.text();
     try { return JSON.parse(t); } catch (e) {
       console.warn('Serveur : réponse non JSON', r.status, t.slice(0, 120));
-      return { ok: false, erreur: 'serveur' };
+      return { ok: false, erreur: 'serveur', detail: `${r.status} ${t.replace(/<(style|script)[\s\S]*?<\/\1>|<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 110)}` };
     }
-  } catch (e) { return { ok: false, erreur: navigator.onLine === false ? 'reseau' : 'serveur', coupe: true }; }
+  } catch (e) { return { detail: e.name === 'AbortError' ? 'trop lent (25 s)' : 'connexion coupée', ok: false, erreur: navigator.onLine === false ? 'reseau' : 'serveur', coupe: true }; } finally { clearTimeout(delai); }
 }
-async function serveur(action, donnees = {}) {
+// Le téléphone se dit connecté, mais internet passe-t-il vraiment ? (HEAD ne passe jamais par la copie hors ligne)
+async function internetPasse() {
+  const stop = new AbortController(), delai = setTimeout(() => stop.abort(), 8000);
+  try { return (await fetch(`sw.js?essai=${Date.now()}`, { method: 'HEAD', cache: 'no-store', signal: stop.signal })).ok; } catch (e) { return false; } finally { clearTimeout(delai); }
+}
+async function serveur(action, donnees = {}, essai = 1) {
   const premier = serveurBon;
   let rep = null;
   for (let k = 0; k < SERVEURS.length; k++) {
@@ -2142,6 +2149,10 @@ async function serveur(action, donnees = {}) {
     if (r.erreur === 'reseau') break;
     // Connexion coupée pendant un envoi : il est peut-être arrivé, on ne l'envoie pas deux fois
     if (r.coupe && /_(poster|envoyer|proposer)$/.test(action)) break;
+  }
+  if (rep.erreur === 'serveur') {
+    if (rep.coupe && !await internetPasse()) return { ...rep, erreur: 'reseau' };
+    if (essai < 2 && LECTURE.test(action)) { await new Promise(ok => setTimeout(ok, 2500)); return serveur(action, donnees, essai + 1); }
   }
   return rep;
 }
@@ -2433,7 +2444,7 @@ function afficherMenu() {
 }
 // Prier ensemble, salle vocale, invitations : fichier chargé à la demande
 async function ensemble(page, ...args) {
-  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.68'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.69'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (window.ENSEMBLE) ENSEMBLE[page](...args); else toast('Pas de connexion internet.');
 }
 const monCode = () => { if (!etat.code) { etat.code = crypto.randomUUID(); sauver(); } return etat.code; };
@@ -2447,7 +2458,7 @@ function direInvitation() {
   rpc('invitation_arrivee', { p_ami: monCode(), p_par: etat.invitePar }).then(() => { etat.inviteDit = true; sauver(); }).catch(() => {});
 }
 async function eglises() {
-  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.68'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.69'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirEglises === 'function') ouvrirEglises(); else toast('Pas de connexion internet.');
 }
 let iaOccupe = false;
@@ -2860,7 +2871,7 @@ async function lancerReseau() {
     $('#commuOnglets').replaceChildren(...[['fil', 'Fil'], ['groupes', 'Groupes'], ['defis', 'Défis'], ['profil', 'Profil']].map(([k, t]) => el('button', { 'data-r': k, onclick: () => { if (R.moi || k === 'defis') allerR({ nom: k }); } }, t, k === 'defis' ? el('b', { id: 'defiBadge', class: 'cache' }) : null)));
     v.append(el('div', { id: 'reseau' }));
   }
-  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.68'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.69'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirReseau !== 'function') { $('#reseau').replaceChildren(el('div', { class: 'commu-vide' }, el('h3', {}, 'Pas de connexion'), el('p', {}, 'Vérifie ta connexion internet, puis réessaie.'), el('button', { class: 'btn principal', onclick: lancerReseau }, 'Réessayer'))); return; }
   ouvrirReseau();
 }
@@ -2896,11 +2907,19 @@ async function chargerCommu(silence = false) {
   if (COM.charge) return; COM.charge = true;
   const r = await serveur('commu_lire', { email: etat.email });
   COM.charge = false;
-  if (r.ok) { COM.posts = r.posts || []; COM.reponses = r.reponses || []; COM.erreur = ''; }
+  if (r.ok) {
+    COM.posts = r.posts || []; COM.reponses = r.reponses || []; COM.erreur = ''; COM.vieux = false;
+    try { localStorage.setItem('parolia-commu', JSON.stringify({ p: COM.posts.slice(0, 60), r: COM.reponses.slice(0, 200) })); } catch (e) {}
+  }
   else {
     const err = r.erreur === 'reseau' || r.erreur === 'serveur' ? r.erreur : 'bientot';
     if (COM.posts.length) { if (!silence) toast(ERREURS_COM[err] || ERREURS_COM.serveur); } // on garde les messages déjà affichés
-    else COM.erreur = err;
+    else {
+      // Rien à l'écran : les derniers messages gardés sur l'appareil, sinon l'explication
+      let g = null; try { g = JSON.parse(localStorage.getItem('parolia-commu')); } catch (e) {}
+      if (g?.p?.length) { COM.posts = g.p; COM.reponses = g.r || []; COM.erreur = ''; } else COM.erreur = err;
+    }
+    COM.vieux = COM.posts.length ? err : false;
   }
   // ne pas effacer une réponse en train d'être écrite
   if (silence && [...document.querySelectorAll('#commuFil input')].some(i => i.value || i === document.activeElement)) return;
@@ -2926,7 +2945,7 @@ async function verifierServeurs(bouton) {
   const lignes = await Promise.all(SERVEURS.map(async (url, i) => {
     const res = await Promise.all(actions.map(async ([nom, a]) => {
       const r = await appelServeur(url, a, { email: etat.email });
-      return `${nom} : ${r.ok ? 'OK' : String(r.erreur || 'refusé').slice(0, 140)}`;
+      return `${nom} : ${r.ok ? 'OK' : String(r.detail || r.erreur || 'refusé').slice(0, 140)}`;
     }));
     return `Serveur ${i + 1} (…${url.slice(-10, -5)})\n${res.join('\n')}`;
   }));
@@ -2938,7 +2957,8 @@ function dessinerCommu() {
   if (COM.erreur) {
     fil.replaceChildren(el('div', { class: 'commu-vide' }, el('div', { class: 'commu-vide-ic' }, COM.erreur === 'reseau' ? '📡' : '🕊️'),
       el('h3', {}, COM.erreur === 'reseau' ? 'Pas de connexion' : COM.erreur === 'serveur' ? 'Le serveur ne répond pas' : 'La communauté s\'ouvre bientôt'),
-      el('p', {}, COM.erreur === 'reseau' ? 'Vérifie ta connexion internet, puis réessaie.' : COM.erreur === 'serveur' ? 'Ce n\'est pas ton internet : le serveur Parolia est en réglage. Réessaie un peu plus tard.' : 'Encore un petit instant : la communauté Parolia se prépare.'),
+      el('p', {}, COM.erreur === 'reseau' ? 'Vérifie ta connexion internet, puis réessaie.' : COM.erreur === 'serveur' ? 'Parolia réessaie tout seul. Tu peux aussi toucher « Réessayer ».' : 'Encore un petit instant : la communauté Parolia se prépare.'),
+      el('button', { class: 'btn principal', onclick: e => { e.currentTarget.disabled = true; chargerCommu(); } }, 'Réessayer'),
       COM.erreur === 'reseau' ? null : el('button', { class: 'commu-verif', onclick: e => verifierServeurs(e.currentTarget) }, 'Voir pourquoi')));
     return;
   }
@@ -2949,7 +2969,7 @@ function dessinerCommu() {
       el('h3', {}, 'Sois le premier !'), el('p', {}, 'Partage une prière ou un témoignage pour commencer la communauté.')));
     return;
   }
-  fil.replaceChildren(...liste.map(carteCommu));
+  fil.replaceChildren(COM.vieux ? el('p', { class: 'petit commu-vieux' }, COM.vieux === 'reseau' ? 'Pas de connexion internet.' : 'Le serveur ne répond pas', ' ', 'Voici les derniers messages gardés.') : '', ...liste.map(carteCommu));
 }
 function avatarCommu(p) {
   return el('span', { class: 'commu-av', style: `background:${couleurNom(p.prenom)}` }, (p.prenom || '?').trim().charAt(0).toUpperCase());
