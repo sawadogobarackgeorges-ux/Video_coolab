@@ -1,4 +1,4 @@
-/* Prier ensemble, salle de prière vocale, invitations (v5.47).
+/* Prier ensemble, salle de prière vocale, invitations (v5.48).
    La voix passe directement d'un téléphone à l'autre (WebRTC) : elle n'est ni enregistrée, ni envoyée à Parolia.
    Supabase Realtime sert seulement à mettre les téléphones en contact. */
 window.ENSEMBLE = (() => {
@@ -90,7 +90,8 @@ window.ENSEMBLE = (() => {
     const bMuet = el('button', { class: 'btn', disabled: '' }, '🎙️ Couper mon micro');
     const bCam = el('button', { class: 'btn', disabled: '' }, '📹 Allumer ma caméra'), bTourner = el('button', { class: 'btn cache' }, 'Tourner la caméra');
     const maVideo = el('video', { class: 'en-video', autoplay: '', playsinline: '' }); maVideo.muted = true;
-    corps.append(etatZ, liste, el('div', { class: 'en-boutons' }, bMuet, bCam, bTourner),
+    const boutons = el('div', { class: 'en-boutons cache' }, bMuet, bCam, bTourner);
+    corps.append(etatZ, liste, boutons,
       el('section', { class: 'en-carte' }, el('small', {}, 'Code de la salle'), el('strong', { class: 'en-code', 'data-brut': '' }, lisible),
         el('button', { class: 'btn principal large', onclick: () => partagerTexte(`🙏 Viens prier avec moi sur Parolia. Touche ce lien pour entrer dans la salle :\n${LIEN_APP}#salle=${code}\n(code : ${lisible})`) }, 'Inviter des proches'),
         el('small', {}, 'Donne ce code seulement à des gens que tu connais. La conversation n\'est pas enregistrée.')),
@@ -165,10 +166,19 @@ window.ENSEMBLE = (() => {
     };
 
     try { voix = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-    catch (e) { etatZ.textContent = EST_APPLI ? 'Le micro n\'est pas autorisé. Mets Parolia à jour dans le Play Store, ou ouvre le lien dans Chrome.' : 'Le micro n\'est pas autorisé. Autorise-le dans les réglages du navigateur, puis reviens.'; return; }
+    catch (e) {
+      if (!EST_APPLI) { etatZ.textContent = 'Le micro n\'est pas autorisé. Autorise-le dans les réglages du navigateur, puis reviens.'; return; }
+      // L'appli du Play Store n'a pas encore le micro : la salle s'ouvre dans le navigateur (en http, sinon Android rouvre l'appli)
+      etatZ.textContent = 'Pour parler ensemble, la salle s\'ouvre dans Chrome.';
+      const lien = `${LIEN_APP}#salle=${code}`;
+      etatZ.after(el('div', { class: 'en-boutons' },
+        el('button', { class: 'btn principal', onclick: () => { location.href = lien.replace(/^https:/, 'http:'); } }, 'Ouvrir la salle dans Chrome'),
+        el('button', { class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(lien); toast('Lien copié ✓'); } catch (e2) { partagerTexte(lien); } } }, 'Copier le lien')));
+      return;
+    }
     if (fini) { voix.getTracks().forEach(t => t.stop()); return; }
     etatZ.textContent = 'J\'ouvre la salle…';
-    try { if (!window.supabase) await new Promise((ok, non) => { const s = document.createElement('script'); s.src = 'lib/supabase.js?v=5.47'; s.onload = ok; s.onerror = non; document.head.append(s); }); }
+    try { if (!window.supabase) await new Promise((ok, non) => { const s = document.createElement('script'); s.src = 'lib/supabase.js?v=5.48'; s.onload = ok; s.onerror = non; document.head.append(s); }); }
     catch (e) { etatZ.textContent = 'Pas de connexion internet.'; voix.getTracks().forEach(t => t.stop()); return; }
     if (fini) return;
     client = window.supabase.createClient(BASE.url, BASE.cle, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'parolia-salle' }, realtime: { params: { eventsPerSecond: 20 } } });
@@ -180,7 +190,7 @@ window.ENSEMBLE = (() => {
       synchroniser();
     }).subscribe(s => {
       if (fini) return;
-      if (s === 'SUBSCRIBED') { bMuet.disabled = bCam.disabled = false; presence(); garderAllume(); noterJour('priere'); dessiner(); }
+      if (s === 'SUBSCRIBED') { bMuet.disabled = bCam.disabled = false; boutons.classList.remove('cache'); presence(); garderAllume(); noterJour('priere'); dessiner(); }
       else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') etatZ.textContent = 'La connexion est coupée. Je réessaie…';
     });
     bMuet.onclick = () => { muet = !muet; voix.getAudioTracks().forEach(t => { t.enabled = !muet; }); bMuet.textContent = muet ? '🔇 Remettre mon micro' : '🎙️ Couper mon micro'; direMicro(); dessiner(); };
@@ -194,7 +204,7 @@ window.ENSEMBLE = (() => {
           if (fini) { flux.getTracks().forEach(t => t.stop()); return; }
           camera = flux.getVideoTracks()[0]; maVideo.srcObject = flux; maVideo.classList.toggle('miroir', face === 'user');
           camera.onended = () => { if (camera) filmer(false); };
-        } catch (e) { toast(EST_APPLI ? 'La caméra n\'est pas autorisée. Mets Parolia à jour dans le Play Store.' : 'La caméra n\'est pas autorisée dans les réglages.'); }
+        } catch (e) { toast(EST_APPLI ? 'La caméra ne marche pas encore ici. Ouvre la salle dans Chrome.' : 'La caméra n\'est pas autorisée dans les réglages.'); }
       }
       for (const p of pairs.values()) p.pc.getTransceivers()[1]?.sender.replaceTrack(camera).catch(() => {});
       bCam.textContent = camera ? 'Éteindre ma caméra' : '📹 Allumer ma caméra'; bTourner.classList.toggle('cache', !camera);

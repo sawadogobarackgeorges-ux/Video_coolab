@@ -118,7 +118,7 @@ const LANGUES_BIBLE = [
   {"id": "langues/dif", "court": "DIF", "nom": "Dieri", "langue": "Dieri (Australie)", "z": "Oc", "lang": "dif", "lic": "Domaine public", "l": "NT", "m": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]}
 ];
 
-/* ================= Langue de l'application (v5.47) =================
+/* ================= Langue de l'application (v5.48) =================
    Les textes français du code servent de clés : data/i18n/xx.json donne { "texte français": "traduction" }.
    {0}, {1}… tiennent la place des parties qui changent. Un texte absent reste en français. */
 const LANGUES_MENUS = {"af": {"nom": "Afrikaans", "langue": "Afrikaans (Afrique du Sud)", "z": "Af"}, "am": {"nom": "አማርኛ", "langue": "Amharique (Éthiopie)", "z": "Af"}, "ar": {}, "ben": {}, "bm": {"nom": "Bamanankan", "langue": "Bambara (Mali)", "z": "Af"}, "ces": {}, "cmn": {}, "dan": {}, "de": {}, "dyu": {"nom": "Julakan", "langue": "Dioula (Burkina Faso, Côte d'Ivoire)", "z": "Af"}, "ee": {}, "el": {"nom": "Ελληνικά", "langue": "Grec", "z": "Eu"}, "en": {}, "es": {}, "ff": {"nom": "Fulfulde", "langue": "Peul (Afrique de l'Ouest)", "z": "Af"}, "fi": {"nom": "Suomi", "langue": "Finnois", "z": "Eu"}, "fon": {"nom": "Fɔngbe", "langue": "Fon (Bénin)", "z": "Af"}, "gaz": {}, "ha": {}, "heb": {}, "hin": {}, "hrv": {}, "ht": {}, "hun": {}, "ig": {}, "ind": {}, "it": {}, "jpn": {}, "kg": {"nom": "Kikongo", "langue": "Kikongo (Congo)", "z": "Af"}, "kik": {}, "ko": {"nom": "한국어", "langue": "Coréen", "z": "As"}, "ln": {}, "lug": {}, "mg": {"nom": "Malagasy", "langue": "Malgache (Madagascar)", "z": "Af"}, "nld": {}, "nob": {}, "nya": {}, "pes": {}, "pol": {}, "pt": {}, "ron": {}, "rus": {}, "rw": {"nom": "Ikinyarwanda", "langue": "Kinyarwanda (Rwanda)", "z": "Af"}, "sna": {}, "so": {"nom": "Soomaali", "langue": "Somali (Somalie)", "z": "Af"}, "srp": {}, "sv": {"nom": "Svenska", "langue": "Suédois", "z": "Eu"}, "sw": {}, "tam": {}, "tel": {}, "tgl": {}, "th": {"nom": "ไทย", "langue": "Thaï", "z": "As"}, "tr": {"nom": "Türkçe", "langue": "Turc", "z": "As"}, "tsn": {}, "twi": {}, "ukr": {}, "urd": {}, "vie": {}, "wo": {"nom": "Wolof", "langue": "Wolof (Sénégal)", "z": "Af"}, "xh": {"nom": "isiXhosa", "langue": "Xhosa (Afrique du Sud)", "z": "Af"}, "yo": {}, "zu": {"nom": "isiZulu", "langue": "Zoulou (Afrique du Sud)", "z": "Af"}};
@@ -170,7 +170,7 @@ async function appliquerLangue() {
   document.documentElement.toggleAttribute('data-rtl-verset', !!versionActuelle().rtl);
   guetteur.disconnect();
   if (LANGUES_MENUS[c]) {
-    try { LG.dico = await fetch(`data/i18n/${c}.json?v=5.47`).then(r => { if (!r.ok) throw r; return r.json(); }); } catch (e) { LG.dico = null; }
+    try { LG.dico = await fetch(`data/i18n/${c}.json?v=5.48`).then(r => { if (!r.ok) throw r; return r.json(); }); } catch (e) { LG.dico = null; }
   } else LG.dico = null;
   if (LG.dico) {
     // l'appli remplace certains émojis par des dessins : le texte existe aussi sans son émoji
@@ -216,6 +216,12 @@ async function versetsLangue(tous) {
 }
 
 const REGIONS_LG = { '': 'Les plus parlées', Af: 'Afrique', Am: 'Amériques et Caraïbes', Eu: 'Europe', As: 'Asie et Moyen-Orient', Oc: 'Océanie' };
+// Drapeau du pays où la langue est la plus parlée (images : flag-icons, licence MIT)
+const DRAPEAUX = Object.fromEntries(Object.entries({"tg": "ewe", "ne": "hausa", "ng": "ibo yor amo bsj jid jni", "ke": "kik luo", "cd": "lin yom kg", "ug": "lug", "mw": "nya yao", "zw": "sna nde", "tz": "swhonen isn kiz ndg poy reg sbk wbi xnj zgam", "gh": "twi twiasante", "et": "gaz bwo gmvggm gofwftw am", "mg": "tdx mg", "bf": "gux dyu", "bw": "tsn", "zm": "dov sby", "na": "sbs", "ht": "hatbsa", "gt": "quctt", "de": "deu1912", "it": "ita1927", "ru": "russyn", "ua": "ukronpu", "nl": "nld1939", "pl": "polsz", "ro": "ronbtf", "cz": "ces1613", "dk": "dan1931", "no": "noblb", "is": "isl", "hr": "hrv", "rs": "srp1865", "hu": "hun", "lt": "lit", "sa": "arbnav", "il": "heb", "ir": "pesopcb", "pk": "urd", "iq": "ckb", "cn": "cmnfeb", "jp": "jpn1965", "vn": "vie1934", "id": "ind row", "ph": "tglulb cebulb iloulb", "bd": "benirv", "np": "npiulb", "mm": "mya cekak csy cth dao hlt", "us": "haw1868", "to": "ton", "fm": "kos pon", "pg": "beo ena kbq", "au": "dif", "fr": "fr darby martin crampon", "gb": "en kjv", "es": "es rv1909", "br": "pt livre", "za": "af xh zu", "ml": "bm", "gr": "el", "sn": "ff wo", "fi": "fi", "bj": "fon", "kr": "ko", "rw": "rw", "so": "so", "se": "sv", "th": "th", "tr": "tr", "in": "hin2017 tam2017 tel2017 mar guj2017 kan2017 mal pan ory asmfb mni nag bgc bhd bht bfz bdv dso gaq juy kxv lbm peg unx bgg sch tgj tvt tczchongthu"}).flatMap(([p, l]) => l.split(' ').map(x => [x, p])));
+function drapeau(id, c) {
+  const p = DRAPEAUX[String(id || '').split('/').pop()] || DRAPEAUX[c] || (id === '' ? 'fr' : '');
+  return p ? el('img', { class: 'drapeau', src: `img/drapeaux/${p}.webp`, alt: '', loading: 'lazy' }) : el('span', { class: 'drapeau dr-monde' }, svgIc('i-globe'));
+}
 function toutesLangues() {
   const base = [
     { c: 'fr', nom: 'Français', langue: 'Français', z: '', id: '' }, { c: 'en', nom: 'English', langue: 'Anglais', z: '', id: 'kjv' },
@@ -233,12 +239,12 @@ function choisirLangue() {
     const L = toutesLangues().filter(x => !q || sansAccent(`${x.nom} ${x.langue} ${traduire(x.langue)}`).includes(q));
     for (const [z, titre] of Object.entries(REGIONS_LG)) {
       const g = L.filter(x => x.z === z); if (!g.length) continue;
-      liste.append(el('p', { class: 'etiquette' }, titre));
+      const grille = el('div', { class: 'lg-grille' }); liste.append(el('p', { class: 'etiquette' }, titre), grille);
       g.forEach(x => {
         const ici = langueChoisie() === x.c && (x.id === null || (etat.version || '') === x.id);
         const quoi = [x.c === 'fr' || LANGUES_MENUS[x.c] ? 'menus' : '', x.id === null ? '' : x.l ? 'Nouveau Testament' : 'Bible'].filter(Boolean).join(' + ');
-        liste.append(el('button', { class: 'version-choix' + (ici ? ' on' : ''), onclick: () => prendreLangue(x, f) },
-          el('span', { class: 'vc-nom', 'data-brut': '' }, x.nom, el('small', {}, x.langue === x.nom ? '' : x.langue)), el('small', { class: 'lg-quoi' }, quoi), ici ? el('b', {}, '✓') : ''));
+        grille.append(el('button', { class: 'lg-tuile' + (ici ? ' on' : ''), onclick: () => prendreLangue(x, f) },
+          drapeau(x.id, x.c), el('b', { 'data-brut': '' }, x.nom), el('small', {}, x.langue === x.nom ? '' : x.langue), el('small', { class: 'lg-quoi' }, quoi)));
       });
     }
     if (!liste.children.length) liste.append(el('p', { class: 'petit' }, 'Cette langue n\'est pas encore dans Parolia.'));
@@ -259,5 +265,6 @@ async function prendreLangue(x, f) {
 }
 function majLangue() {
   const L = toutesLangues().filter(l => l.c === langueChoisie()), x = L.find(l => l.id === etat.version) || L[0];
-  for (const z of [$('#pLangueNom'), $('#bvLangueNom')]) if (z) { z.dataset.brut = ''; z.textContent = x ? x.nom : 'Français'; }
+  $('#hautLangue').replaceChildren(drapeau(x ? x.id : '', langueChoisie())); $('#hautLangue').onclick = choisirLangue;
+  for (const z of [$('#pLangueNom'), $('#bvLangueNom')]) if (z) { z.dataset.brut = ''; z.replaceChildren(drapeau(x ? x.id : '', langueChoisie()), x ? x.nom : 'Français'); }
 }

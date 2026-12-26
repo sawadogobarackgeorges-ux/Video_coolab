@@ -471,9 +471,7 @@ function afficherLivres(focus = false) {
   } }, t === 'AT' ? 'Ancien Testament' : 'Nouveau Testament')));
   champ.addEventListener('input', remplir);
   champ.addEventListener('keydown', e => { if (e.key === 'Enter' && champ.value.trim().length >= 3) { champ.blur(); chercherBible(champ.value); } });
-  const ver = versionActuelle();
-  remplir(); zone.append(el('button', { class: 'version-pill', onclick: choisirVersion },
-    el('span', { class: 'vp-court' }, ver.court), el('span', {}, ver.nom), el('b', {}, '▾')), champ, seg, liste);
+  remplir(); zone.append(bandeVersions(), carteHorsLigne(), champ, seg, liste);
   if (focus) setTimeout(() => champ.focus(), 300);
 }
 function afficherChapitres(n) {
@@ -512,7 +510,7 @@ async function ouvrirChapitre(b, c, suite = null) {
   if (ver.id && !versets.length) { versets = (await chargerLivre(b))[c - 1] || []; repli = true; }
   zone.innerHTML = '';
   zone.append(el('button', { class: 'version-pill', onclick: choisirVersion },
-    el('span', { class: 'vp-court' }, ver.court), el('span', {}, ver.nom), el('b', {}, '▾')));
+    drapeau(ver.id), el('span', {}, ver.nom), el('b', {}, '▾')));
   if (repli) zone.append(el('p', { class: 'petit' }, `Ce chapitre n'existe pas dans ${ver.nom} : texte Louis Segond affiché.`));
   const texte = el('div', { class: 'texte-chapitre', lang: repli ? 'fr' : ver.lang, dir: !repli && ver.rtl ? 'rtl' : 'ltr' }, el('span', { class: 'chap-num' }, String(c)));
   versets.forEach((t, i) => {
@@ -1144,11 +1142,9 @@ async function demarrer() {
   $('#pInterligne').value = etat.interligne || 1.8;
   $('#pInterligne').oninput = e => { etat.interligne = +e.target.value; appliquerLecture(); };
   $('#pInterligne').onchange = sauver;
-  $('#pPro').replaceChildren(cartePro());
+  $('#pPro').replaceChildren(LIEN_DON ? carteDon() : '', cartePro());
   $('#pWidget').classList.toggle('cache', !EST_APPLI);
   $('#pWidget').onclick = ajouterWidget;
-  $('#pDonGroupe').classList.toggle('cache', !LIEN_DON);
-  $('#pDon').onclick = () => open(LIEN_DON, '_blank', 'noopener');
   $('#pVoixIA').checked = etat.voixIA !== false;
   $('#pVoixIA').onchange = e => { etat.voixIA = e.target.checked; sauver(); };
   $('#pPure').checked = !!etat.pure;
@@ -1164,7 +1160,7 @@ async function demarrer() {
   $('#pGuideInst').onclick = () => guideInstallation();
   if (EST_APPLI) $('#pGuideInst').classList.add('cache');
   $('#pLangue').onclick = $('#bvLangue').onclick = choisirLangue; majLangue();
-  $('#pHorsLigne').onclick = () => telechargerBible(true);
+  $('#pHorsLigne').onclick = ouvrirHorsLigne;
   $('#pSauvegarde').onclick = sauvegarder;
   $('#pRestaurer').onchange = restaurer;
   $('#pSupprimerCompte').onclick = () => { location.href = 'supprimer-compte.html'; };
@@ -2451,15 +2447,12 @@ function ouvrirPro(raison) {
   const f = el('div', { class: 'pro-plein', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Parolia Pro' });
   const fermer = () => { f.remove(); document.body.classList.remove('pro-ouvert'); };
   const cel = v => el('td', {}, v === true ? el('span', { class: 'pro-oui', role: 'img', 'aria-label': 'Inclus' }, '✓') : v === false ? el('span', { class: 'pro-nope', role: 'img', 'aria-label': 'Non inclus' }, '–') : el('b', {}, v));
-  const ciel = el('div', { class: 'pro-ciel', 'aria-hidden': 'true' });
-  ciel.innerHTML = '<i class="pro-rayon"></i><img src="icons/app.webp" alt="">'
-    + '<svg viewBox="0 0 1200 260" preserveAspectRatio="none"><path fill="#cfe0ff" d="M0 150C80 60 210 60 280 150C350 90 470 90 540 160C640 90 760 90 850 150C930 40 1110 40 1200 130V260H0Z"/>'
-    + '<path fill="#fff" d="M0 210C90 120 230 130 310 205C400 140 520 150 600 210C700 150 820 150 900 205C980 120 1120 120 1200 190V260H0Z"/></svg>';
+  const ciel = el('div', { class: 'pro-ciel', 'aria-hidden': 'true' }, el('img', { src: 'img/menu/pro.webp', alt: '' }));
   f.append(
+    ciel,
     el('div', { class: 'pro-haut' }, el('button', { class: 'pro-x', 'aria-label': 'Fermer', onclick: fermer }, '✕'), el('span', { class: 'pro-badge' }, 'PRO')),
     el('div', { class: 'pro-titre' }, el('h2', {}, 'Pose ', el('em', {}, `${PRO_IA / IA_PAR_JOUR}x`), ' plus de questions sur la Bible\u00a0!'),
       raison ? el('p', {}, raison) : ''),
-    ciel,
     el('div', { class: 'pro-bas' },
       el('table', { class: 'pro-table' },
         el('thead', {}, el('tr', {}, el('td'), el('th', { scope: 'col' }, 'SIMPLE'), el('th', { scope: 'col' }, el('span', { class: 'pro-badge' }, 'PRO')))),
@@ -2517,7 +2510,7 @@ function noterPro(r) {
   etat.pro = r.pro ? { jeton: r.jeton, vu: Date.now() } : null;
   sauver(); majReste();
   if ($('#v-menu').classList.contains('active')) afficherMenu();
-  if ($('#v-param').classList.contains('active')) $('#pPro').replaceChildren(cartePro());
+  if ($('#v-param').classList.contains('active')) $('#pPro').replaceChildren(LIEN_DON ? carteDon() : '', cartePro());
 }
 async function verifierPro() {
   if (!ACHAT) return;
@@ -2526,14 +2519,42 @@ async function verifierPro() {
 if (ACHAT) { ACHAT.addListener('achat', noterPro); setTimeout(verifierPro, 3000); }
 // Carte Parolia Pro, la même dans le Menu et dans les Réglages
 function cartePro() {
-  return el('button', { class: 'pro-carte', type: 'button', onclick: () => ouvrirPro() },
-    el('span', { class: 'pro-carte-haut' }, el('span', { class: 'pro-badge' }, 'PRO'), el('small', {}, estPro() ? 'Actif' : ACHAT ? '' : 'Bientôt disponible')),
-    el('b', { class: 'pro-carte-titre' }, estPro() ? 'Tu as Parolia Pro' : 'Va plus loin avec Parolia Pro'),
-    el('span', { class: 'pro-carte-points' },
+  return el('button', { class: 'offre offre-pro', type: 'button', onclick: e => ouvrirEnGrand(e.currentTarget, () => ouvrirPro()) },
+    el('img', { class: 'offre-img', src: 'img/menu/pro.webp', alt: '', loading: 'lazy' }),
+    el('span', { class: 'offre-haut' }, el('span', { class: 'pro-badge' }, 'PRO'), estPro() || !ACHAT ? el('small', {}, estPro() ? 'Actif' : 'Bientôt disponible') : ''),
+    el('b', { class: 'offre-titre' }, estPro() ? 'Tu as Parolia Pro' : 'Va plus loin avec Parolia Pro'),
+    el('span', { class: 'offre-points' },
       el('span', {}, el('b', {}, PRO_IA), 'questions à l\'IA par jour'),
       el('span', {}, el('b', {}, PRO_VOIX), 'chapitres en voix IA par jour'),
       el('span', {}, el('b', {}, '0'), 'pub, même plus tard')),
-    el('span', { class: 'pro-carte-cta' }, estPro() ? 'Gérer mon abonnement' : 'Voir la différence'));
+    el('span', { class: 'offre-cta' }, estPro() ? 'Gérer mon abonnement' : 'Voir la différence'));
+}
+// Carte du don, la même dans le Menu et dans les Réglages
+function carteDon() {
+  return el('button', { class: 'offre offre-don', type: 'button', onclick: () => open(LIEN_DON, '_blank', 'noopener') },
+    el('img', { class: 'offre-img', src: 'img/menu/don.webp', alt: '', loading: 'lazy' }),
+    el('b', { class: 'offre-titre' }, 'Soutiens Parolia'),
+    el('span', { class: 'offre-texte' }, 'Parolia est gratuite. Ton don aide à payer le serveur et les nouveautés.'),
+    el('span', { class: 'offre-cta' }, svgIc('i-coeur'), 'Faire un don'));
+}
+// La carte touchée grandit jusqu'à remplir l'écran, puis la page apparaît
+function ouvrirEnGrand(source, suite) {
+  if ($('.agrandi')) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !source.animate) { suite(); return; }
+  const r = source.getBoundingClientRect(), img = source.querySelector('img'), ic = source.querySelector('.mt-ic svg, svg');
+  const f = el('div', { class: 'agrandi', 'aria-hidden': 'true' });
+  if (img) f.append(el('img', { src: img.currentSrc || img.src, alt: '' }));
+  if (ic) f.append(ic.cloneNode(true));
+  document.body.append(f);
+  const bord = parseFloat(getComputedStyle(source).borderRadius) || 0;
+  const depart = `inset(${Math.max(0, r.top)}px ${Math.max(0, innerWidth - r.right)}px ${Math.max(0, innerHeight - r.bottom)}px ${Math.max(0, r.left)}px round ${bord}px)`;
+  const dx = r.left + r.width / 2 - innerWidth / 2, dy = r.top + r.height / 2 - innerHeight / 2;
+  const doux = { duration: 380, easing: 'cubic-bezier(.3,.8,.25,1)', fill: 'forwards' };
+  [...f.children].forEach(x => x.animate([{ transform: `translate(${dx}px,${dy}px) scale(${x.tagName === 'IMG' ? Math.max(r.width / innerWidth, r.height / innerHeight) : .35})` }, { transform: 'none' }], doux));
+  f.animate([{ clipPath: depart }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], doux);
+  setTimeout(() => {
+    try { suite(); } finally { f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }); setTimeout(() => f.remove(), 260); }
+  }, 390);
 }
 
 /* ================= Menu (v5.43) ================= */
@@ -2541,46 +2562,45 @@ const inviterAmis = () => partagerTexte(`📖 Je lis la Bible chaque jour avec P
 function afficherMenu() {
   const ic = n => svgIc(`i-${n}`);
   const aller = (vue, cible) => () => { allerVue(vue); if (cible) setTimeout(() => $(cible)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); };
-  const tuile = (titre, texte, img, go) => el('button', { class: 'menu-tuile', type: 'button', style: `background-image:url(img/scenes/${img}.webp)`, onclick: go }, el('b', {}, titre), el('small', {}, texte));
-  const ligne = (icone, titre, texte, go) => el('button', { class: 'ligne menu-ligne', type: 'button', onclick: go }, ic(icone), el('span', {}, titre, texte ? el('small', { class: 'petit sous-ligne' }, texte) : null), ic('chevron'));
-  const groupe = (titre, ...l) => [el('p', { class: 'groupe-titre' }, titre), el('div', { class: 'groupe' }, ...l)];
+  const grand = go => e => ouvrirEnGrand(e.currentTarget, go);
+  const tuile = (img, icone, titre, texte, go) => el('button', { class: 'mt', type: 'button', onclick: grand(go) },
+    el('img', { src: `img/menu/${img}.webp`, alt: '' }), el('span', { class: 'mt-ic' }, ic(icone)), el('b', {}, titre), el('small', {}, texte));
+  const mini = (icone, titre, go, image) => el('button', { class: 'mm', type: 'button', onclick: go }, image || el('span', { class: 'mm-ic' }, ic(icone)), el('b', {}, titre));
+  const titre = t => el('p', { class: 'groupe-titre' }, t);
   const avatar = el('span', { class: 'avatar', id: 'menuAvatar' });
   $('#menuContenu').replaceChildren(
     el('button', { class: 'carte menu-profil', type: 'button', onclick: aller('param') }, avatar,
       el('span', {}, el('b', {}, etat.prenom || 'Mon profil'), el('small', {}, 'Mon profil et mes réglages')), ic('chevron')),
-    el('div', { class: 'menu-tuiles' },
-      tuile('Plans', 'Lire jour après jour', '05', aller('plans')),
-      tuile('Quiz', 'Teste tes connaissances', '27', aller('quiz')),
-      tuile('Méditer', 'Prière, sons et alarmes', '18', aller('mediter')),
-      tuile('Histoires', 'À lire et à écouter', '32', aller('histoires'))),
-    cartePro(),
-    ...groupe('Chaque jour',
-      ligne('bougie', 'Temps calme', '5, 15 ou 30 minutes avec Dieu', () => tempsCalme()),
-      ligne('hp', 'Prière du jour', 'Une minute, avec la voix', () => priereDuJour()),
-      ligne('groupe', 'Prier ensemble', 'En même temps, ou en se parlant', () => ensemble('prier')),
-      ligne('chrono', 'Alarmes de prière', 'Choisis tes heures pour prier', aller('mediter', '#carteAlarmes')),
-      ligne('eglise', 'Églises près de moi', 'Sur la carte, avec le chemin', eglises),
-      ligne('trophee', 'Mes badges', 'Tes médailles et les prochaines', () => ensemble('badges')),
-      ligne('coeur', 'Mes favoris', 'Versets, notes et surlignages', aller('favoris'))),
-    ...groupe('Partager Parolia',
-      el('div', { class: 'ligne colonne menu-lien' }, el('span', {}, 'Le lien de Parolia'),
-        el('div', {}, el('code', {}, LIEN_APP.replace(/^https?:\/\//, '').replace(/\/$/, '')),
-          el('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(LIEN_APP); toast('Lien copié ✓'); } catch (e) { inviterAmis(); } } }, 'Copier'))),
-      ligne('partager', 'Inviter un ami', 'Gagne des badges à chaque ami', () => ensemble('inviter')),
-      EST_APPLI ? ligne('tel', 'Ajouter le widget', 'Parolia sur ton écran d\'accueil', ajouterWidget) : ligne('telecharger', 'Installer Parolia', 'Le guide en images', () => guideInstallation()),
-      LIEN_DON ? ligne('coeur', 'Faire un don', 'Pour aider Parolia à rester gratuite', () => open(LIEN_DON, '_blank', 'noopener')) : null),
-    ...groupe('Réglages',
-      ligne('globe', 'Langue', 'Plus de 100 langues pour la Bible', choisirLangue),
-      ligne('image', 'Thème et couleurs', '', aller('param', '#titreTheme')),
-      ligne('cloche', 'Rappels', '', aller('param', '#titreRappels')),
-      ligne('livre', 'Lecture et voix', '', aller('param', '#titreLecture')),
-      ligne('telecharger', 'Bible hors ligne et sauvegarde', '', aller('param', '#titreDonnees')),
-      ligne('reglage', 'Tous les réglages', '', aller('param'))));
+    el('div', { class: 'mt-grille' },
+      tuile('priere', 'hp', 'Prière du jour', 'Une minute, avec la voix', () => priereDuJour()),
+      tuile('ensemble', 'groupe', 'Prier ensemble', 'En même temps, ou en se parlant', () => ensemble('prier')),
+      tuile('alarmes', 'chrono', 'Alarmes de prière', 'Choisis tes heures pour prier', aller('mediter', '#carteAlarmes')),
+      tuile('calme', 'bougie', 'Temps calme', '5, 15 ou 30 minutes avec Dieu', () => tempsCalme()),
+      tuile('plans', 'plan', 'Plans', 'Lire jour après jour', aller('plans')),
+      tuile('quiz', 'question', 'Quiz', 'Teste tes connaissances', aller('quiz')),
+      tuile('histoires', 'livre', 'Histoires', 'À lire et à écouter', aller('histoires')),
+      tuile('mediter', 'mediter', 'Méditer', 'Prière, sons et alarmes', aller('mediter')),
+      tuile('eglises', 'eglise', 'Églises près de moi', 'Sur la carte, avec le chemin', eglises),
+      tuile('favoris', 'coeur', 'Mes favoris', 'Versets, notes et surlignages', aller('favoris')),
+      tuile('badges', 'trophee', 'Mes badges', 'Tes médailles et les prochaines', () => ensemble('badges')),
+      tuile('invite', 'partager', 'Inviter un ami', 'Gagne des badges à chaque ami', () => ensemble('inviter'))),
+    el('div', { class: 'offres' }, LIEN_DON ? carteDon() : '', cartePro()),
+    titre('Réglages'),
+    el('div', { class: 'mm-grille' },
+      mini('globe', 'Langue', choisirLangue, drapeau(etat.version, langueChoisie())),
+      mini('image', 'Thème et couleurs', aller('param', '#titreTheme')),
+      mini('cloche', 'Rappels', aller('param', '#titreRappels')),
+      mini('livre', 'Lecture et voix', aller('param', '#titreLecture')),
+      mini('telecharger', 'Lire sans internet', ouvrirHorsLigne),
+      mini('copier', 'Copier le lien de Parolia', async () => { try { await navigator.clipboard.writeText(LIEN_APP); toast('Lien copié ✓'); } catch (e) { inviterAmis(); } }),
+      EST_APPLI ? mini('tel', 'Ajouter le widget', ajouterWidget) : mini('telecharger', 'Installer Parolia', () => guideInstallation()),
+      mini('reglage', 'Tous les réglages', aller('param'))));
+  $('#menuDon').classList.toggle('cache', !LIEN_DON); $('#menuDon').onclick = () => open(LIEN_DON, '_blank', 'noopener');
   majAvatars();
 }
 // Prier ensemble, salle vocale, invitations : fichier chargé à la demande
 async function ensemble(page, ...args) {
-  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.47'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.48'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (window.ENSEMBLE) ENSEMBLE[page](...args); else toast('Pas de connexion internet.');
 }
 const monCode = () => { if (!etat.code) { etat.code = crypto.randomUUID(); sauver(); } return etat.code; };
@@ -2594,7 +2614,7 @@ function direInvitation() {
   rpc('invitation_arrivee', { p_ami: monCode(), p_par: etat.invitePar }).then(() => { etat.inviteDit = true; sauver(); }).catch(() => {});
 }
 async function eglises() {
-  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.47'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.48'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirEglises === 'function') ouvrirEglises(); else toast('Pas de connexion internet.');
 }
 let iaOccupe = false;
@@ -2885,6 +2905,8 @@ function appliquerTheme(id) {
   if (id) document.documentElement.dataset.theme = id; else delete document.documentElement.dataset.theme;
   const t = STYLES_APPLI.find(x => x.id === (id || '')) || STYLES_APPLI[0];
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', t.meta);
+  // appli Android : heure et batterie en clair sur un thème sombre, en foncé sur un thème clair
+  if (EST_APPLI) window.Capacitor.Plugins?.SystemBars?.setStyle?.({ style: ['nuit', 'or', 'royal'].includes(t.id) ? 'DARK' : 'LIGHT' })?.catch?.(() => {});
 }
 function afficherThemes() {
   const z = $('#pThemes'); if (!z) return; z.innerHTML = '';
@@ -2919,24 +2941,34 @@ async function chargerVersion(n) {
   if (!cacheVersions[cle]) cacheVersions[cle] = await lireBible(v.id, n);
   return cacheVersions[cle];
 }
+async function prendreVersion(v) {
+  etat.version = v.id; sauver(); toast(`Version : ${v.nom} 📖`);
+  if (V.actif) arreterVoix();
+  const [b, c] = etat.dernier || [];
+  if ($('#lireEcouter') && !$('#lireEcouter').classList.contains('cache') && b) ouvrirChapitre(b, c); else afficherLivres();
+}
+// Toutes les versions et les langues, avec leur drapeau, en haut de la Bible
+function bandeVersions() {
+  const ici = versionActuelle();
+  const carte = v => el('button', { class: 'bv-carte' + (v === ici ? ' on' : ''), type: 'button', 'aria-pressed': String(v === ici), onclick: () => { if (v !== ici) prendreVersion(v); } },
+    drapeau(v.id), el('b', { 'data-brut': '' }, v.z ? v.nom : v.nom.replace(/^David /, '').replace(/ \(.*/, '')), el('small', {}, v.z ? v.langue.replace(/ \(.*/, '') : v.langue));
+  const reste = VERSIONS.filter(v => v.z && v !== ici);
+  const b = el('div', { class: 'bv-bande' },
+    el('button', { class: 'bv-carte bv-toutes', type: 'button', onclick: choisirLangue }, el('span', { class: 'drapeau dr-monde' }, svgIc('i-globe')), el('b', {}, 'Toutes'), el('small', {}, `${VERSIONS.length} Bibles`)),
+    ...(ici.z ? [carte(ici)] : []), ...VERSIONS.filter(v => !v.z).map(carte), ...reste.map(carte));
+  requestAnimationFrame(() => { const on = b.querySelector('.on'); if (on && on.offsetLeft + on.offsetWidth > b.clientWidth) b.scrollLeft = on.offsetLeft - 120; });
+  return b;
+}
 function choisirVersion() {
-  const f = el('div', { class: 'al-feuille' });
-  const boite = el('div', { class: 'al-feuille-boite version-boite' }, el('h3', {}, '📖 Choisis ta version'));
-  let langue = '';
-  VERSIONS.filter(x => !x.z || x.id === etat.version).forEach(v => {
-    if (v.langue !== langue) { langue = v.langue; boite.append(el('p', { class: 'etiquette' }, langue)); }
-    boite.append(el('button', { class: 'version-choix' + ((etat.version || '') === v.id ? ' on' : ''), onclick: () => {
-      etat.version = v.id; sauver(); f.remove(); toast(`Version : ${v.nom} 📖`);
-      if (V.actif) arreterVoix();
-      const [b, c] = etat.dernier || [];
-      if ($('#lireEcouter') && !$('#lireEcouter').classList.contains('cache') && b) ouvrirChapitre(b, c); else afficherLivres();
-    } }, el('span', { class: 'vp-court' }, v.court), el('span', { class: 'vc-nom' }, v.nom), (etat.version || '') === v.id ? el('b', {}, '✓') : ''));
-  });
-  boite.append(el('button', { class: 'version-choix', onclick: () => { f.remove(); choisirLangue(); } }, el('span', { class: 'vp-court' }, '🌍'), el('span', { class: 'vc-nom' }, 'Toutes les autres langues'), el('b', {}, '›')));
-  if (versionActuelle().lic) boite.append(el('p', { class: 'petit' }, `Texte : ${versionActuelle().nom}, ${versionActuelle().lic}, via eBible.org`));
-  boite.append(el('p', { class: 'petit' }, 'Ces versions sont libres de droits. Les versions récentes (Segond 21, Semeur, TOB…) appartiennent à leurs éditeurs.'),
-    el('button', { class: 'al-stop', onclick: () => f.remove() }, 'Fermer'));
-  f.append(boite); f.addEventListener('click', e => { if (e.target === f) f.remove(); });
+  const f = el('div', { class: 'al-feuille' }), ici = versionActuelle(), grille = el('div', { class: 'lg-grille' });
+  VERSIONS.filter(x => !x.z || x === ici).forEach(v => grille.append(el('button', { class: 'lg-tuile' + (v === ici ? ' on' : ''), onclick: () => { f.remove(); prendreVersion(v); } },
+    drapeau(v.id), el('b', { 'data-brut': '' }, v.nom), el('small', {}, v.langue))));
+  grille.append(el('button', { class: 'lg-tuile', onclick: () => { f.remove(); choisirLangue(); } }, el('span', { class: 'drapeau dr-monde' }, svgIc('i-globe')), el('b', {}, 'Toutes les autres langues')));
+  f.append(el('div', { class: 'al-feuille-boite version-boite' }, el('h3', {}, 'Choisis ta version'), grille,
+    ici.lic ? el('p', { class: 'petit' }, `Texte : ${ici.nom}, ${ici.lic}, via eBible.org`) : '',
+    el('p', { class: 'petit' }, 'Ces versions sont libres de droits. Les versions récentes (Segond 21, Semeur, TOB…) appartiennent à leurs éditeurs.'),
+    el('button', { class: 'al-stop', onclick: () => f.remove() }, 'Fermer')));
+  f.addEventListener('click', e => { if (e.target === f) f.remove(); });
   document.body.append(f);
 }
 
@@ -2996,7 +3028,7 @@ async function lancerReseau() {
     $('#commuOnglets').replaceChildren(...[['fil', 'Fil'], ['groupes', 'Groupes'], ['defis', 'Défis'], ['profil', 'Profil']].map(([k, t]) => el('button', { 'data-r': k, onclick: () => { if (R.moi || k === 'defis') allerR({ nom: k }); } }, t, k === 'defis' ? el('b', { id: 'defiBadge', class: 'cache' }) : null)));
     v.append(el('div', { id: 'reseau' }));
   }
-  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.47'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.48'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirReseau !== 'function') { $('#reseau').replaceChildren(el('div', { class: 'commu-vide' }, el('h3', {}, 'Pas de connexion'), el('p', {}, 'Vérifie ta connexion internet, puis réessaie.'), el('button', { class: 'btn principal', onclick: lancerReseau }, 'Réessayer'))); return; }
   ouvrirReseau();
 }
@@ -4432,32 +4464,72 @@ async function chercherBible(saisie) {
 }
 
 /* ================= Toute la Bible hors ligne (v5.30) ================= */
-let bibleEnCours = false;
-async function telechargerBible(visible) {
+let bibleEnCours = null; // { id, n } : la version en cours et le livre atteint
+const dossierVersion = id => id ? `data/${id}/` : 'data/';
+const horsLigne = () => { if (!etat.horsLigne) etat.horsLigne = etat.bibleLocale ? [''] : []; return etat.horsLigne; };
+const versionsPrincipales = () => VERSIONS.filter(v => !v.z);
+async function garderVersion(v) {
+  const cache = 'caches' in window ? await caches.open('parolia-bible') : null;
+  if (!cache) throw new Error('cache');
+  for (let n = 1; n <= 66; n++) {
+    bibleEnCours = { id: v.id, n }; majBibleLocale();
+    if (v.m && v.m.includes(n)) continue; // livre absent de cette traduction
+    const u = `${dossierVersion(v.id)}b${String(n).padStart(2, '0')}.${v.z ? 'gz' : 'json'}`;
+    if (await cache.match(u)) continue;
+    const r = await fetch(u);
+    if (!r.ok) throw new Error(u);
+    if (!(await cache.match(u))) await cache.put(u, r);
+  }
+  if (!horsLigne().includes(v.id)) etat.horsLigne.push(v.id);
+  if (!v.id) etat.bibleLocale = true;
+  sauver();
+}
+async function telechargerBible(visible, liste = [versionActuelle()]) {
   if (bibleEnCours) { if (visible) toast('Téléchargement déjà en cours…'); return; }
-  bibleEnCours = true;
-  const e = $('#pHorsLigneEtat');
+  bibleEnCours = { id: null, n: 0 };
   try {
-    const cache = 'caches' in window ? await caches.open('parolia-bible') : null;
-    if (!cache) throw new Error('cache');
-    for (let n = 1; n <= 66; n++) {
-      const u = `data/b${String(n).padStart(2, '0')}.json`;
-      if (!(await cache.match(u))) { const r = await fetch(u); if (!r.ok) throw new Error(u); if (!(await cache.match(u))) await cache.put(u, r); }
-      e.textContent = `${n} / 66 livres`;
-    }
-    etat.bibleLocale = true; sauver();
-    if (visible) toast('Toute la Bible est sur ton appareil ✓');
+    for (const v of liste) if (!horsLigne().includes(v.id)) await garderVersion(v);
+    if (visible) toast('C\'est sur ton appareil. Tu peux lire sans internet ✓');
   } catch (er) {
     if (visible) toast('Téléchargement arrêté. Vérifie ta connexion, puis réessaie : il reprendra où il était.');
   }
-  bibleEnCours = false; majBibleLocale();
+  bibleEnCours = null; majBibleLocale();
 }
-function majBibleLocale() { $('#pHorsLigneEtat').textContent = etat.bibleLocale ? 'Déjà sur ton appareil ✓' : 'Environ 4 Mo'; }
-// Sans rien demander, mais seulement sur une bonne connexion
+function majBibleLocale() {
+  const toutes = versionsPrincipales(), faites = toutes.filter(v => horsLigne().includes(v.id)).length;
+  $('#pHorsLigneEtat').textContent = `${faites} / ${toutes.length} versions sur ton appareil`;
+  document.querySelectorAll('.hl-carte').forEach(z => z.replaceWith(carteHorsLigne()));
+  document.querySelectorAll('.hl-v').forEach(b => {
+    const id = b.dataset.id, enCours = bibleEnCours?.id === id, fait = horsLigne().includes(id);
+    b.classList.toggle('on', fait); b.style.setProperty('--p', enCours ? bibleEnCours.n / 66 : fait ? 1 : 0);
+    b.querySelector('.hl-etat').replaceChildren(enCours ? `${Math.round(bibleEnCours.n / 66 * 100)} %` : svgIc(fait ? 'i-check' : 'i-telecharger'));
+  });
+}
+function carteHorsLigne() {
+  const toutes = versionsPrincipales(), faites = toutes.filter(v => horsLigne().includes(v.id)).length, tout = faites === toutes.length;
+  const part = (faites + (bibleEnCours?.n || 0) / 66) / toutes.length;
+  return el('button', { class: 'hl-carte' + (tout ? ' on' : ''), type: 'button', onclick: ouvrirHorsLigne },
+    el('span', { class: 'hl-rond', style: `--p:${Math.min(1, part)}` }, el('i', {}, svgIc(tout ? 'i-check' : 'i-telecharger'))),
+    el('span', {}, el('b', {}, 'Lire sans internet'), el('small', {}, `${faites} / ${toutes.length} versions sur ton appareil`)), svgIc('i-chevron'));
+}
+function ouvrirHorsLigne() {
+  const f = el('div', { class: 'al-feuille' }), ici = versionActuelle();
+  const liste = [...(ici.z ? [ici] : []), ...versionsPrincipales()];
+  f.append(el('div', { class: 'al-feuille-boite version-boite' }, el('h3', {}, 'Lire sans internet'),
+    el('p', { class: 'petit' }, 'Touche une Bible pour la garder sur ton appareil. Environ 4 Mo chacune.'),
+    el('div', { class: 'lg-liste' }, ...liste.map(v => el('button', { class: 'version-choix hl-v', 'data-id': v.id, onclick: () => horsLigne().includes(v.id) ? toast('Déjà sur ton appareil ✓') : telechargerBible(true, [v]) },
+      drapeau(v.id), el('span', { class: 'vc-nom', 'data-brut': '' }, v.nom), el('span', { class: 'hl-etat' })))),
+    el('button', { class: 'btn principal large', onclick: () => telechargerBible(true, liste) }, 'Tout garder sur mon appareil'),
+    el('button', { class: 'al-stop', onclick: () => f.remove() }, 'Fermer')));
+  f.addEventListener('click', e => { if (e.target === f) f.remove(); });
+  document.body.append(f); majBibleLocale();
+}
+// Sans rien demander, mais seulement sur une bonne connexion : la version choisie, puis les autres grandes versions
 function bibleHorsLigneAuto() {
   const c = navigator.connection;
-  if (etat.bibleLocale || navigator.onLine === false || (c && (c.saveData || c.type === 'cellular' || (c.effectiveType && c.effectiveType !== '4g')))) return;
-  telechargerBible(false);
+  if (navigator.onLine === false || (c && (c.saveData || c.type === 'cellular' || (c.effectiveType && c.effectiveType !== '4g')))) return;
+  const wifi = c && c.type === 'wifi';
+  telechargerBible(false, wifi ? [versionActuelle(), ...versionsPrincipales()] : [versionActuelle(), VERSIONS[0]]);
 }
 
 /* ================= Sauvegarde de la progression (v5.30) ================= */
@@ -4474,7 +4546,7 @@ async function restaurer(e) {
   if (!confirm('Remplacer la progression de cet appareil par celle de la sauvegarde ?')) return;
   // le compte de cet appareil reste le même
   const compte = etat.email ? { email: etat.email, prenom: etat.prenom } : {};
-  etat = Object.assign({}, DEFAUT, x, compte, { bibleLocale: false }); sauver();
+  etat = Object.assign({}, DEFAUT, x, compte, { bibleLocale: false, horsLigne: [] }); sauver();
   toast('Progression restaurée ✓'); setTimeout(() => location.reload(), 900);
 }
 
