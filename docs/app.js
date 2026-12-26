@@ -2433,6 +2433,7 @@ function afficherMenu() {
   $('#menuContenu').replaceChildren(
     el('button', { class: 'carte menu-profil', type: 'button', onclick: versVue('param') }, avatar,
       el('span', {}, el('b', {}, etat.prenom || 'Mon profil'), el('small', {}, 'Mon profil et mes réglages')), ic('chevron')),
+    el('button', { class: 'et-large', type: 'button', onclick: () => DECOUVRIR.tout() }, el('img', { src: 'img/scenes/01.webp', alt: '' }), el('span', {}, el('b', {}, 'Tout ce que Parolia sait faire'), el('small', {}, 'Toutes les fonctions, en images')), ic('chevron')),
     el('div', { class: 'ct-duo' }, [
       ['priere', 'Prier', 'Prière du jour, alarmes, temps calme, jeûne…', () => groupeMenu('Prier', [
         tuile('priere', 'hp', 'Prière du jour', 'Une minute, avec la voix', () => priereDuJour()),
