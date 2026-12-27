@@ -13,6 +13,7 @@ const DECOUVRIR = (() => {
       ['mots', M('apercu-mots'), 'Hébreu et grec', 'Chaque mot de la Bible, avec son sens', () => SAVOIR.motAMot(43, 3, 16)],
       ['frise', S('02'), 'L\'histoire de la Bible', 'Les époques, du début à la fin', () => ETUDE.frise()],
       ['groupe', S('64'), 'Étudier en groupe', 'Des questions prêtes et vos notes', () => SAVOIR.groupe(43, 3)],
+      ['preche', M('preche'), 'Préparer une prédication', 'Un plan à partir d\'un verset, à changer avec tes mots', () => PRECHE.page()],
       ['plans', M('plans'), 'Plans', 'Lire jour après jour', vue('plans')]]],
     ['Prier et parler à Dieu', [
       ['humeur', M('humeur'), 'Comment tu te sens ?', 'Choisis ton émotion, reçois un verset', () => COEUR.humeur()],
@@ -41,13 +42,13 @@ const DECOUVRIR = (() => {
       ['export', S('63'), 'Exporter mes notes', 'Une copie rien que pour toi', () => { noter('export'); ETUDE.exporter(); }]]]];
   const TOUT = GROUPES.flatMap(g => g[1]), de = id => TOUT.find(x => x[0] === id);
   const UNE = ['etude', 'histoires', 'humeur', 'ensemble', 'verifier', 'enfants'];
-  const ORDRE = ['gens', 'chapitre', 'humeur', 'verifier', 'culte', 'photo', 'histoires', 'ensemble', 'mots', 'coeur', 'alarmes', 'etude', 'merci', 'eglises', 'groupe', 'enfants', 'frise', 'calme', 'mediter', 'qr', 'pierres', 'jeune', 'ia', 'priere', 'plans', 'quiz', 'commu', 'export', 'favoris'];
+  const ORDRE = ['gens', 'chapitre', 'humeur', 'verifier', 'culte', 'photo', 'histoires', 'ensemble', 'mots', 'coeur', 'alarmes', 'etude', 'merci', 'eglises', 'groupe', 'preche', 'enfants', 'frise', 'calme', 'mediter', 'qr', 'pierres', 'jeune', 'ia', 'priere', 'plans', 'quiz', 'commu', 'export', 'favoris'];
   const pageDecouvrir = () => ETUDE.accueilBible().click();
 
   /* Ce que la personne a déjà essayé */
   const connu = () => etat.connu = etat.connu || {};
   function noter(id) { if (!id || connu()[id]) return; connu()[id] = jourCle(); sauver(); }
-  const TITRES = { 'Prières': 'priere', 'Comment tu te sens ?': 'humeur', 'Jeûne et prière': 'jeune', 'Versets par cœur': 'coeur', 'Pierres du souvenir': 'pierres', 'Notes de culte': 'culte', 'L\'histoire de la Bible': 'frise', 'Découvrir la Bible': 'etude', 'Exporter mes notes': 'export', 'Vérifier un verset': 'verifier', 'Partager par QR code': 'qr', 'Journal de gratitude': 'merci', 'Personnages et thèmes': 'gens', 'Pour ton groupe': 'groupe' };
+  const TITRES = { 'Préparer une prédication': 'preche', 'Prières': 'priere', 'Comment tu te sens ?': 'humeur', 'Jeûne et prière': 'jeune', 'Versets par cœur': 'coeur', 'Pierres du souvenir': 'pierres', 'Notes de culte': 'culte', 'L\'histoire de la Bible': 'frise', 'Découvrir la Bible': 'etude', 'Exporter mes notes': 'export', 'Vérifier un verset': 'verifier', 'Partager par QR code': 'qr', 'Journal de gratitude': 'merci', 'Personnages et thèmes': 'gens', 'Pour ton groupe': 'groupe' };
   const suivre = (f, id) => function (...a) { try { noter(typeof id === 'function' ? id(...a) : id); } catch (e) {} return f.apply(this, a); };
   pageCulte = suivre(pageCulte, t => TITRES[t] || (/^Comprendre /.test(t) ? 'chapitre' : /^(Grec|Hébreu) : /.test(t) ? 'mots' : ''));
   allerVue = suivre(allerVue, n => ['mediter', 'plans', 'histoires', 'quiz', 'commu', 'ia', 'favoris'].includes(n) ? n : '');
