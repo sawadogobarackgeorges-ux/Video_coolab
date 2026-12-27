@@ -324,5 +324,5 @@ const COEUR = (() => {
       b && b.lignes.length && carte('img/scenes/01.webp', 'Mon année avec Dieu', 'Ton bilan en image, à partager', annee),
     ].filter(Boolean));
   }
-  return { humeur, jeune, parCoeur, pierres, annee, accueil };
+  return { humeur, jeune, parCoeur, pierres, annee, accueil, refDe };
 })();

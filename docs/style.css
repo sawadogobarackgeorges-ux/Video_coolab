@@ -2087,3 +2087,10 @@ html.lecture-facile.lecture-facile{--serif:'OpenDyslexic','Jakarta',sans-serif;-
 #menuContenu .du-compte{margin:4px 0 0}.du-groupe{display:grid;gap:12px;min-width:0}.du-groupe h3{margin:10px 0 0;font:700 1.3rem/1.25 var(--titre)}
 #menuContenu .du-groupe,#menuContenu .offres{margin-top:12px}
 .commu-vide .btn{margin:14px auto 0}.commu-vide .commu-verif{display:block;margin:12px auto 0}.commu-vieux{text-align:center;padding:8px}
+
+/* Prières par thème et fiche de livre (5.70) */
+.pr-texte{font-family:var(--serif);font-size:calc(1.2rem*var(--lecture-echelle,1))!important;line-height:1.7!important}
+.pr-icone img{object-fit:contain;padding:12px;background:color-mix(in srgb,var(--bleu) 12%,var(--surface))}
+.pr-livre{margin:0 0 16px}.pr-livre>summary{list-style:none;cursor:pointer;margin:0}.pr-livre>summary::-webkit-details-marker{display:none}.pr-livre>summary>svg{transition:transform .2s}.pr-livre[open]>summary>svg{transform:rotate(90deg)}
+.pr-ouvert{display:grid;gap:14px;padding:16px 4px 6px}.pr-ouvert p{margin:0}.pr-sujet{font-family:var(--serif);font-size:1.15rem;line-height:1.6;margin:0}
+.pr-fiche{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:0}.pr-fiche>div{padding:12px 14px;border-radius:16px;background:var(--surface2)}.pr-fiche dt{font-size:13px;font-weight:700;color:var(--bleu)}.pr-fiche dd{margin:3px 0 0;line-height:1.45}

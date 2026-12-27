@@ -16,7 +16,7 @@ const DECOUVRIR = (() => {
       ['plans', M('plans'), 'Plans', 'Lire jour après jour', vue('plans')]]],
     ['Prier et parler à Dieu', [
       ['humeur', M('humeur'), 'Comment tu te sens ?', 'Choisis ton émotion, reçois un verset', () => COEUR.humeur()],
-      ['priere', M('priere'), 'Prière du jour', 'Une minute, avec la voix', () => priereDuJour()],
+      ['priere', M('priere'), 'Prières', 'Par thème, et une prière chaque jour', () => PRIERES.page()],
       ['calme', M('calme'), 'Temps calme', '5, 15 ou 30 minutes avec Dieu', () => tempsCalme()],
       ['mediter', M('mediter'), 'Méditer', 'Sons, louange et carnet de prière', vue('mediter')],
       ['alarmes', M('alarmes'), 'Alarmes de prière', 'Choisis tes heures pour prier', () => { vue('mediter')(); noter('alarmes'); setTimeout(() => $('#carteAlarmes')?.scrollIntoView({ behavior: 'smooth' }), 150); }],
@@ -47,7 +47,7 @@ const DECOUVRIR = (() => {
   /* Ce que la personne a déjà essayé */
   const connu = () => etat.connu = etat.connu || {};
   function noter(id) { if (!id || connu()[id]) return; connu()[id] = jourCle(); sauver(); }
-  const TITRES = { 'Comment tu te sens ?': 'humeur', 'Jeûne et prière': 'jeune', 'Versets par cœur': 'coeur', 'Pierres du souvenir': 'pierres', 'Notes de culte': 'culte', 'L\'histoire de la Bible': 'frise', 'Découvrir la Bible': 'etude', 'Exporter mes notes': 'export', 'Vérifier un verset': 'verifier', 'Partager par QR code': 'qr', 'Journal de gratitude': 'merci', 'Personnages et thèmes': 'gens', 'Pour ton groupe': 'groupe' };
+  const TITRES = { 'Prières': 'priere', 'Comment tu te sens ?': 'humeur', 'Jeûne et prière': 'jeune', 'Versets par cœur': 'coeur', 'Pierres du souvenir': 'pierres', 'Notes de culte': 'culte', 'L\'histoire de la Bible': 'frise', 'Découvrir la Bible': 'etude', 'Exporter mes notes': 'export', 'Vérifier un verset': 'verifier', 'Partager par QR code': 'qr', 'Journal de gratitude': 'merci', 'Personnages et thèmes': 'gens', 'Pour ton groupe': 'groupe' };
   const suivre = (f, id) => function (...a) { try { noter(typeof id === 'function' ? id(...a) : id); } catch (e) {} return f.apply(this, a); };
   pageCulte = suivre(pageCulte, t => TITRES[t] || (/^Comprendre /.test(t) ? 'chapitre' : /^(Grec|Hébreu) : /.test(t) ? 'mots' : ''));
   allerVue = suivre(allerVue, n => ['mediter', 'plans', 'histoires', 'quiz', 'commu', 'ia', 'favoris'].includes(n) ? n : '');
