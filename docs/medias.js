@@ -28,8 +28,9 @@ function choisirPartage() {
   const choix = (icone, nom, go) => el('button', { class: 'vd-choix', type: 'button', onclick: go }, svgIc(icone), el('b', {}, nom));
   boite.append(el('div', { class: 'vd-choix-grille' },
     choix('i-video', 'Vidéo de ma galerie', () => prendre('video/*')),
-    choix('i-image', 'Photo de ma galerie', () => prendre('image/*')),
     choix('i-tel', 'Me filmer', () => prendre('video/*', 'user')),
+    choix('i-image', 'Photo de ma galerie', () => prendre('image/*')),
+    choix('i-camera', 'Prendre une photo', () => prendre('image/*', 'environment')),
     VIDEOS.youtube ? choix('i-play', 'Lien YouTube', () => { fermer(); proposerVideo(); }) : ''),
   el('button', { class: 'al-stop', type: 'button', onclick: fermer }, 'Fermer'));
 }
