@@ -3,7 +3,7 @@
    Données : data/lieux.json (OpenBible.info, CC BY) et data/etude.json (écrites pour Parolia, versets à l'appui). */
 const ETUDE = (() => {
   const donnees = {};
-  const charger = nom => donnees[nom] = donnees[nom] || fetch(`data/${nom}.json?v=5.69`).then(r => { if (!r.ok) throw new Error('reseau'); return r.json(); }).catch(e => { delete donnees[nom]; throw e; });
+  const charger = nom => donnees[nom] = donnees[nom] || fetch(`data/${nom}.json?v=5.70`).then(r => { if (!r.ok) throw new Error('reseau'); return r.json(); }).catch(e => { delete donnees[nom]; throw e; });
   const refTexte = ([b, c, v, f]) => `${livre(b).name} ${c}:${v}${f > v ? '-' + f : ''}`;
   const allerRef = ([b, c, v]) => { document.querySelectorAll('.eg-page,.al-feuille').forEach(x => x.remove()); ouvrirRef({ dataset: { b, c, v } }); };
   const vignette = (img, titre, sous, clic) => el('button', { class: 'et-carte', type: 'button', onclick: clic }, el('img', { src: img, alt: '', loading: 'lazy' }), el('span', {}, el('b', {}, titre), el('small', {}, sous)));
@@ -134,6 +134,7 @@ const ETUDE = (() => {
     corps.append(rang);
     Promise.all([charger('lieux').catch(() => null), charger('etude').catch(() => null)]).then(([G, D]) => {
       const lieux = G?.c[`${b}:${c}`] || [], ep = epoque(b, c), P = D ? dansChapitre(D.p, b, c) : [], M = D?.mc[`${b}:${c}`] || [];
+      rang.append(vignette(`img/scenes/${String(b).padStart(2, '0')}.webp`, 'Le livre', 'Qui l\'a écrit, quand, pour qui', () => PRIERES.livreEn(b)));
       if (lieux.length) rang.append(vignette('img/scenes/05.webp', 'Voir sur la carte', lieux.length > 1 ? `${lieux.length} lieux` : '1 lieu', () => carte(b, c)));
       if (ep) rang.append(vignette(`img/scenes/${EPOQUES[ep[0]][0]}.webp`, 'À quelle époque ?', EPOQUES[ep[0]][1], () => frise(...ep)));
       if (P.length) rang.append(vignette('img/scenes/24.webp', 'Récits côte à côte', P.length > 1 ? `${P.length} récits` : P[0][0], () => recits(b, c)));
