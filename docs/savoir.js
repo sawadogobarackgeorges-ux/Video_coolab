@@ -3,7 +3,7 @@
 const SAVOIR = (() => {
   const deux = n => String(n).padStart(2, '0');
   const cache = {};
-  const charger = u => cache[u] = cache[u] || fetch(`data/${u}.json?v=5.77`).then(r => { if (!r.ok) throw new Error('reseau'); return r.json(); }).catch(e => { delete cache[u]; throw e; });
+  const charger = u => cache[u] = cache[u] || fetch(`data/${u}.json?v=5.78`).then(r => { if (!r.ok) throw new Error('reseau'); return r.json(); }).catch(e => { delete cache[u]; throw e; });
   const titreRef = ([b, c, v]) => `${livre(b).name} ${c}${v ? ':' + v : ''}`;
   const aller = ([b, c, v]) => { document.querySelectorAll('.eg-page,.al-feuille').forEach(x => x.remove()); ouvrirRef({ dataset: { b, c, v } }); };
   const affiche = (img, titre, texte) => el('div', { class: 'ct-affiche' }, el('img', { src: img, alt: '' }), el('div', {}, el('h3', {}, titre), el('p', {}, texte)));

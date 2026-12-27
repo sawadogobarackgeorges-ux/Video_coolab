@@ -73,7 +73,7 @@ async function ouvrirReseau() {
   const z = zoneR();
   if (!R.bd) {
     z.replaceChildren(...attenteR());
-    if (!window.supabase) await new Promise((ok, non) => { const s = document.createElement('script'); s.src = 'lib/supabase.js?v=5.77'; s.onload = ok; s.onerror = () => { s.remove(); non(new Error('fetch')); }; document.head.append(s); }).catch(() => {});
+    if (!window.supabase) await new Promise((ok, non) => { const s = document.createElement('script'); s.src = 'lib/supabase.js?v=5.78'; s.onload = ok; s.onerror = () => { s.remove(); non(new Error('fetch')); }; document.head.append(s); }).catch(() => {});
     if (!window.supabase) { z.replaceChildren(videR('📡', 'Pas de connexion', 'Vérifie ta connexion internet, puis réessaie.', el('button', { class: 'btn principal', onclick: ouvrirReseau }, 'Réessayer'))); return; }
     R.bd = window.supabase.createClient(RESEAU.url, RESEAU.cle, { auth: { storageKey: 'parolia-reseau', detectSessionInUrl: false } });
   }
@@ -217,15 +217,11 @@ function menuR(p, carte) {
 }
 
 /* ---------- Publier ---------- */
-function choisirPhotoR(suite) {
-  const i = el('input', { type: 'file', accept: 'image/*', class: 'cache' });
-  i.onchange = () => { const f = i.files[0]; i.remove(); if (f) suite(f); }; document.body.append(i); i.click();
-}
 function publierR(groupe, texteDepart = '', type = 'priere') {
   let photo = null, apercu = null;
   const champ = el('textarea', { class: 'zone-priere', rows: '5', maxlength: '1500', placeholder: 'Écris ta prière, ton témoignage, un verset…' }); champ.value = texteDepart;
   const zonePhoto = el('div', { class: 'r-apercu' });
-  const bPhoto = el('button', { class: 'btn', type: 'button', onclick: () => choisirPhotoR(async fichier => {
+  const bPhoto = el('button', { class: 'btn', type: 'button', onclick: () => choisirImage('Photo', async fichier => {
     try { photo = await reduirePhotoR(fichier, 1280); } catch (e) { toast('Cette photo ne s\'ouvre pas. Essaie avec une autre.'); return; }
     if (apercu) URL.revokeObjectURL(apercu); apercu = URL.createObjectURL(photo);
     zonePhoto.replaceChildren(el('img', { class: 'r-photo', src: apercu, alt: 'Ta photo' }), el('button', { class: 'commu-verif', onclick: () => { photo = null; zonePhoto.replaceChildren(); } }, 'Retirer la photo'));
@@ -306,7 +302,7 @@ function modifierProfil() {
       f.fermer(); toast('Profil enregistré ✓'); allerR({ nom: 'profil' });
     } catch (e) { effacerPhotoR(chemin); toast(messageR(e)); b.disabled = false; }
   } }, 'Enregistrer');
-  const f = feuilleR('Mon profil', vue, el('button', { class: 'btn large', onclick: () => choisirPhotoR(async x => {
+  const f = feuilleR('Mon profil', vue, el('button', { class: 'btn large', onclick: () => choisirImage('Changer ma photo', async x => {
     try { blob = await reduirePhotoR(x, 512); } catch (e) { toast('Cette photo ne s\'ouvre pas. Essaie avec une autre.'); return; }
     vue.replaceChildren(el('img', { class: 'r-rond', src: URL.createObjectURL(blob), alt: 'Ta photo' }));
   }) }, '🖼️ Changer ma photo'), nom, eglise, bio, b);

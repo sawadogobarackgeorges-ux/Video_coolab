@@ -2198,11 +2198,24 @@ function photoCarree(fichier) {
     img.src = url;
   });
 }
+// Choisir une image : l'appareil photo (camera = 'user' ou 'environment') ou la galerie (camera vide)
+function prendreImage(suite, camera = '') {
+  const champ = el('input', { type: 'file', accept: 'image/*', class: 'cache', ...(camera ? { capture: camera } : {}) });
+  champ.onchange = () => { const f = champ.files[0]; champ.remove(); if (f) suite(f); };
+  champ.oncancel = () => champ.remove();
+  document.body.append(champ); champ.click();
+}
+// Petite feuille : prendre une photo maintenant, ou en choisir une
+function choisirImage(titre, suite, camera = 'environment') {
+  const f = el('div', { class: 'al-feuille', onclick: e => { if (e.target === f) f.remove(); } });
+  const choix = (icone, nom, cam) => el('button', { class: 'vd-choix', type: 'button', onclick: () => { f.remove(); prendreImage(suite, cam); } }, svgIc(icone), el('b', {}, nom));
+  f.append(el('div', { class: 'al-feuille-boite' }, el('h3', {}, titre),
+    el('div', { class: 'vd-choix-grille' }, choix('i-camera', 'Prendre une photo', camera), choix('i-image', 'Photo de ma galerie', '')),
+    el('button', { class: 'al-stop', type: 'button', onclick: () => f.remove() }, 'Fermer')));
+  document.body.append(f);
+}
 function brancherPhoto() {
-  $('#pPhoto').onchange = async e => {
-    const f = e.target.files[0];
-    e.target.value = '';
-    if (!f) return;
+  const changer = async f => {
     try {
       etat.photo = await photoCarree(f);
       sauver(); majAvatars(); vibrer(15);
@@ -2212,6 +2225,8 @@ function brancherPhoto() {
       toast('Impossible de lire cette image');
     }
   };
+  document.querySelectorAll('label[for="pPhoto"]').forEach(l => l.onclick = e => { e.preventDefault(); choisirImage('Changer ma photo', changer, 'user'); });
+  $('#pPhoto').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) changer(f); };
   $('#pPhotoPublique').onchange = e => { if (e.target.checked) PORTRAITS.envoyer(); else PORTRAITS.retirer(); };
   $('#pPhotoRetirer').onclick = () => {
     etat.photo = ''; sauver(); majAvatars();
@@ -2554,7 +2569,7 @@ function afficherMenu() {
 }
 // Prier ensemble, salle vocale, invitations : fichier chargé à la demande
 async function ensemble(page, ...args) {
-  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.77'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.78'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (window.ENSEMBLE) ENSEMBLE[page](...args); else toast('Pas de connexion internet.');
 }
 const monCode = () => { if (!etat.code) { etat.code = crypto.randomUUID(); sauver(); } return etat.code; };
@@ -2568,7 +2583,7 @@ function direInvitation() {
   rpc('invitation_arrivee', { p_ami: monCode(), p_par: etat.invitePar }).then(() => { etat.inviteDit = true; sauver(); }).catch(() => {});
 }
 async function eglises() {
-  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.77'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.78'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirEglises === 'function') ouvrirEglises(); else toast('Pas de connexion internet.');
 }
 let iaOccupe = false;
@@ -2981,7 +2996,7 @@ async function lancerReseau() {
     $('#commuOnglets').replaceChildren(...[['fil', 'Fil'], ['groupes', 'Groupes'], ['defis', 'Défis'], ['profil', 'Profil']].map(([k, t]) => el('button', { 'data-r': k, onclick: () => { if (R.moi || k === 'defis') allerR({ nom: k }); } }, t, k === 'defis' ? el('b', { id: 'defiBadge', class: 'cache' }) : null)));
     v.append(el('div', { id: 'reseau' }));
   }
-  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.77'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.78'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirReseau !== 'function') { $('#reseau').replaceChildren(el('div', { class: 'commu-vide' }, el('h3', {}, 'Pas de connexion'), el('p', {}, 'Vérifie ta connexion internet, puis réessaie.'), el('button', { class: 'btn principal', onclick: lancerReseau }, 'Réessayer'))); return; }
   ouvrirReseau();
 }

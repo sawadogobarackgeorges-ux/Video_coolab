@@ -84,9 +84,10 @@ const OUTILS = (() => {
     try { return await faire('tesseract-core-simd-lstm.wasm.js'); } catch (e) { return faire('tesseract-core-lstm.wasm.js'); }
   })().catch(e => { lecteur = null; throw e; });
   function photo(champ, bouton, ouverte) {
-    const texte = el('span', {}, 'Photographier une Bible papier'), fichier = el('input', { type: 'file', accept: 'image/*', class: 'cache', onchange: async () => {
-      const f = fichier.files[0]; fichier.value = ''; if (!f) return;
-      texte.textContent = 'Je lis la photo…';
+    let occupe = false;
+    const texte = el('span', {}, 'Photographier une Bible papier');
+    const lire = async f => {
+      if (occupe) return; occupe = true; texte.textContent = 'Je lis la photo…';
       try {
         const lit = await lectureOk(), img = await createImageBitmap(f), k = Math.min(1, 2000 / Math.max(img.width, img.height)), t = el('canvas', { width: Math.round(img.width * k), height: Math.round(img.height * k) });
         t.getContext('2d').drawImage(img, 0, 0, t.width, t.height);
@@ -94,9 +95,11 @@ const OUTILS = (() => {
         const lu = data.text.replace(/-\n/g, '').replace(/\s+/g, ' ').replace(/\b\d+\b/g, ' ').replace(/ {2,}/g, ' ').trim().slice(0, 900);
         if (mots(lu).length < 4) toast('Je n\'arrive pas à lire. Approche-toi d\'un seul verset, avec de la lumière.'); else { champ.value = lu; bouton.click(); }
       } catch (e) { toast(navigator.onLine === false ? 'Connecte-toi à internet une première fois' : 'La photo n\'a pas pu être lue'); }
-      texte.textContent = 'Photographier une Bible papier';
-    } });
-    return el('label', { class: 'btn large ou-photo' }, svgIc('i-image'), texte, fichier);
+      texte.textContent = 'Photographier une Bible papier'; occupe = false;
+    };
+    return el('div', { class: 'ou-photos' },
+      el('button', { class: 'btn large ou-photo', type: 'button', onclick: () => prendreImage(lire, 'environment') }, svgIc('i-camera'), texte),
+      el('button', { class: 'btn large ou-photo', type: 'button', onclick: () => prendreImage(lire) }, svgIc('i-image'), el('span', {}, 'Photo de ma galerie')));
   }
   function verifier(depart = '') {
     const { corps, ouverte } = pageCulte('Vérifier un verset');
