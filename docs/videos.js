@@ -130,9 +130,10 @@ function commentaires(v) {
     if (!r.ok) { liste.replaceChildren(el('p', { class: 'vd-qui' }, 'Impossible de lire les commentaires pour le moment.')); return; }
     const caches = etat.commCaches || [], bloques = etat.personnesBloquees || [];
     const l = r.liste.filter(c => !caches.includes(c.id) && !bloques.includes(c.qui)); VIDEOS.nombres[v.id] = l.length;
-    liste.replaceChildren(...(l.length ? l.map(ligne) : [el('p', { class: 'vd-qui' }, 'Écris le premier commentaire 🙏')]));
+    const dessiner = () => liste.replaceChildren(...(l.length ? l.map(ligne) : [el('p', { class: 'vd-qui' }, 'Écris le premier commentaire 🙏')]));
+    dessiner(); PORTRAITS.chercher('video', l.map(c => c.id)).then(neuf => { if (neuf) dessiner(); });
   };
-  const ligne = c => el('div', { class: 'commu-rep' }, el('span', { class: 'commu-av', style: `background:${couleurNom(c.prenom)}` }, (c.prenom[0] || '?').toUpperCase()),
+  const ligne = c => el('div', { class: 'commu-rep' }, avatarCommu(c),
     el('div', {}, el('div', { class: 'commu-rep-tete' }, el('b', { 'data-brut': '' }, c.prenom), ' ', el('small', {}, ilYa(c.t))), el('p', { 'data-brut': '' }, c.texte)),
     el('button', { class: 'commu-act', type: 'button', 'aria-label': 'Plus', onclick: () => menu(c) }, '⋯'));
   const menu = c => {
@@ -140,6 +141,7 @@ function commentaires(v) {
     const bouton = (texte, faire) => el('button', { class: 'btn large', type: 'button', onclick: () => { fermer(); faire(); } }, texte);
     boite.append(...(c.moi ? [bouton('🗑️ Supprimer mon commentaire', async () => { const r = await serveur('comm_retirer', { id: c.id, email: etat.email }); toast(r.ok ? 'Commentaire supprimé' : 'Impossible de retirer pour le moment'); lire(); })] : [
       bouton('🚩 Signaler ce commentaire', () => { etat.commCaches = [...(etat.commCaches || []), c.id].slice(-300); sauver(); serveur('comm_signaler', { id: c.id }); toast('Merci, c\'est signalé et caché pour toi 🛡️'); lire(); }),
+      ...(PORTRAITS.de(c.id) ? [bouton('🚩 Signaler sa photo', () => { PORTRAITS.signaler(c.id); lire(); })] : []),
       bouton('🚫 Bloquer cette personne', () => { etat.personnesBloquees = [...(etat.personnesBloquees || []), c.qui]; sauver(); toast('Tu ne verras plus ce que cette personne partage'); lire(); })]),
       el('button', { class: 'al-stop', type: 'button', onclick: fermer }, 'Fermer'));
   };
@@ -150,7 +152,7 @@ function commentaires(v) {
     champ.disabled = envoyer.disabled = true;
     const r = await serveur('comm_poster', { video: v.id, texte, email: etat.email, prenom: etat.prenom });
     champ.disabled = envoyer.disabled = false;
-    if (r.ok) { champ.value = ''; vibrer(12); lire(); } else toast(ERREURS_COMM[r.erreur] || ERREURS_VIDEO.serveur);
+    if (r.ok) { champ.value = ''; vibrer(12); lire(); PORTRAITS.proposer(); } else toast(ERREURS_COMM[r.erreur] || ERREURS_VIDEO.serveur);
   } }, champ, envoyer);
   lire();
   return el('section', { class: 'vd-comm' }, titre, form, liste);
