@@ -122,8 +122,8 @@ const OUTILS = (() => {
       const autour = (de, a) => el('p', { class: 'ou-autour', 'data-brut': '', dir: 'auto' }, r.ch.slice(de, a).flatMap((t, i) => t ? [el('sup', {}, String(de + i + 1)), t + ' '] : []));
       sortie.replaceChildren(
         el('div', { class: 'ou-avis ' + (exact ? 'oui' : 'presque') }, el('b', {}, exact ? 'Oui, c\'est exact' : 'Presque : des mots changent'), el('p', {}, exact ? 'Ces mots sont bien dans la Bible.' : 'Le verset existe. Les mots en couleur sont différents ou oubliés.')),
-        bonneRef ? '' : el('div', { class: 'ou-avis presque' }, el('b', {}, 'La référence n\'est pas la bonne'), el('p', { 'data-brut': '' }, `${titreRef(...r.dite)} → ${titreRef(r.b, r.c, r.v, r.f)}`)),
-        el('div', { class: 'ou-carte' }, el('h3', { 'data-brut': '' }, titreRef(r.b, r.c, r.v, r.f)), el('small', { 'data-brut': '' }, r.ver.nom),
+        bonneRef ? '' : el('div', { class: 'ou-avis presque' }, el('b', {}, 'La référence n\'est pas la bonne'), el('p', {}, `${titreRef(...r.dite)} → ${titreRef(r.b, r.c, r.v, r.f)}`)),
+        el('div', { class: 'ou-carte' }, el('h3', {}, titreRef(r.b, r.c, r.v, r.f)), el('small', { 'data-brut': '' }, r.ver.nom),
           r.v > 1 ? autour(Math.max(0, r.v - 3), r.v - 1) : '', vrai, r.f < r.ch.length ? autour(r.f, r.f + 2) : '',
           el('button', { class: 'btn principal large', type: 'button', onclick: () => aller(r.b, r.c, r.v) }, 'Lire tout le chapitre')));
     };
