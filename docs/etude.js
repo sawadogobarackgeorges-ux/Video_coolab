@@ -3,7 +3,7 @@
    Données : data/lieux.json (OpenBible.info, CC BY) et data/etude.json (écrites pour Parolia, versets à l'appui). */
 const ETUDE = (() => {
   const donnees = {};
-  const charger = nom => donnees[nom] = donnees[nom] || fetch(`data/${nom}.json?v=5.75`).then(r => { if (!r.ok) throw new Error('reseau'); return r.json(); }).catch(e => { delete donnees[nom]; throw e; });
+  const charger = nom => donnees[nom] = donnees[nom] || fetch(`data/${nom}.json?v=5.76`).then(r => { if (!r.ok) throw new Error('reseau'); return r.json(); }).catch(e => { delete donnees[nom]; throw e; });
   const refTexte = ([b, c, v, f]) => `${livre(b).name} ${c}:${v}${f > v ? '-' + f : ''}`;
   const allerRef = ([b, c, v]) => { document.querySelectorAll('.eg-page,.al-feuille').forEach(x => x.remove()); ouvrirRef({ dataset: { b, c, v } }); };
   const vignette = (img, titre, sous, clic) => el('button', { class: 'et-carte', type: 'button', onclick: clic }, el('img', { src: img, alt: '', loading: 'lazy' }), el('span', {}, el('b', {}, titre), el('small', {}, sous)));
@@ -109,7 +109,7 @@ const ETUDE = (() => {
     });
     if (refs.length > 1) corps.append(el('p', { class: 'petit et-glisse' }, 'Glisse sur le côté pour voir les autres récits.'));
   }
-  const ligneRecit = p => el('button', { class: 'et-ligne', type: 'button', onclick: () => parallele(p) }, el('b', {}, p[0]), el('small', { 'data-brut': '' }, p.slice(1).map(refTexte).join(' · ')));
+  const ligneRecit = p => el('button', { class: 'et-ligne', type: 'button', onclick: () => parallele(p) }, el('b', {}, p[0]), el('small', {}, p.slice(1).map(refTexte).join(' · ')));
   async function recits(b, c) {
     let D; try { D = await charger('etude'); } catch (e) { toast('Connecte-toi à internet une première fois'); return; }
     const choix = b ? dansChapitre(D.p, b, c) : D.p;
@@ -157,7 +157,7 @@ const ETUDE = (() => {
       const choix = el('select', { class: 'r-champ', 'aria-label': 'Choisir un livre', onchange: e => { etat.pas = [+e.target.value, 1, 1]; sauver(); accueil(); } }, LIVRES.map(l => el('option', { value: l.n, ...(l.n === b ? { selected: '' } : {}) }, l.name)));
       corps.replaceChildren(affiche('img/menu/alarmes.webp', 'Combien de temps as-tu ?', 'Parolia te donne juste ce qu\'il faut à lire, et garde ta place.'),
         el('div', { class: 'et-temps' }, [3, 7, 15].map(m => el('button', { type: 'button', onclick: () => lire(m) }, el('b', {}, m), el('span', {}, 'minutes')))),
-        el('p', { class: 'et-depart' }, 'Tu commenceras à ', el('b', { 'data-brut': '' }, `${livre(b).name} ${c}:${v}`)), el('label', { class: 'petit' }, 'Changer de livre', choix));
+        el('p', { class: 'et-depart' }, 'Tu commenceras à ', el('b', {}, `${livre(b).name} ${c}:${v}`)), el('label', { class: 'petit' }, 'Changer de livre', choix));
       corps.parentElement.scrollTop = 0;
     };
     const lire = async minutes => {
@@ -185,7 +185,7 @@ const ETUDE = (() => {
         el('button', { class: 'btn principal large', type: 'button', onclick: () => {
           etat.pas = suivant; finis.forEach(([x, y]) => noterLecture(x, y)); sauver();
           corps.replaceChildren(affiche('img/scenes/29.webp', 'Ta place est gardée', 'Prends un instant pour dire à Dieu ce que tu as retenu.'),
-            el('p', { class: 'et-depart' }, 'La prochaine fois : ', el('b', { 'data-brut': '' }, `${livre(suivant[0]).name} ${suivant[1]}:${suivant[2]}`)),
+            el('p', { class: 'et-depart' }, 'La prochaine fois : ', el('b', {}, `${livre(suivant[0]).name} ${suivant[1]}:${suivant[2]}`)),
             el('button', { class: 'btn principal large', type: 'button', onclick: accueil }, 'Lire encore un peu'));
           corps.parentElement.scrollTop = 0;
         } }, 'J\'ai fini'), el('button', { class: 'btn large', type: 'button', onclick: () => allerRef(debut) }, 'Ouvrir dans la Bible'));

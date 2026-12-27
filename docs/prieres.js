@@ -2,7 +2,7 @@
    Textes originaux de Parolia (data/prieres.json). Rien ne part sur internet. */
 const PRIERES = (() => {
   let D;
-  const charger = () => D ? Promise.resolve(D) : fetch('data/prieres.json?v=5.75').then(r => { if (!r.ok) throw new Error('reseau'); return r.json(); }).then(x => D = x);
+  const charger = () => D ? Promise.resolve(D) : fetch('data/prieres.json?v=5.76').then(r => { if (!r.ok) throw new Error('reseau'); return r.json(); }).then(x => D = x);
   const gardees = () => etat.prGardees = etat.prGardees || [];
   const trouver = titre => { for (const t of D.t) for (const p of t[4]) if (p[0] === titre) return p; };
   const large = (img, titre, sous, clic) => el('button', { class: 'et-large', type: 'button', onclick: clic }, el('img', { src: img, alt: '' }), el('span', {}, el('b', {}, titre), el('small', {}, sous)), svgIc('i-chevron'));
@@ -11,7 +11,7 @@ const PRIERES = (() => {
   const verset = ([b, c, v, f]) => {
     const t = el('p', { class: 'ct-verset', 'data-brut': '', dir: 'auto' }, '…');
     chapitreLangue(b, c).then(ch => { t.textContent = `« ${ch.slice(v - 1, f || v).filter(Boolean).join(' ')} »`; }).catch(() => { t.textContent = ''; });
-    return el('article', { class: 'co-verset' }, t, el('b', { 'data-brut': '' }, COEUR.refDe([b, c, v, f])));
+    return el('article', { class: 'co-verset' }, t, el('b', {}, COEUR.refDe([b, c, v, f])));
   };
 
   /* ================= Prières par thème ================= */
@@ -29,7 +29,7 @@ const PRIERES = (() => {
     const liste = (nom, P) => {
       haut();
       corps.replaceChildren(el('button', { class: 'btn', type: 'button', onclick: accueil }, '‹ Tous les thèmes'), el('h3', { class: 'et-titre' }, nom),
-        P.length ? el('div', { class: 'et-lignes' }, P.map((p, i) => el('button', { class: 'et-ligne', type: 'button', onclick: () => prier(nom, P, i) }, el('b', {}, p[0]), el('small', { 'data-brut': '' }, COEUR.refDe(p[1]))))) : el('p', { class: 'ct-vide' }, 'Aucune prière gardée pour le moment.'));
+        P.length ? el('div', { class: 'et-lignes' }, P.map((p, i) => el('button', { class: 'et-ligne', type: 'button', onclick: () => prier(nom, P, i) }, el('b', {}, p[0]), el('small', {}, COEUR.refDe(p[1]))))) : el('p', { class: 'ct-vide' }, 'Aucune prière gardée pour le moment.'));
     };
     const prier = (nom, P, i) => {
       haut();
@@ -66,7 +66,7 @@ const PRIERES = (() => {
   }
   async function livreEn(n) {
     try { await charger(); } catch (e) { toast('Connecte-toi à internet une première fois'); return; }
-    const { corps } = pageCulte('Avant de lire ce livre'); corps.append(el('div', { class: 'ct-affiche' }, el('img', { src: `img/scenes/${String(n).padStart(2, '0')}.webp`, alt: '' }), el('div', {}, el('h3', { 'data-brut': '' }, livre(n).name))), ...lignes(n));
+    const { corps } = pageCulte('Avant de lire ce livre'); corps.append(el('div', { class: 'ct-affiche' }, el('img', { src: `img/scenes/${String(n).padStart(2, '0')}.webp`, alt: '' }), el('div', {}, el('h3', {}, livre(n).name))), ...lignes(n));
   }
   return { page, carteLivre, livreEn };
 })();

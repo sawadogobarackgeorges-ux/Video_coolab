@@ -3,7 +3,7 @@
 const SAVOIR = (() => {
   const deux = n => String(n).padStart(2, '0');
   const cache = {};
-  const charger = u => cache[u] = cache[u] || fetch(`data/${u}.json?v=5.75`).then(r => { if (!r.ok) throw new Error('reseau'); return r.json(); }).catch(e => { delete cache[u]; throw e; });
+  const charger = u => cache[u] = cache[u] || fetch(`data/${u}.json?v=5.76`).then(r => { if (!r.ok) throw new Error('reseau'); return r.json(); }).catch(e => { delete cache[u]; throw e; });
   const titreRef = ([b, c, v]) => `${livre(b).name} ${c}${v ? ':' + v : ''}`;
   const aller = ([b, c, v]) => { document.querySelectorAll('.eg-page,.al-feuille').forEach(x => x.remove()); ouvrirRef({ dataset: { b, c, v } }); };
   const affiche = (img, titre, texte) => el('div', { class: 'ct-affiche' }, el('img', { src: img, alt: '' }), el('div', {}, el('h3', {}, titre), el('p', {}, texte)));
@@ -20,7 +20,7 @@ const SAVOIR = (() => {
     const ouvrir = (m, bouton) => {
       corps.querySelectorAll('.sv-mot.on').forEach(x => x.classList.remove('on')); bouton.classList.add('on');
       const l = L[m.n], lieux = el('div', { class: 'et-lignes' });
-      const ligne = r => el('button', { class: 'et-ligne', type: 'button', onclick: () => aller(r) }, el('b', { 'data-brut': '' }, titreRef(r)), el('small', { 'data-brut': '' }, '…'));
+      const ligne = r => el('button', { class: 'et-ligne', type: 'button', onclick: () => aller(r) }, el('b', {}, titreRef(r)), el('small', { 'data-brut': '' }, '…'));
       const montrer = async (R, total) => {
         lieux.replaceChildren(el('p', { class: 'petit' }, total > R.length ? `${total} versets, voici les ${R.length} premiers` : total > 1 ? `${total} versets` : '1 verset'), ...R.map(ligne));
         R.forEach(async (r, i) => { const t = (await chapitreLangue(r[0], r[1]).catch(() => []))[r[2] - 1]; if (t) lieux.children[i + 1]?.querySelector('small')?.replaceChildren(t); });
@@ -48,7 +48,7 @@ const SAVOIR = (() => {
   const chemin = R => el('div', { class: 'et-frise' }, R.map(r => {
     const t = el('small', { 'data-brut': '', dir: 'auto' }, '…');
     chapitreLangue(r[0], r[1]).then(ch => { const x = ch[(r[2] || 1) - 1] || ''; t.textContent = x.length > 130 ? x.slice(0, 128) + '…' : x; }).catch(() => {});
-    return el('button', { class: 'et-ep', type: 'button', onclick: () => aller(r) }, el('img', { src: `img/scenes/${deux(r[0])}.webp`, alt: '', loading: 'lazy' }), el('span', {}, el('b', { 'data-brut': '' }, titreRef(r)), t));
+    return el('button', { class: 'et-ep', type: 'button', onclick: () => aller(r) }, el('img', { src: `img/scenes/${deux(r[0])}.webp`, alt: '', loading: 'lazy' }), el('span', {}, el('b', {}, titreRef(r)), t));
   }));
   async function personnages(depart = 'David') {
     let D; try { D = await charger('gens'); } catch (e) { toast('Connecte-toi à internet une première fois'); return; }
