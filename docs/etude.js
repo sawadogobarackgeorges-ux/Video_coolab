@@ -3,7 +3,7 @@
    Données : data/lieux.json (OpenBible.info, CC BY) et data/etude.json (écrites pour Parolia, versets à l'appui). */
 const ETUDE = (() => {
   const donnees = {};
-  const charger = nom => donnees[nom] = donnees[nom] || fetch(`data/${nom}.json?v=5.74`).then(r => { if (!r.ok) throw new Error('reseau'); return r.json(); }).catch(e => { delete donnees[nom]; throw e; });
+  const charger = nom => donnees[nom] = donnees[nom] || fetch(`data/${nom}.json?v=5.75`).then(r => { if (!r.ok) throw new Error('reseau'); return r.json(); }).catch(e => { delete donnees[nom]; throw e; });
   const refTexte = ([b, c, v, f]) => `${livre(b).name} ${c}:${v}${f > v ? '-' + f : ''}`;
   const allerRef = ([b, c, v]) => { document.querySelectorAll('.eg-page,.al-feuille').forEach(x => x.remove()); ouvrirRef({ dataset: { b, c, v } }); };
   const vignette = (img, titre, sous, clic) => el('button', { class: 'et-carte', type: 'button', onclick: clic }, el('img', { src: img, alt: '', loading: 'lazy' }), el('span', {}, el('b', {}, titre), el('small', {}, sous)));
