@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>My Little Life</title>
+<meta name="claude:search" content="My Little Life is a children's dollhouse game in French, in the genre of pretend-play avatar town games. Players pick a place on an illustrated city map, such as a home, restaurants, shops, a hospital, a farm or a beach, then drag characters, animals, food and toys around, sit them down, feed them, and create their own characters with hair and clothes. Pastel cartoon look.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="icon" href="images/icone.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="jeu">
+  <section id="titre" class="ecran">
+    <div class="cadre">
+      <video id="film" src="images/debut.mp4" poster="images/titre.jpg" muted playsinline preload="auto" aria-label="My Little Life"></video>
+      <button id="jouer" aria-label="Jouer"></button>
+    </div>
+  </section>
+
+  <section id="carte" class="ecran" hidden>
+    <div id="defile"><div id="plan"><img src="images/carte.webp" alt="Plan de la ville" draggable="false"><div id="reperes"></div></div></div>
+    <nav class="haut"><button class="rond" data-va="titre" data-ic="gauche" aria-label="Retour au titre"></button><h2>Où va-t-on ?</h2><button class="rond" data-perso data-ic="perso" aria-label="Créer mon personnage"></button><button class="rond" data-son aria-label="Son"></button></nav>
+    <div id="feuille" hidden><div class="carton"><header><h2 id="nomQuartier"></h2><button class="rond" id="fermer" data-ic="ferme" aria-label="Fermer"></button></header><div id="vignettes"></div></div></div>
+  </section>
+
+  <section id="lieu" class="ecran" hidden>
+    <div id="scene"><div id="cam"><img id="fond" alt="" draggable="false"><div id="monde"></div></div></div>
+    <nav class="haut"><button class="rond" data-va="carte" data-ic="plan" aria-label="Retour au plan"></button><h2 id="nomLieu"></h2><button class="rond" id="manette" data-ic="manette" aria-label="Afficher ou cacher le joystick"></button><button class="rond" id="ranger" data-ic="refaire" aria-label="Remettre ce lieu en ordre"></button><button class="rond" data-son aria-label="Son"></button><button class="rond" id="ouvrirTiroir" data-ic="tiroir" aria-label="Ouvrir ou fermer le tiroir"></button></nav>
+    <button class="porte gauche" id="avant" data-ic="gauche" aria-label="Lieu précédent"></button><button class="porte droite" id="apres" data-ic="droite" aria-label="Lieu suivant"></button>
+    <div id="zoom"><button class="rond" id="zplus" data-ic="plus" aria-label="Zoomer"></button><button class="rond" id="zmoins" data-ic="moins" aria-label="Dézoomer"></button></div>
+    <div id="pad" hidden><div id="joy" aria-label="Joystick"><div id="bille"></div></div><div id="gachettes"><button id="danser">Danser</button><button id="courir" aria-pressed="false">Courir</button><button id="poser" hidden>Poser</button><button id="faire" class="vide"></button></div></div>
+    <aside id="tiroir"><div id="onglets" role="tablist"></div><div id="rayon"></div><p id="corbeille">Lâche ici pour ranger</p></aside>
+  </section>
+
+  <section id="createur" class="ecran" hidden>
+    <div id="apercu"><canvas id="modele" width="450" height="595"></canvas><label for="nomPerso">Son nom</label><input id="nomPerso" maxlength="16" autocomplete="off"><div class="actions"><button id="auHasard" class="pilule clair">Au hasard</button><button id="supprimer" class="pilule clair">Supprimer</button></div></div>
+    <div id="choix"><div id="rubriques" role="tablist"></div><div id="options"></div><div class="actions fin"><button id="annuler" class="pilule clair">Annuler</button><button id="garder" class="pilule">C’est prêt</button></div></div>
+  </section>
+  <div id="voile"></div>
+  <p id="mot" role="status"></p>
+</main>
+<script src="lieux.js"></script>
+<script src="poses.js"></script>
+<script src="mannequin.js"></script>
+<script src="jeu.js"></script>
+</body>
+</html>
