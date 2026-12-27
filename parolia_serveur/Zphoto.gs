@@ -86,15 +86,16 @@ image: String(r[3]),
 };
 });
 const connus = d.connus || {};
-const qui = {}, photos = {};
+// « qui » sert aussi à bloquer quelqu'un
+const qui = {}, photos = {}, codes = {};
 (g ? lignes(g, 3) : []).forEach((r) => {
 const id = String(r[0]);
 if (!veut[id]) return;
-const p = parMail[
-String(r[2]).toLowerCase()];
-if (!p) return;
-qui[id] = p.code;
-if (Number(connus[p.code]) !== p.v)
+const e = String(r[2]).toLowerCase();
+codes[e] = codes[e] || codeDe(e);
+qui[id] = codes[e];
+const p = parMail[e];
+if (p && Number(connus[p.code]) !== p.v)
 photos[p.code] = {
 v: p.v, image: p.image };
 });
@@ -261,11 +262,37 @@ return { ok: true };
 }
 return { ok: false };
 }
-return {
+// Un message ou un prénom qui commence par
+// « = » serait une formule du tableur
+const propre = {};
+['commu_poster', 'defi_envoyer',
+'lec_proposer'].forEach((a) => {
+const vrai = PAROLIA_PLUS[a];
+if (!vrai) return;
+const net = (t) => String(t || '')
+.replace(/^[=+\-@\s]+/, '');
+propre[a] = (d) => vrai(Object.assign({}, d, {
+prenom: net(d.prenom),
+texte: net(d.texte),
+parent: net(d.parent),
+}));
+});
+return Object.assign(propre, {
 photo_lire: lire,
 photo_mettre: mettre,
 photo_retirer: retirer,
 photo_signaler: signaler,
-};
+});
 })());
+// La même protection pour l'inscription
+if (typeof inscrire === 'function')
+inscrire = (function (vrai) {
+const net = (t) => String(t || '')
+.replace(/^[=+\-@\s]+/, '');
+return (d) => vrai(Object.assign({}, d, {
+prenom: net(d.prenom),
+email: net(d.email),
+appareil: net(d.appareil),
+}));
+})(inscrire);
 // FIN : tout est bien collé

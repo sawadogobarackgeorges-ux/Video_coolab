@@ -107,15 +107,16 @@ image: String(r[3]),
 };
 });
 const connus = d.connus || {};
-const qui = {}, photos = {};
+// « qui » sert aussi à bloquer quelqu&#x27;un
+const qui = {}, photos = {}, codes = {};
 (g ? lignes(g, 3) : []).forEach((r) =&gt; {
 const id = String(r[0]);
 if (!veut[id]) return;
-const p = parMail[
-String(r[2]).toLowerCase()];
-if (!p) return;
-qui[id] = p.code;
-if (Number(connus[p.code]) !== p.v)
+const e = String(r[2]).toLowerCase();
+codes[e] = codes[e] || codeDe(e);
+qui[id] = codes[e];
+const p = parMail[e];
+if (p &amp;&amp; Number(connus[p.code]) !== p.v)
 photos[p.code] = {
 v: p.v, image: p.image };
 });
@@ -282,13 +283,39 @@ return { ok: true };
 }
 return { ok: false };
 }
-return {
+// Un message ou un prénom qui commence par
+// « = » serait une formule du tableur
+const propre = {};
+[&#x27;commu_poster&#x27;, &#x27;defi_envoyer&#x27;,
+&#x27;lec_proposer&#x27;].forEach((a) =&gt; {
+const vrai = PAROLIA_PLUS[a];
+if (!vrai) return;
+const net = (t) =&gt; String(t || &#x27;&#x27;)
+.replace(/^[=+\-@\s]+/, &#x27;&#x27;);
+propre[a] = (d) =&gt; vrai(Object.assign({}, d, {
+prenom: net(d.prenom),
+texte: net(d.texte),
+parent: net(d.parent),
+}));
+});
+return Object.assign(propre, {
 photo_lire: lire,
 photo_mettre: mettre,
 photo_retirer: retirer,
 photo_signaler: signaler,
-};
+});
 })());
+// La même protection pour l&#x27;inscription
+if (typeof inscrire === &#x27;function&#x27;)
+inscrire = (function (vrai) {
+const net = (t) =&gt; String(t || &#x27;&#x27;)
+.replace(/^[=+\-@\s]+/, &#x27;&#x27;);
+return (d) =&gt; vrai(Object.assign({}, d, {
+prenom: net(d.prenom),
+email: net(d.email),
+appareil: net(d.appareil),
+}));
+})(inscrire);
 // FIN : tout est bien collé
 </textarea>
 <p>Une fois collé, la dernière ligne doit être : <b>// FIN : tout est bien collé</b></p>

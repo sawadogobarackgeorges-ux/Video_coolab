@@ -1331,12 +1331,14 @@ async function quizLangue(theme) {
   return qs.slice(0, 10).map(q => ({ n: Z.niveau, th: theme, ...q }));
 }
 async function lancerQuiz(theme) {
+  const essai = Z.essai = (Z.essai || 0) + 1;
   try { await chargerQuiz(); } catch (e) { toast(ERREURS_COM.reseau); return; }
   Z.theme = theme;
   let pool = QUIZ.filter(q => (theme === 'mix' || q.th === theme));
   const exact = pool.filter(q => q.n === Z.niveau), autres = pool.filter(q => q.n !== Z.niveau && Math.abs(q.n - Z.niveau) <= 1);
   Z.qs = [...melanger(exact), ...melanger(autres)].slice(0, 10); melanger(Z.qs);
   if (langueChoisie() !== 'fr') { const l = await quizLangue(theme); if (l.length >= 5) Z.qs = l; }
+  if (Z.essai !== essai) return; // la personne a quitté pendant la préparation
   Z.mode = 'theme';
   Object.assign(Z, { i: 0, score: 0, combo: 0, bonnes: 0, fini: false, joker5050: true, jokerPlus: true });
   $('#quizAccueil').classList.add('cache'); $('#quizFin').classList.add('cache'); $('#quizJeu').classList.remove('cache');
@@ -1416,7 +1418,7 @@ function finQuiz() {
   faitEtape('quiz');
   Z.fini = true; clearInterval(Z.minuteur);
   if (Z.mode === 'niveau') return finNiveau();
-  $('#qfSuivant').classList.add('cache');
+  $('#qfSuivant').classList.add('cache'); $('#qfRejouer').textContent = 'Rejouer';
   const n = Z.qs.length, taux = Z.bonnes / n, et = taux >= .9 ? 3 : taux >= .6 ? 2 : taux >= .3 ? 1 : 0;
   const q = etat.quiz, cle = `${Z.theme}-${Z.niveau}`, record = Z.score > q.record;
   noterJour('quiz'); q.parties++; q.bonnes += Z.bonnes; q.total += n; q.etoiles[cle] = Math.max(q.etoiles[cle] || 0, et); if (record) q.record = Z.score; sauver();
@@ -1513,7 +1515,7 @@ async function questionsVerset(b, nb, d = 1) {
     const pool = [...new Set(mots(chap[Math.floor(Math.random() * chap.length)].join(' ') + ' ' + vs.join(' ')))].filter(w => w.toLowerCase() !== bon.toLowerCase());
     if (pool.length < 3) continue;
     const faux = melanger(pool).slice(0, 3);
-    res.push({ q: `Complète le verset : « ${txt.replace(new RegExp(`(^|[^\\p{L}])${bon}(?![\\p{L}])`, 'u'), '$1_____')} »`, r: [bon, ...faux], ref, x: `« ${txt} »`, s: '✍️📖💡' });
+    res.push({ q: `Complète le verset : « ${txt.replace(new RegExp(`(^|[^\\p{L}])${bon.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'u'), '$1_____')} »`, r: [bon, ...faux], ref, x: `« ${txt} »`, s: '✍️📖💡' });
   }
   return res;
 }
@@ -2092,7 +2094,7 @@ const PORTRAITS = (() => {
     const connus = Object.fromEntries(Object.entries(garde.photos).map(([c, p]) => [c, p.v]));
     const r = await serveur('photo_lire', { genre, ids: ids.slice(-400), connus });
     if (!r.ok) { if (r.erreur === 'action inconnue') absent = true; else delete dernier[genre]; majReglage(); return false; }
-    const avant = JSON.stringify(ids.map(de));
+    const vu = i => [de(i), (etat.personnesBloquees || []).includes(code(i))], avant = JSON.stringify(ids.map(vu));
     ids.forEach(i => delete garde.qui[i]);
     Object.assign(garde.qui, r.qui); Object.assign(garde.photos, r.photos);
     // On ne garde que les 600 derniers messages et leurs photos
@@ -2101,7 +2103,7 @@ const PORTRAITS = (() => {
     garde.photos = Object.fromEntries(Object.entries(garde.photos).filter(([c]) => utiles.has(c)));
     garder(); disponible = true; majReglage();
     if (etat.photoPublique && etat.photoAEnvoyer) envoyer(true); else if (etat.photoARetirer) retirer();
-    return JSON.stringify(ids.map(de)) !== avant;
+    return JSON.stringify(ids.map(vu)) !== avant;
   }
   let disponible = false;
   function majReglage() {
@@ -2153,7 +2155,12 @@ const PORTRAITS = (() => {
     etat.photosCachees = [...cachees(), code].slice(-300); sauver();
     serveur('photo_signaler', { email: etat.email, code }); toast('Merci, c\'est signalé et caché pour toi 🛡️');
   }
-  return { de, chercher, envoyer, retirer, proposer, signaler, majReglage };
+  const code = id => garde.qui[id] || '';
+  function bloquer(id) {
+    etat.personnesBloquees = [...(etat.personnesBloquees || []), code(id)].slice(-300); sauver();
+    toast('Tu ne verras plus ce que cette personne partage');
+  }
+  return { de, code, bloquer, chercher, envoyer, retirer, proposer, signaler, majReglage };
 })();
 // Un carré de la taille voulue, en JPEG. Marche aussi avec la photo du compte Google.
 function reduireImage(source, taille, qualite) {
@@ -2312,7 +2319,7 @@ async function ouvrirRef(a) {
   const b = +a.dataset.b, c = +a.dataset.c, v = +a.dataset.v;
   await ouvrirChapitre(b, c);
   if (v) setTimeout(() => {
-    const s = document.querySelectorAll('#lireContenu .texte-chapitre .v')[v - 1];
+    const s = [...document.querySelectorAll('#lireContenu .texte-chapitre .v')].filter(x => +x.querySelector('sup').textContent <= v).pop();
     if (s) { s.scrollIntoView({ behavior: 'smooth', block: 'center' }); s.classList.add('ia-eclaire'); setTimeout(() => s.classList.remove('ia-eclaire'), 2600); }
   }, 350);
 }
@@ -2547,7 +2554,7 @@ function afficherMenu() {
 }
 // Prier ensemble, salle vocale, invitations : fichier chargé à la demande
 async function ensemble(page, ...args) {
-  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.73'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.74'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (window.ENSEMBLE) ENSEMBLE[page](...args); else toast('Pas de connexion internet.');
 }
 const monCode = () => { if (!etat.code) { etat.code = crypto.randomUUID(); sauver(); } return etat.code; };
@@ -2561,7 +2568,7 @@ function direInvitation() {
   rpc('invitation_arrivee', { p_ami: monCode(), p_par: etat.invitePar }).then(() => { etat.inviteDit = true; sauver(); }).catch(() => {});
 }
 async function eglises() {
-  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.73'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.74'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirEglises === 'function') ouvrirEglises(); else toast('Pas de connexion internet.');
 }
 let iaOccupe = false;
@@ -2974,7 +2981,7 @@ async function lancerReseau() {
     $('#commuOnglets').replaceChildren(...[['fil', 'Fil'], ['groupes', 'Groupes'], ['defis', 'Défis'], ['profil', 'Profil']].map(([k, t]) => el('button', { 'data-r': k, onclick: () => { if (R.moi || k === 'defis') allerR({ nom: k }); } }, t, k === 'defis' ? el('b', { id: 'defiBadge', class: 'cache' }) : null)));
     v.append(el('div', { id: 'reseau' }));
   }
-  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.73'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.74'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirReseau !== 'function') { $('#reseau').replaceChildren(el('div', { class: 'commu-vide' }, el('h3', {}, 'Pas de connexion'), el('p', {}, 'Vérifie ta connexion internet, puis réessaie.'), el('button', { class: 'btn principal', onclick: lancerReseau }, 'Réessayer'))); return; }
   ouvrirReseau();
 }
@@ -3008,9 +3015,10 @@ const couleurNom = n => `hsl(${[...(n || '?')].reduce((a, c) => a + c.charCodeAt
 const prie = () => (etat.commuPrie = etat.commuPrie || {});
 const reponseEnCours = () => [...document.querySelectorAll('#commuFil input')].some(i => i.value || i === document.activeElement);
 async function chargerCommu(silence = false) {
-  if (COM.charge) return; COM.charge = true;
+  if (COM.charge) { if (!silence) COM.encore = true; return; } COM.charge = true;
   const r = await serveur('commu_lire', { email: etat.email });
   COM.charge = false;
+  if (COM.encore) { COM.encore = false; if (r.ok) return chargerCommu(); } // un message vient d'être publié : on relit
   if (r.ok) {
     COM.posts = r.posts || []; COM.reponses = r.reponses || []; COM.erreur = ''; COM.vieux = false;
     try { localStorage.setItem('parolia-commu', JSON.stringify({ p: COM.posts.slice(0, 60), r: COM.reponses.slice(0, 200) })); } catch (e) {}
@@ -3067,8 +3075,7 @@ function dessinerCommu() {
       COM.erreur === 'reseau' ? null : el('button', { class: 'commu-verif', onclick: e => verifierServeurs(e.currentTarget) }, 'Voir pourquoi')));
     return;
   }
-  const caches = etat.commuCaches || [];
-  const liste = COM.posts.filter(p => (!COM.filtre || p.type === COM.filtre) && !caches.includes(p.id));
+  const liste = COM.posts.filter(p => (!COM.filtre || p.type === COM.filtre) && visibleCommu(p));
   if (!liste.length) {
     fil.replaceChildren(el('div', { class: 'commu-vide' }, el('div', { class: 'commu-vide-ic' }, '🌱'),
       el('h3', {}, 'Sois le premier !'), el('p', {}, 'Partage une prière ou un témoignage pour commencer la communauté.')));
@@ -3076,6 +3083,8 @@ function dessinerCommu() {
   }
   fil.replaceChildren(COM.vieux ? el('p', { class: 'petit commu-vieux' }, COM.vieux === 'reseau' ? 'Pas de connexion internet.' : 'Le serveur ne répond pas', ' ', 'Voici les derniers messages gardés.') : '', ...liste.map(carteCommu));
 }
+// Ni signalé par moi, ni écrit par une personne que j'ai bloquée
+const visibleCommu = p => !(etat.commuCaches || []).includes(p.id) && (p.moi || !(etat.personnesBloquees || []).includes(PORTRAITS.code(p.id)));
 function avatarCommu(p) {
   const photo = p.moi && etat.photo ? etat.photo : PORTRAITS.de(p.id);
   const lettre = (p.prenom || '?').trim().charAt(0).toUpperCase();
@@ -3085,7 +3094,7 @@ function avatarCommu(p) {
 }
 function carteCommu(p) {
   const [ic, nomType] = TYPES_COM[p.type] || TYPES_COM.encouragement;
-  const reps = COM.reponses.filter(r => r.parent === p.id);
+  const reps = COM.reponses.filter(r => r.parent === p.id && visibleCommu(r));
   const dejaPrie = !!prie()[p.id];
   const boutonPrier = el('button', { class: 'commu-act' + (dejaPrie ? ' on' : ''), onclick: async e => {
     const b = e.currentTarget, annuler = !!prie()[p.id];
@@ -3097,7 +3106,8 @@ function carteCommu(p) {
   } }, p.type === 'priere' ? '🙏 Je prie' : '🙌 Amen', el('b', {}, p.prieres ? String(p.prieres) : ''));
   const zoneRep = el('div', { class: 'commu-reponses' + (COM.ouverts[p.id] ? '' : ' cache') },
     ...reps.map(r => el('div', { class: 'commu-rep' }, avatarCommu(r),
-      el('div', {}, el('p', { class: 'commu-rep-tete' }, el('b', {}, r.prenom), el('small', {}, ' · ' + ilYa(r.t))), el('p', {}, r.texte)))),
+      el('div', {}, el('p', { class: 'commu-rep-tete' }, el('b', {}, r.prenom), el('small', {}, ' · ' + ilYa(r.t))), el('p', {}, r.texte)),
+      el('button', { class: 'commu-act commu-plus', 'aria-label': 'Plus', onclick: () => menuCommu(r) }, '⋯'))),
     formReponse(p));
   const plus = el('button', { class: 'commu-act commu-plus', 'aria-label': 'Plus', onclick: () => menuCommu(p) }, '⋯');
   return el('article', { class: `commu-post t-${p.type}` },
@@ -3132,14 +3142,17 @@ function menuCommu(p) {
     p.moi ? el('button', { class: 'btn large', onclick: async () => {
       if (!confirm('Supprimer ton message ?')) return;
       fermer(); const r = await serveur('commu_supprimer', { id: p.id, email: etat.email });
-      if (r.ok) { COM.posts = COM.posts.filter(x => x.id !== p.id); dessinerCommu(); toast('Message supprimé'); } else toast('Impossible de supprimer');
+      if (r.ok) { COM.posts = COM.posts.filter(x => x.id !== p.id); COM.reponses = COM.reponses.filter(x => x.id !== p.id); dessinerCommu(); toast('Message supprimé'); } else toast('Impossible de supprimer');
     } }, '🗑️ Supprimer mon message')
       : el('button', { class: 'btn large', onclick: async () => {
         fermer(); etat.commuCaches = [...(etat.commuCaches || []), p.id]; sauver();
-        await serveur('commu_signaler', { id: p.id, email: etat.email });
-        COM.posts = COM.posts.filter(x => x.id !== p.id); dessinerCommu();
-        toast('Merci, le message est signalé et caché pour toi 🛡️');
+        dessinerCommu(); toast('Merci, le message est signalé et caché pour toi 🛡️');
+        serveur('commu_signaler', { id: p.id, email: etat.email });
       } }, '🚩 Signaler ce message'),
+    !p.moi && PORTRAITS.code(p.id) ? el('button', { class: 'btn large', onclick: () => {
+      if (!confirm(`Ne plus voir les messages de ${p.prenom} ?`)) return;
+      fermer(); PORTRAITS.bloquer(p.id); dessinerCommu();
+    } }, '🚫 Bloquer cette personne') : null,
     !p.moi && PORTRAITS.de(p.id) ? el('button', { class: 'btn large', onclick: () => { fermer(); PORTRAITS.signaler(p.id); dessinerCommu(); } }, '🚩 Signaler sa photo') : null,
     el('button', { class: 'al-stop', onclick: fermer }, 'Fermer'));
   f.append(boite); f.addEventListener('click', e => { if (e.target === f) fermer(); });
@@ -3371,13 +3384,14 @@ const LIEN_WHATSAPP = ''; // lien d'invitation du groupe WhatsApp Parolia (à re
 const DEFI_N = 5, DEFI_TEMPS = 15;
 
 async function questionsDefi(ids) {
-  const Q = await chargerQuiz();
+  let Q = []; try { Q = await chargerQuiz(); } catch (e) { toast(ERREURS_COM.reseau); }
   if (!ids) ids = melanger([...Q.keys()]).slice(0, DEFI_N);
   return { ids, qs: ids.map(i => Q[i]).filter(Boolean) };
 }
 
 // Joue un défi : renvoie le score (0..5) quand c'est fini, ou null si abandon
 function jouerDefi(qs, info = {}) {
+  if (!qs.length) return Promise.resolve(null);
   return new Promise(fin => {
     let i = 0, score = 0, minuteur = null;
     const f = el('div', { class: 'df-jeu' });
@@ -3756,11 +3770,16 @@ async function tempsCalme() {
     el('div', { class: 'tc-durees' }, ...[5, 15, 30].map(m => el('button', { onclick: () => lancer(m) }, el('b', {}, String(m)), el('small', {}, 'minutes')))),
     el('button', { class: 'lien tc-plus-tard', onclick: fermer }, 'Plus tard'));
 
+  let lance = false;
   async function lancer(min) {
-    faitEtape('prier'); vibrer(10);
+    if (lance) return; lance = true; vibrer(10);
     const liste = PSAUMES_CALMES[min], num = liste[numJour() % liste.length];
-    const ps = (await chapitreLangue(19, num)).slice(0, min === 5 ? 9 : min === 15 ? 18 : 40);
-    const ben = (await chapitreLangue(4, 6)).slice(23, 26).join(' ') || 'Que l\'Éternel te bénisse, et qu\'il te garde !';
+    const [psaume, nombres] = await Promise.all([[19, num], [4, 6]].map(x => chapitreLangue(...x).catch(() => [])));
+    if (!f.isConnected || !f.classList.contains('vu')) return; // fermé pendant le chargement
+    if (!psaume.length) { lance = false; toast(ERREURS_COM.reseau); return; }
+    faitEtape('prier');
+    const ps = psaume.slice(0, min === 5 ? 9 : min === 15 ? 18 : 40);
+    const ben = nombres.slice(23, 26).join(' ') || 'Que l\'Éternel te bénisse, et qu\'il te garde !';
     if (A.mode === 'aucune') { choisirAmbiance('louange'); musique = true; }
     const total = min * 60, debut = Date.now(); let ecoule = 0, dernier = Date.now(), phaseVue = -1, versetVu = -1;
     const anneau = el('div', { class: 'tc-anneau' }, el('b', {}, ''));
@@ -4097,7 +4116,7 @@ async function chargerXref(b) {
   return cacheXref[b];
 }
 async function texteRef(r) {
-  const ch = (await chargerLivre(r.b))[r.c - 1] || [];
+  const ch = await chapitreLangue(r.b, r.c);
   let fin = r.v;
   if (r.fin && !r.fin.includes('.')) fin = +r.fin;
   return ch.slice(r.v - 1, Math.min(fin, r.v + 5)).join(' ');
@@ -4252,7 +4271,8 @@ function momentPriere() { const h = new Date().getHours(); return h < 12 ? ['Pri
 async function priereDuJour() {
   if ($('.tc')) return;
   const [b, c, v, priere] = PRIERES_JOUR[numJour() % PRIERES_JOUR.length];
-  const t = (await chapitreLangue(b, c))[v - 1] || '', ref = `${livre(b).name} ${c}:${v}`;
+  let t = ''; try { t = (await chapitreLangue(b, c))[v - 1] || ''; } catch (e) { toast(ERREURS_COM.reseau); return; }
+  const ref = `${livre(b).name} ${c}:${v}`;
   const [titre, ic] = momentPriere(), n = numJour() % 66 + 1;
   const f = el('div', { class: 'tc pj' }, el('div', { class: 'pj-fond', style: `background-image:url(img/scenes/${String(n).padStart(2, '0')}.webp)` }));
   const boite = el('div', { class: 'tc-boite' }); f.append(boite); document.body.append(f);
@@ -4303,7 +4323,8 @@ const vignetteHistoire = (h, i) => el('button', { class: 'vignette hist-v', styl
 function afficherToutesHistoires() { $('#listeHistoires').replaceChildren(...HISTOIRES.map(vignetteHistoire)); }
 async function ouvrirHistoire(i) {
   const [nom, b, c, v1, v2, sous] = HISTOIRES[i], l = livre(b);
-  const vs = (await chapitreLangue(b, c)).slice(v1 - 1, v2), ref = `${l.name} ${c}:${v1}-${v2}`;
+  let vs; try { vs = (await chapitreLangue(b, c)).slice(v1 - 1, v2); } catch (e) { toast(ERREURS_COM.reseau); return; }
+  const ref = `${l.name} ${c}:${v1}-${v2}`;
   const img = `img/scenes/${String(b).padStart(2, '0')}.webp`;
   const f = el('div', { class: 'al-feuille' }), fermer = () => { taireVoix(); f.remove(); };
   const marquer = () => { etat.histVues = { ...(etat.histVues || {}), [i]: 1 }; sauver(); if ($('#v-histoires').classList.contains('active')) afficherToutesHistoires(); mission('histoire'); };
