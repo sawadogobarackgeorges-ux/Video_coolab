@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Yiriville</title>
+<meta name="claude:search" content="Yiriville is a children's dollhouse game in French, set in a colourful West African town. Players create characters, open places on a town map such as a house, a restaurant, a hair salon, a school, a market and a riverside, then drag characters and objects around, cook, dress up and draw. Bright cartoon look with thick outlines, in the genre of pretend-play avatar town games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="jeu">
+  <section id="titre" class="ecran">
+    <svg id="affiche" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+    <h1>Yiriville</h1>
+    <button id="jouer" aria-label="Jouer"><svg viewBox="0 0 100 100"><path d="M36 24 L78 50 L36 76Z" fill="#fff" stroke="#fff" stroke-width="10" stroke-linejoin="round"/></svg></button>
+    <button id="versCreer" class="pilule">Créer un personnage</button>
+  </section>
+
+  <section id="carte" class="ecran" hidden>
+    <div id="defile"><svg id="ville" role="group" aria-label="Carte de la ville"></svg></div>
+    <nav class="haut"><button class="rond" data-va="titre" aria-label="Retour au titre"></button><h2>Où va-t-on ?</h2><button class="rond" data-nuit aria-label="Jour ou nuit"></button><button class="rond" data-son aria-label="Son"></button></nav>
+  </section>
+
+  <section id="lieu" class="ecran" hidden>
+    <svg id="scene"><g id="cam"><g id="fond"></g><g id="monde"></g><g id="ombre" pointer-events="none"></g></g></svg>
+    <nav class="haut"><button class="rond" data-va="carte" aria-label="Retour à la carte"></button><h2 id="nomLieu"></h2><button class="rond" id="ranger" aria-label="Remettre ce lieu en ordre"></button><button class="rond" data-nuit aria-label="Jour ou nuit"></button><button class="rond" data-son aria-label="Son"></button><button class="rond" id="ouvrirTiroir" aria-label="Ouvrir ou fermer le tiroir"></button></nav>
+    <aside id="tiroir">
+      <div id="onglets" role="tablist"></div>
+      <div id="rayon"></div>
+      <p id="corbeille">Lâche ici pour ranger</p>
+    </aside>
+  </section>
+
+  <section id="createur" class="ecran" hidden>
+    <div id="apercu"><svg id="modele" viewBox="-150 -320 300 350" aria-hidden="true"></svg><label for="nomPerso">Son nom</label><input id="nomPerso" maxlength="16" autocomplete="off"><div class="actions"><button id="hasard" class="pilule clair">Au hasard</button><button id="supprimer" class="pilule clair">Supprimer</button></div></div>
+    <div id="choix"><div id="rubriques" role="tablist"></div><div id="options"></div><div class="actions fin"><button id="annuler" class="pilule clair">Annuler</button><button id="garder" class="pilule">C’est prêt</button></div></div>
+  </section>
+  <p id="mot" role="status"></p>
+</main>
+<script src="art.js"></script>
+<script src="lieux.js"></script>
+<script src="jeu.js"></script>
+</body>
+</html>
