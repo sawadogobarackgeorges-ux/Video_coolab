@@ -2094,3 +2094,9 @@ html.lecture-facile.lecture-facile{--serif:'OpenDyslexic','Jakarta',sans-serif;-
 .pr-livre{margin:0 0 16px}.pr-livre>summary{list-style:none;cursor:pointer;margin:0}.pr-livre>summary::-webkit-details-marker{display:none}.pr-livre>summary>svg{transition:transform .2s}.pr-livre[open]>summary>svg{transform:rotate(90deg)}
 .pr-ouvert{display:grid;gap:14px;padding:16px 4px 6px}.pr-ouvert p{margin:0}.pr-sujet{font-family:var(--serif);font-size:1.15rem;line-height:1.6;margin:0}
 .pr-fiche{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:0}.pr-fiche>div{padding:12px 14px;border-radius:16px;background:var(--surface2)}.pr-fiche dt{font-size:13px;font-weight:700;color:var(--bleu)}.pr-fiche dd{margin:3px 0 0;line-height:1.45}
+
+/* Préparer une prédication (5.72) */
+.pc-form{display:grid;gap:14px}.pc-form label{display:grid;gap:6px;font-weight:700;min-width:0}.pc-form .r-champ,.pc-form .vd-lien,.pc-form textarea{width:100%;margin:0;min-width:0;font-weight:400}.pc-deux{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
+.pc-texte{min-height:60vh;width:100%;line-height:1.6}
+.pc-pupitre .ct-riche{line-height:1.6}.pc-pupitre .ct-riche h4{font-size:1.15em}.pc-pupitre .ct-riche :is(p,li,blockquote){font-size:1em}
+.pc-temps{margin-inline-start:auto;font-variant-numeric:tabular-nums;white-space:nowrap}.pc-temps.fini{color:#d33}.pc-pupitre .eg-haut h2{display:none}
