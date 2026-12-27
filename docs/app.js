@@ -1142,10 +1142,10 @@ async function demarrer() {
   $('#pDeconnexion').onclick = () => {
     if (!confirm('Se déconnecter de Parolia sur cet appareil ?')) return;
     try { window.google && google.accounts && google.accounts.id.disableAutoSelect(); } catch (e) {}
-    etat.email = ''; etat.prenom = ''; etat.photo = ''; sauver();
+    etat.email = ''; etat.prenom = ''; etat.photo = ''; delete etat.photoPublique; etat.photoAEnvoyer = etat.photoARetirer = false; sauver();
     toast('Tu es déconnecté 👋'); setTimeout(() => location.reload(), 700);
   };
-  $('#pEffacer').onclick = () => { if (confirm('Effacer ton prénom, ta progression, tes favoris et tes réglages ?')) { localStorage.removeItem(CLE); caches.delete('lumi-config'); location.reload(); } };
+  $('#pEffacer').onclick = async () => { if (confirm('Effacer ton prénom, ta progression, tes favoris et tes réglages ?')) { await Promise.race([PORTRAITS.retirer(), new Promise(ok => setTimeout(ok, 4000))]); localStorage.removeItem(CLE); caches.delete('lumi-config'); location.reload(); } };
 
   verifierRappels(); setInterval(verifierRappels, 60 * 1000);
   verifierAlarmes(); setInterval(verifierAlarmes, 15 * 1000);
@@ -2070,6 +2070,106 @@ function majAvatars() {
   });
   const r = $('#pPhotoRetirer');
   if (r) r.classList.toggle('cache', !etat.photo);
+  PORTRAITS.majReglage();
+}
+// Portraits de la Communauté : chacun choisit de montrer sa photo aux autres.
+// Le serveur donne la photo de l'auteur de chaque message (parolia_serveur/Zphoto.gs).
+const PORTRAITS = (() => {
+  let garde = { qui: {}, photos: {} }, absent = false, dernier = {}, occupe = false;
+  try { garde = { ...garde, ...JSON.parse(localStorage.getItem('parolia-portraits')) }; } catch (e) {}
+  const garder = () => { try { localStorage.setItem('parolia-portraits', JSON.stringify(garde)); } catch (e) {} };
+  const cachees = () => etat.photosCachees || [];
+  function de(id) {
+    const code = garde.qui[id], p = code && !cachees().includes(code) && garde.photos[code];
+    return p && /^[A-Za-z0-9+/=]+$/.test(p.image) ? 'data:image/jpeg;base64,' + p.image : '';
+  }
+  // Vrai si une photo a changé. Pas plus d'une demande toutes les 5 minutes sans nouveau message.
+  async function chercher(genre, ids) {
+    if (absent || !ids.length) return false;
+    const cle = genre + ids.join();
+    if (dernier[genre]?.cle === cle && Date.now() - dernier[genre].t < 300000) return false;
+    dernier[genre] = { cle, t: Date.now() };
+    const connus = Object.fromEntries(Object.entries(garde.photos).map(([c, p]) => [c, p.v]));
+    const r = await serveur('photo_lire', { genre, ids: ids.slice(-400), connus });
+    if (!r.ok) { if (r.erreur === 'action inconnue') absent = true; else delete dernier[genre]; majReglage(); return false; }
+    const avant = JSON.stringify(ids.map(de));
+    ids.forEach(i => delete garde.qui[i]);
+    Object.assign(garde.qui, r.qui); Object.assign(garde.photos, r.photos);
+    // On ne garde que les 600 derniers messages et leurs photos
+    garde.qui = Object.fromEntries(Object.entries(garde.qui).slice(-600));
+    const utiles = new Set(Object.values(garde.qui));
+    garde.photos = Object.fromEntries(Object.entries(garde.photos).filter(([c]) => utiles.has(c)));
+    garder(); disponible = true; majReglage();
+    if (etat.photoPublique && etat.photoAEnvoyer) envoyer(true); else if (etat.photoARetirer) retirer();
+    return JSON.stringify(ids.map(de)) !== avant;
+  }
+  let disponible = false;
+  function majReglage() {
+    const l = $('#lignePhotoPublique'); if (!l) return;
+    l.classList.toggle('cache', !(etat.photo && etat.email && (disponible || etat.photoPublique)));
+    $('#pPhotoPublique').checked = !!etat.photoPublique;
+  }
+  const REFUS = {
+    refuse: 'Cette photo n\'est pas acceptée dans la Communauté. Choisis-en une autre.',
+    bloquee: 'Ta photo a été signalée. Elle reste cachée aux autres.',
+    limite: 'Tu as beaucoup changé de photo aujourd\'hui. Réessaie demain 🙏',
+    compte: 'Connecte-toi avec ton email pour montrer ta photo.'
+  };
+  async function envoyer(discret = false) {
+    if (occupe || !etat.photo) return; occupe = true;
+    etat.photoPublique = true; etat.photoAEnvoyer = true; sauver(); majReglage();
+    if (!discret) toast('Vérification de ta photo…');
+    const envoyee = etat.photo;
+    let image = ''; try { image = (await reduireImage(envoyee, 128, 0.75)).split(',')[1]; } catch (e) {}
+    const r = image ? await serveur('photo_mettre', { email: etat.email, photo: image }) : { ok: false, erreur: 'refuse' };
+    occupe = false;
+    if (!etat.photoPublique) { retirer(); return; } // retirée pendant l'envoi
+    if (etat.photo !== envoyee) { envoyer(discret); return; } // changée pendant l'envoi
+    if (r.ok) { etat.photoAEnvoyer = false; toast('Les autres voient maintenant ta photo ✓'); }
+    else if (REFUS[r.erreur]) { etat.photoPublique = etat.photoAEnvoyer = false; toast(REFUS[r.erreur]); serveur('photo_retirer', { email: etat.email }); }
+    else if (!discret) toast('Ta photo sera envoyée un peu plus tard.');
+    sauver(); majReglage();
+  }
+  async function retirer() {
+    if (!etat.photoPublique && !etat.photoARetirer && !occupe) return;
+    etat.photoPublique = etat.photoAEnvoyer = false; etat.photoARetirer = true; sauver(); majReglage();
+    if (occupe) return;
+    const r = await serveur('photo_retirer', { email: etat.email });
+    if (r.ok) { etat.photoARetirer = false; sauver(); }
+  }
+  // Demandé une seule fois, après une publication
+  function proposer() {
+    if (!disponible || !etat.photo || etat.photoPublique !== undefined || document.querySelector('.al-feuille')) return;
+    const f = el('div', { class: 'al-feuille' }), choisir = oui => { f.remove(); if (oui) envoyer(); else { etat.photoPublique = false; sauver(); majReglage(); } };
+    f.append(el('div', { class: 'al-feuille-boite' }, el('img', { class: 'portrait-grand', src: etat.photo, alt: '' }),
+      el('h3', {}, 'Montrer ta photo aux autres ?'),
+      el('p', { class: 'petit' }, 'Elle sera visible par tous, à côté de ton prénom. Tu peux changer d\'avis dans les Réglages.'),
+      el('button', { class: 'btn principal large', onclick: () => choisir(true) }, 'Oui, montrer ma photo'),
+      el('button', { class: 'al-stop', onclick: () => choisir(false) }, 'Non, garder la lettre')));
+    document.body.append(f);
+  }
+  function signaler(id) {
+    const code = garde.qui[id]; if (!code) return;
+    etat.photosCachees = [...cachees(), code].slice(-300); sauver();
+    serveur('photo_signaler', { email: etat.email, code }); toast('Merci, c\'est signalé et caché pour toi 🛡️');
+  }
+  return { de, chercher, envoyer, retirer, proposer, signaler, majReglage };
+})();
+// Un carré de la taille voulue, en JPEG. Marche aussi avec la photo du compte Google.
+function reduireImage(source, taille, qualite) {
+  return new Promise((ok, ko) => {
+    const img = new Image();
+    if (/^https?:/.test(source)) img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'), x = c.getContext('2d'), m = Math.min(img.width, img.height);
+        c.width = c.height = taille; x.fillStyle = '#fff'; x.fillRect(0, 0, taille, taille);
+        x.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, taille, taille);
+        ok(c.toDataURL('image/jpeg', qualite));
+      } catch (e) { ko(e); }
+    };
+    img.onerror = ko; img.src = source;
+  });
 }
 function photoCarree(fichier) {
   return new Promise((ok, ko) => {
@@ -2100,12 +2200,15 @@ function brancherPhoto() {
       etat.photo = await photoCarree(f);
       sauver(); majAvatars(); vibrer(15);
       toast('Photo de profil changée ✓');
+      if (etat.photoPublique) PORTRAITS.envoyer();
     } catch (er) {
       toast('Impossible de lire cette image');
     }
   };
+  $('#pPhotoPublique').onchange = e => { if (e.target.checked) PORTRAITS.envoyer(); else PORTRAITS.retirer(); };
   $('#pPhotoRetirer').onclick = () => {
     etat.photo = ''; sauver(); majAvatars();
+    PORTRAITS.retirer();
     toast('Photo retirée');
   };
 }
@@ -2444,7 +2547,7 @@ function afficherMenu() {
 }
 // Prier ensemble, salle vocale, invitations : fichier chargé à la demande
 async function ensemble(page, ...args) {
-  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.72'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.73'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (window.ENSEMBLE) ENSEMBLE[page](...args); else toast('Pas de connexion internet.');
 }
 const monCode = () => { if (!etat.code) { etat.code = crypto.randomUUID(); sauver(); } return etat.code; };
@@ -2458,7 +2561,7 @@ function direInvitation() {
   rpc('invitation_arrivee', { p_ami: monCode(), p_par: etat.invitePar }).then(() => { etat.inviteDit = true; sauver(); }).catch(() => {});
 }
 async function eglises() {
-  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.72'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.73'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirEglises === 'function') ouvrirEglises(); else toast('Pas de connexion internet.');
 }
 let iaOccupe = false;
@@ -2871,7 +2974,7 @@ async function lancerReseau() {
     $('#commuOnglets').replaceChildren(...[['fil', 'Fil'], ['groupes', 'Groupes'], ['defis', 'Défis'], ['profil', 'Profil']].map(([k, t]) => el('button', { 'data-r': k, onclick: () => { if (R.moi || k === 'defis') allerR({ nom: k }); } }, t, k === 'defis' ? el('b', { id: 'defiBadge', class: 'cache' }) : null)));
     v.append(el('div', { id: 'reseau' }));
   }
-  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.72'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.73'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirReseau !== 'function') { $('#reseau').replaceChildren(el('div', { class: 'commu-vide' }, el('h3', {}, 'Pas de connexion'), el('p', {}, 'Vérifie ta connexion internet, puis réessaie.'), el('button', { class: 'btn principal', onclick: lancerReseau }, 'Réessayer'))); return; }
   ouvrirReseau();
 }
@@ -2903,6 +3006,7 @@ const ilYa = t => {
 };
 const couleurNom = n => `hsl(${[...(n || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) * 37 % 360} 62% 52%)`;
 const prie = () => (etat.commuPrie = etat.commuPrie || {});
+const reponseEnCours = () => [...document.querySelectorAll('#commuFil input')].some(i => i.value || i === document.activeElement);
 async function chargerCommu(silence = false) {
   if (COM.charge) return; COM.charge = true;
   const r = await serveur('commu_lire', { email: etat.email });
@@ -2921,8 +3025,9 @@ async function chargerCommu(silence = false) {
     }
     COM.vieux = COM.posts.length ? err : false;
   }
+  if (r.ok) PORTRAITS.chercher('commu', [...COM.posts, ...COM.reponses].map(x => x.id)).then(neuf => { if (neuf && !reponseEnCours()) dessinerCommu(); });
   // ne pas effacer une réponse en train d'être écrite
-  if (silence && [...document.querySelectorAll('#commuFil input')].some(i => i.value || i === document.activeElement)) return;
+  if (silence && reponseEnCours()) return;
   if ($('#v-commu').classList.contains('active')) dessinerCommu();
   else if (!silence) dessinerCommu();
 }
@@ -2972,7 +3077,11 @@ function dessinerCommu() {
   fil.replaceChildren(COM.vieux ? el('p', { class: 'petit commu-vieux' }, COM.vieux === 'reseau' ? 'Pas de connexion internet.' : 'Le serveur ne répond pas', ' ', 'Voici les derniers messages gardés.') : '', ...liste.map(carteCommu));
 }
 function avatarCommu(p) {
-  return el('span', { class: 'commu-av', style: `background:${couleurNom(p.prenom)}` }, (p.prenom || '?').trim().charAt(0).toUpperCase());
+  const photo = p.moi && etat.photo ? etat.photo : PORTRAITS.de(p.id);
+  const lettre = (p.prenom || '?').trim().charAt(0).toUpperCase();
+  // La lettre reste dessous : elle se voit si la photo ne se charge pas
+  return el('span', { class: 'commu-av', style: `background-color:${couleurNom(p.prenom)}` }, lettre,
+    photo ? el('img', { src: photo, alt: '', onerror: e => e.currentTarget.remove() }) : '');
 }
 function carteCommu(p) {
   const [ic, nomType] = TYPES_COM[p.type] || TYPES_COM.encouragement;
@@ -3010,7 +3119,7 @@ function formReponse(p) {
     const btn = f.querySelector('button'); btn.disabled = true;
     const r = await serveur('commu_poster', { email: etat.email, prenom: etat.prenom, type: p.type, texte: t, parent: p.id });
     btn.disabled = false;
-    if (r.ok) { champ.value = ''; COM.ouverts[p.id] = true; toast('Réponse publiée 💬'); mission('commu'); chargerCommu(); }
+    if (r.ok) { champ.value = ''; COM.ouverts[p.id] = true; toast('Réponse publiée 💬'); mission('commu'); chargerCommu(); PORTRAITS.proposer(); }
     else toast(ERREURS_COM[r.erreur] || 'Impossible de publier pour le moment');
   } }, champ, el('button', { class: 'ia-envoyer', 'aria-label': 'Envoyer' }, '➤'));
   return f;
@@ -3031,6 +3140,7 @@ function menuCommu(p) {
         COM.posts = COM.posts.filter(x => x.id !== p.id); dessinerCommu();
         toast('Merci, le message est signalé et caché pour toi 🛡️');
       } }, '🚩 Signaler ce message'),
+    !p.moi && PORTRAITS.de(p.id) ? el('button', { class: 'btn large', onclick: () => { fermer(); PORTRAITS.signaler(p.id); dessinerCommu(); } }, '🚩 Signaler sa photo') : null,
     el('button', { class: 'al-stop', onclick: fermer }, 'Fermer'));
   f.append(boite); f.addEventListener('click', e => { if (e.target === f) fermer(); });
   document.body.append(f);
@@ -3053,7 +3163,7 @@ function brancherCommu() {
     const b = $('#commuPublier'); b.disabled = true; b.textContent = 'Vérification…';
     const r = await serveur('commu_poster', { email: etat.email, prenom: etat.prenom, type: COM.type, texte: t });
     b.disabled = false; b.textContent = 'Publier';
-    if (r.ok) { $('#commuTexte').value = ''; $('#commuCompte').textContent = '0 / 600'; fete(); toast('Publié dans la communauté 🎉'); mission('commu'); chargerCommu(); }
+    if (r.ok) { $('#commuTexte').value = ''; $('#commuCompte').textContent = '0 / 600'; fete(); toast('Publié dans la communauté 🎉'); mission('commu'); chargerCommu(); PORTRAITS.proposer(); }
     else toast(r.erreur === 'action inconnue' ? 'La communauté s\'ouvre bientôt 🕊️' : (ERREURS_COM[r.erreur] || 'Impossible de publier pour le moment'));
   };
 }
