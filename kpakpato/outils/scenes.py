@@ -58,3 +58,5 @@ for n, (a, b) in {'arret': (0, 659), 'terrasse': (682, 1330), 'serre': (1357, 20
 Image.open(src + '/scene_quatre.jpg').convert('RGB').resize((1000, 562), Image.LANCZOS).save(img + '/scene_quatre.webp', quality=80)   # montrée dans l'aide
 for n in 'classe poste cuisine bain chambre'.split():   # scènes avec leurs personnages déjà dessinés
     Image.open(f'{src}/scenes/{n}.jpg').convert('RGB').resize((1920, 1080), Image.LANCZOS).save(f'{img}/fond_{n}.webp', quality=82)
+for n in 'quai mangue fauteuil tshirt valise crac patron miettes minuit autographe baleine frigo sac examen panier starbus sandwich match colis soleil ciseaux gateau_choc antenne mallette addition biscuits cravate pansement paquet bigoudi chaussette pot recre tongs carton poisson voisin tache marmite penalty livre pharmacie caserne plateau mariage ballon camping metro lavage toilettage arcade musee aeroport glace bowling fleur chocolat yoga cinema muscu'.split():   # celui qui transpire surveille, les autres se passent le mot
+    Image.open(f'{src}/scenes/{n}.jpg').convert('RGB').save(f'{img}/fond_{n}.webp', quality=84)

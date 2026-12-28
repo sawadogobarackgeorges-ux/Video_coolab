@@ -36,8 +36,8 @@ button svg{width:30px;height:30px;display:block}
 .reglages .r{justify-self:center;min-width:220px;font-size:28px;min-height:64px}
 
 .carte{flex:1;overflow-y:auto;border-top:4px solid var(--encre);background:#7ab648}
-.carte>div{position:relative;width:100%;aspect-ratio:900/8160}
-.carte .fond{position:absolute;inset:0;width:100%;height:100%}.carte img.fond{height:25.01%}.carte .rue{top:25%}.carte .mi{top:50%}.carte .bas{top:75%}.exemple{display:block;width:100%;height:auto;border:3px solid var(--encre);border-radius:14px;margin-bottom:10px}
+.carte>div{position:relative;width:100%}
+.carte .fond{position:absolute;inset:0;width:100%;height:100%}.exemple{display:block;width:100%;height:auto;border:3px solid var(--encre);border-radius:14px;margin-bottom:10px}
 
 .noeud{position:absolute;z-index:1;translate:-50% -50%;width:15%;aspect-ratio:1;border-radius:50%;padding:0;min-height:0;font-size:clamp(24px,7vmin,46px)}
 .noeud:disabled{background:linear-gradient(#a7a9ac,#66686d);cursor:default}

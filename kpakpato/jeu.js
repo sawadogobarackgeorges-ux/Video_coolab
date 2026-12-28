@@ -88,14 +88,23 @@ function parametres() {
   reglages($('#corps'), () => aller({ ecran: 'accueil' })); lier('#ret', () => aller({ ecran: 'accueil' }));
 }
 
-const ETAPES = [[130, 1920], [250, 1760], [480, 1600], [690, 1440], [720, 1240], [570, 1080], [385, 985], [270, 845], [500, 745], [690, 625], [500, 535], [310, 435], [510, 335]].map(([x, y]) => [x, y + 6120]).concat([[450, 1950], [230, 1870], [420, 1770], [660, 1700], [700, 1570], [470, 1510], [230, 1430], [250, 1290], [480, 1220], [700, 1130], [560, 1000], [350, 920]].map(([x, y]) => [x, y + 4080]), [[300, 1960], [560, 1900], [720, 1790], [500, 1720], [240, 1660], [180, 1530], [410, 1460], [660, 1410], [730, 1280], [500, 1220], [250, 1160], [440, 1050]].map(([x, y]) => [x, y + 2040]), [[450, 1920], [220, 1800], [430, 1660], [680, 1530], [500, 1390], [260, 1270], [450, 1130], [690, 1040], [600, 950], [380, 920], [230, 830], [440, 760]]); // le parc, puis le marché, la rue et la place au-dessus
+const ZIG = [[450, 1920], [220, 1800], [430, 1660], [680, 1530], [500, 1390], [260, 1270], [450, 1130], [690, 1040], [600, 950], [380, 920], [230, 830], [440, 760]];
+const SERRE = d => Array.from({ length: 12 }, (_, i) => [450 + d * 260 * [0, 1, 0, -1][i % 4], 1950 - i * 80]);
+const CARTE = [ // de bas en haut
+  ['fond_parc', [[130, 1920], [250, 1760], [480, 1600], [690, 1440], [720, 1240], [570, 1080], [385, 985], [270, 845], [500, 745], [690, 625], [500, 535], [310, 435], [510, 335]]],
+  ['fond_marche', [[450, 1950], [230, 1870], [420, 1770], [660, 1700], [700, 1570], [470, 1510], [230, 1430], [250, 1290], [480, 1220], [700, 1130], [560, 1000], [350, 920]]],
+  ['fond_rue', [[300, 1960], [560, 1900], [720, 1790], [500, 1720], [240, 1660], [180, 1530], [410, 1460], [660, 1410], [730, 1280], [500, 1220], [250, 1160], [440, 1050]]],
+  ['fond_place', ZIG], ['fond_terrasse', SERRE(1)], ['fond_arret', SERRE(-1)],
+];
+CARTE.push(CARTE[0], CARTE[1], CARTE[2]); // et le chemin repart dans le parc, au marché, puis dans la rue
+const HC = 2040 * CARTE.length, ETAPES = CARTE.flatMap(([, l], i) => l.map(([x, y]) => [x, y + HC - 2040 * (i + 1)]));
 function niveaux() {
-  appli.innerHTML = `<section class="page"><div class="barre"><button class="rond" id="ret" aria-label="Retour">${I.retour}</button><h2 class="or">NIVEAUX</h2></div><div class="carte"><div>${img('fond_place', 'class="fond"')}${img('fond_rue', 'class="fond rue"')}${img('fond_marche', 'class="fond mi"')}${img('fond_parc', 'class="fond bas"')}<svg class="fond" viewBox="0 0 900 8160"><path d="M${ETAPES.slice(12).join('L')}" fill="none" stroke="#fffbe9" stroke-width="12" stroke-dasharray="4 30" stroke-linecap="round"/></svg>
-  ${NIVEAUX.map((n, i) => { const [x, y] = ETAPES[i], o = ouvert(i), e = sauve.niveaux[n.id] || 0; return `<button class="noeud ${o && !e ? 'ici' : ''}" data-i="${i}" ${o ? '' : 'disabled'} style="left:${x / 9}%;top:${y / 81.6}%" aria-label="Niveau ${i + 1}, ${n.nom}${o ? '' : ', fermé'}">${o ? i + 1 : I.cadenas}</button>${o ? `<div class="sous" style="left:${x / 9}%;top:${(y + 56) / 81.6}%">${[1, 2, 3].map(k => I.etoile(k <= e)).join('')}</div>` : ''}`; }).join('')}</div></div></section>`;
+  appli.innerHTML = `<section class="page"><div class="barre"><button class="rond" id="ret" aria-label="Retour">${I.retour}</button><h2 class="or">NIVEAUX</h2></div><div class="carte"><div style="aspect-ratio:900/${HC}">${CARTE.map(([n], i) => img(n, `class="fond" loading="lazy" style="height:${100.04 / CARTE.length}%;top:${100 - 100 / CARTE.length * (i + 1)}%"`)).join('')}<svg class="fond" viewBox="0 0 900 ${HC}"><path d="M${ETAPES.slice(12, NIVEAUX.length).join('L')}" fill="none" stroke="#fffbe9" stroke-width="12" stroke-dasharray="4 30" stroke-linecap="round"/></svg>
+  ${NIVEAUX.map((n, i) => { const [x, y] = ETAPES[i], o = ouvert(i), e = sauve.niveaux[n.id] || 0; return `<button class="noeud ${o && !e ? 'ici' : ''}" data-i="${i}" ${o ? '' : 'disabled'} style="left:${x / 9}%;top:${y / HC * 100}%" aria-label="Niveau ${i + 1}, ${n.nom}${o ? '' : ', fermé'}">${o ? i + 1 : I.cadenas}</button>${o ? `<div class="sous" style="left:${x / 9}%;top:${(y + 56) / HC * 100}%">${[1, 2, 3].map(k => I.etoile(k <= e)).join('')}</div>` : ''}`; }).join('')}</div></div></section>`;
   lier('#ret', () => aller({ ecran: 'accueil' })); lier('.noeud', b => aller({ ecran: 'partie', n: +b.dataset.i })); ($('.noeud.ici') || $('.noeud')).scrollIntoView({ block: 'center' });
 }
 function personnages() {
-  const vus = new Map(); NIVEAUX.forEach(n => [n.depart, ...n.amis, ...n.v.map(v => v.s), ...(n.o || []).map(o => o.s)].filter(s => !s.visage).forEach(([p]) => vus.set(p, vus.get(p) || !!sauve.niveaux[n.id])));
+  const vus = new Map(); NIVEAUX.forEach(n => [n.depart, ...n.amis, ...n.v.map(v => v.s), ...(n.o || []).map(o => o.s)].filter(s => !s.visage && s.length).forEach(([p]) => vus.set(p, vus.get(p) || !!sauve.niveaux[n.id])));
   const l = [...vus].sort((a, b) => b[1] - a[1]);
   appli.innerHTML = `<section class="page"><div class="barre"><button class="rond" id="ret" aria-label="Retour">${I.retour}</button><h2 class="or">PERSONNAGES</h2></div><div class="album">${l.map(([p, o]) => `<div class="fiche ${o ? '' : 'non'}">${img(p, 'loading="lazy"')}${o ? GENS[p][2] : '? ? ?' + I.cadenas}</div>`).join('')}</div></section>`;
   lier('#ret', () => aller({ ecran: 'accueil' }));
@@ -163,9 +172,9 @@ function partie() {
     setTimeout(() => { if (etat.ecran === 'partie' && sc.isConnected) pris(i, o); }, 420);
   }
   function pris(i, o) {
-    const s = [{ karim_ascenseur: 'karim' }[(o || niv.v[i]).s[0]] || (o || niv.v[i]).s[0]], [fx, fy] = GENS[s[0]], [iw, ih] = TAILLES[s[0]], mort = etat.coeurs <= 0; voile.className = 'pris'; voile.hidden = false;
+    const d = o ? null : niv.v[i], dessin = d && !d.s.length && d.yeux, s = dessin ? ['fond_' + niv.fond] : [{ karim_ascenseur: 'karim' }[(o || niv.v[i]).s[0]] || (o || niv.v[i]).s[0]], [iw, ih] = TAILLES[s[0]], [fx, fy] = dessin ? [dessin[0] / L, dessin[1] / H] : GENS[s[0]], mort = etat.coeurs <= 0; voile.className = 'pris'; voile.hidden = false;
     voile.innerHTML = `<div class="rayons"></div><svg class="boum" viewBox="-100 -100 200 200"><path d="${Array.from({ length: 36 }, (_, i) => { const a = i * Math.PI / 18, d = i % 2 ? 62 : 84 + (i * 7) % 15; return (i ? 'L' : 'M') + (Math.cos(a) * d).toFixed(1) + ' ' + (Math.sin(a) * d).toFixed(1); }).join('')}Z" fill="#ffc21a" stroke="#b3200f" stroke-width="3" stroke-linejoin="round"/></svg><section role="alertdialog" aria-label="Pris"><h2>${o ? o.cri : 'QUI PARLE DE MOI ?!'}</h2><div class="gros">${img(s[0])}</div>${coeurs(etat.coeurs)}<button class="j">${mort ? 'RECOMMENCER' : 'RÉESSAYER'}</button><button class="b">ACCUEIL</button></section>`;
-    const g = $('.gros', voile), im = $('img', g), z = g.clientHeight / (ih * .52) * (ih > 440 ? 1 : .9); im.style.width = iw * z + 'px'; im.style.left = g.clientWidth / 2 - iw * z * fx + 'px'; im.style.top = g.clientHeight * .5 - ih * z * fy + 'px';
+    const g = $('.gros', voile), im = $('img', g), z = dessin ? g.clientHeight / (dessin[2] * iw / L * 7.5) : g.clientHeight / (ih * .52) * (ih > 440 ? 1 : .9); im.style.width = iw * z + 'px'; im.style.left = g.clientWidth / 2 - iw * z * fx + 'px'; im.style.top = g.clientHeight * .5 - ih * z * fy + 'px';
     const [a, b] = $$('button', voile); a.onclick = () => { clac(); if (mort) return aller({ ecran: 'partie', n: etat.n }); fermer(); r = [...abri]; trace = []; doute = 0; fige = 0; dire(); }; b.onclick = () => { clac(); aller({ ecran: 'accueil' }); };
   }
   function tic(m) {
