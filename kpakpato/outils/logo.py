@@ -22,6 +22,8 @@ E = {
 for n, (zones, pose) in E.items():
     t = cv2.imread(f'{src}/{n}.jpg'); m = np.zeros(t.shape[:2], np.uint8)
     for x0, y0, x1, y1 in zones: m[y0:y1, x0:x1] = 255
+    if n == 'c_tableau': # la photo de Tonton brillait en vert, comme si elle était toujours choisie
+        h = cv2.cvtColor(t, cv2.COLOR_BGR2HSV); v = ((h[..., 0] > 17) & (h[..., 0] < 80) & (h[..., 1] > 70)).astype(np.uint8); v[:290] = 0; v[640:] = 0; v[:, 312:] = 0; v[:, :46] = 0; v[290:316, 150:196] = 0; m |= cv2.dilate(v, np.ones((7, 7))) * 255
     t = Image.fromarray(cv2.cvtColor(cv2.inpaint(t, m, 5, cv2.INPAINT_TELEA), cv2.COLOR_BGR2RGB))
     if pose:
         cx, y, l, lum = pose; g = logo.resize((l, round(l * logo.height / logo.width)), Image.LANCZOS)
