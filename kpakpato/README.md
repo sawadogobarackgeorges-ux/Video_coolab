@@ -1,18 +1,18 @@
 # Kpakpato !
 
-Jeu original de Barack : un garçon marche sous le doigt et porte une rumeur de voisin en voisin, sans passer dans la lumière qui sort des yeux de ceux qui surveillent. La phrase grossit à chaque voisin, avec une logique (donc, alors…) et une chute.
+Jeu original de Barack. Doigt appuyé, la rumeur avance toute seule vers le voisin suivant ; doigt levé, tout s'arrête. Il ne faut pas bouger quand l'œil du surveillant est grand ouvert (`veille` dans `niveaux.js` fixe ces moments). Barack n'a pas aimé la première version, où l'on traînait le personnage entre des triangles de lumière : ne pas y revenir. La phrase grossit à chaque voisin, avec une logique (donc, alors…) et une chute.
 
 - `niveaux.js` : lieux (`LIEUX`, zones où l'on ne marche pas), 162 niveaux (dont 118 scènes `souffle` où c’est le mot qui voyage, sans marcheur), position des yeux (`GENS`), sens et jambes pour la marche (`SENS`, `JAMBES`), règles communes.
-- `jeu.js`, `style.css` : écrans des visuels de Barack et partie. La vue suit le garçon : les lieux sont plus grands que l'écran.
+- `jeu.js`, `style.css` : écrans des visuels de Barack et partie. Toute l'image est visible ; en portrait, la place libre montre de près le voisin et le surveillant (`caler`, `portrait`).
+- `vivant.js` : fait bouger doucement des zones d'une image (têtes, linge, feuilles) sans la redessiner, sur l'accueil (`VIES`) et dans les scènes.
 - `img/` : images de Barack (Google Flow). `python3 -I outils/decouper.py dossier img [planche.jpg]` détoure les personnages, `python3 outils/scenes.py dossier` prépare les décors, `node outils/objets.cjs` dessine les petits obstacles. Ensuite toujours `python3 outils/tailles.py`.
-- `node outils/verifier.cjs chemins.json [id]` prouve que les niveaux sont faisables.
-- `node outils/rapide.cjs chemins.json captures tablette|telephone|paysage` joue tous les niveaux dans le vrai jeu (rapide).
-- `node outils/test.cjs chemins.json captures format boutons` touche tous les boutons. Avec `1-7` à la place de `boutons`, joue ces niveaux avec un vrai toucher.
+- `node outils/joue_tout.cjs - telephone|tablette|paysage [ids]` joue tous les niveaux dans le vrai jeu (un dossier à la place de `-` fait des captures).
+- `node outils/test.cjs captures [format]` joue au doigt, se fait prendre et touche tous les boutons.
 - Sauvegarde sur l'appareil : clé `kpakpato-1`, à garder.
 
 ## Le fil
 
-Dans les scènes `souffle`, un fil relie ceux qui savent. Les ciseaux (`ciseaux`) coupent la partie pas encore nouée et ramènent au dernier nœud sans perdre de cœur. L'anneau (`anneaux`, `k` = nombre de voisins déjà prévenus) doit être traversé avant le voisin suivant. Tous deux sont placés automatiquement à la fin de `niveaux.js` ; un niveau peut donner ses propres valeurs.
+Dans les scènes `souffle`, un fil relie ceux qui savent. Les ciseaux (`ciseaux`) le coupent si la bulle les touche en avançant, et ramènent au dernier voisin sans perdre de cœur. L'anneau (`anneaux`, `k` = nombre de voisins déjà prévenus) est traversé tout seul avant le voisin suivant. Tous deux sont placés automatiquement à la fin de `niveaux.js`.
 
 ## Les écrans dessinés
 

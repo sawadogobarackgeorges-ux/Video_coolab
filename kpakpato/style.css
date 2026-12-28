@@ -185,8 +185,8 @@ button.zone.coupe{background:linear-gradient(45deg,#0000 44%,#e0332c 45% 55%,#00
 .vies .coeurs svg{width:7cqw}.pris .ecran.pris .coeurs svg{width:9cqw}
 
 /* séquences animées d'après les vidéos de Barack */
-.film{position:absolute;inset:0;z-index:5;background:radial-gradient(circle at 60% 40%,#8c1220,#1a0710 75%);display:grid;place-items:center;overflow:hidden}.film video{width:100%;height:min(70dvh,130vw);object-fit:cover;object-position:28% 50%;border-block:5px solid var(--encre)}.film small{position:absolute;bottom:5%;color:#fff;font-weight:900;opacity:.75}
-@media(orientation:landscape){.film video{width:auto;height:100dvh;object-fit:contain;border:0}}
+.film{position:absolute;inset:0;z-index:5;background:radial-gradient(circle at 60% 40%,#8c1220,#1a0710 75%);display:grid;place-items:center;overflow:hidden}.film .cadre{position:relative;width:100%;height:min(70dvh,130vw)}.film .cadre>*{position:absolute;inset:0}.film video{opacity:0}.film video.joue{opacity:1}.film .cadre>*{width:100%;height:100%;object-fit:cover;object-position:28% 50%;border-block:5px solid var(--encre)}.film small{position:absolute;bottom:5%;color:#fff;font-weight:900;opacity:.75}
+@media(orientation:landscape){.film .cadre{height:100dvh}.film .cadre>*{object-fit:contain;border:0}}
 .toile.arrive{animation:approche .5s cubic-bezier(.2,.9,.3,1)}.toile.choc{animation:secoue .32s}
 .tampon{position:absolute;pointer-events:none;mix-blend-mode:multiply;animation:tampon .62s .12s cubic-bezier(.7,0,1,.6) both}
 .etincelles{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
@@ -196,3 +196,22 @@ button.zone.coupe{background:linear-gradient(45deg,#0000 44%,#e0332c 45% 55%,#00
 @keyframes tampon{0%{transform:scale(3);opacity:0}30%{opacity:.8}84%{transform:scale(1);opacity:1}100%{opacity:0}}
 @keyframes part{to{opacity:0}}
 @keyframes etoile{0%{transform:scale(0) rotate(-50deg)}60%{transform:scale(1.45) rotate(8deg);filter:brightness(1.4)}100%{transform:none}}
+
+/* ---------- Partie : doigt appuyé, doigt levé ---------- */
+.partie{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}.partie.cote{flex-direction:row}
+.partie img{pointer-events:none}.scene{flex:none}
+.vie-image{z-index:0}
+.halo{position:absolute;inset:0;z-index:7;pointer-events:none;transition:box-shadow .15s}[data-humeur="1"] .halo{box-shadow:inset 0 0 0 5px #ffc21a,inset 0 0 40px #ffc21a90}[data-humeur="2"] .halo{box-shadow:inset 0 0 0 7px #ee2b2b,inset 0 0 70px #ee2b2bb0}
+.oeil{position:absolute;width:0;aspect-ratio:1;translate:-50% -50%;z-index:5;pointer-events:none;filter:drop-shadow(0 3px 2px #0006)}.oeil svg{display:block;width:100%;height:100%}.rond-oeil{fill:#d7efe0;stroke:#2a1722;stroke-width:4}.o0 .ouvert,.o1 .ferme,.o2 .ferme{display:none}
+.o1 .rond-oeil{fill:#ffc21a}.o1 .ouvert{transform:scaleY(.45)}.o1 svg{animation:tremble .18s linear infinite}.o2 .rond-oeil{fill:#ee2b2b}.o2 svg{animation:bondit .3s}
+@keyframes tremble{50%{transform:rotate(7deg)}0%,100%{transform:rotate(-7deg)}}@keyframes bondit{0%{transform:scale(.5)}60%{transform:scale(1.3)}}
+.badge.vise{background:#fff;box-shadow:0 0 0 4px #ffc21a}
+#bruit .siffle{display:none}#bruit.muet .siffle{display:block}#bruit.muet .levres{display:none}#bruit:not(.muet) .levres{animation:parle .19s linear infinite alternate}@keyframes parle{from{transform:scaleY(.55)}to{transform:scaleY(1.1)}}
+.cases{display:flex;gap:8px;width:100%;padding:0 8px;flex:none}.cases[hidden]{display:none}.cote .cases{flex-direction:column;padding:0}
+.case{position:relative;flex:1;min-width:0;min-height:0;margin:0;border:4px solid var(--encre);border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#fff3cf,#f0b85a);transition:border-color .12s}.case>div{position:absolute;inset:0;container-type:size;overflow:hidden}.case img{position:absolute;max-width:none;height:auto}
+.case figcaption{position:absolute;inset:auto 0 0;padding:4px 6px 5px;text-align:center;font:400 clamp(15px,4vmin,26px)/1.1 var(--titre);color:#fff;background:#2a1722d8}
+[data-humeur="0"] .garde{border-color:#3f9c22}[data-humeur="0"] .garde figcaption{background:#2f7d1a}[data-humeur="1"] .garde{border-color:#ffc21a}[data-humeur="1"] .garde figcaption{background:#ffc21a;color:#2a1722}[data-humeur="2"] .garde{border-color:#ee2b2b;animation:secoue .3s}[data-humeur="2"] .garde figcaption{background:#d31d1d}
+.partie .conseil{bottom:10px;z-index:9;max-width:620px;margin:auto}
+/* ---------- Accueil vivant ---------- */
+.scintille{position:absolute;width:5%;aspect-ratio:1;translate:-50% -50%;pointer-events:none;background:#fffbe0;clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);animation:scintille 2.6s ease-in-out infinite both}@keyframes scintille{0%,60%,100%{transform:scale(0) rotate(0)}30%{transform:scale(1) rotate(45deg)}}
+.potin{position:absolute;translate:-50% -100%;z-index:2;pointer-events:none;max-width:46%;width:max-content;padding:.5em .8em;background:#fff;color:var(--encre);border:.14em solid var(--encre);border-radius:1.2em;font:400 3.7cqw/1.1 var(--titre);text-align:center;animation:potin 2.6s both}.potin::after{content:"";position:absolute;left:calc(50% - .4em);bottom:-.55em;width:.8em;height:.8em;background:#fff;border:solid var(--encre);border-width:0 .14em .14em 0;transform:rotate(45deg)}@keyframes potin{0%{transform:scale(0)}10%{transform:scale(1.12)}16%,86%{transform:none}100%{transform:scale(0)}}

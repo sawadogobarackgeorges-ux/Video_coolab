@@ -44,51 +44,51 @@ const LIEUX = {
   parc: { img: 'fond_parc', L: 900, H: HAUTL, sol: [[0, 0, 900, 330]], haies: [[0, 540, 290, 340], [600, 740, 300, 310], [0, 1010, 350, 400], [470, 1700, 430, 340]] },
   marche: { img: 'fond_marche', L: 900, H: HAUTL, sol: [[0, 0, 900, 440]], haies: [[0, 0, 285, 800], [525, 0, 375, 820]] },
   immeuble: { img: 'fond_immeuble', L: 900, H: HAUTL, sol: [], libre: [[60, 560, 780, 110], [40, 1160, 820, 175], [40, 1750, 820, 240], [710, 560, 110, 775], [60, 1160, 110, 830]], haies: [[0, 672, 700, 26], [830, 672, 70, 26], [0, 1340, 50, 26], [180, 1340, 720, 26]] },
-  village: { img: 'fond_village', L: 1170, H: 653, h: 215, sol: [[0, 0, 1376, 262], [425, 420, 105, 88], [365, 700, 250, 68], [818, 330, 50, 80]].map(px), haies: [[0, 0, 665, 362], [0, 0, 462, 405], [0, 400, 292, 368], [866, 200, 510, 272], [1120, 200, 256, 440]].map(px) },
+  village: { img: 'fond_village', L: 1170, H: 653, h: 120, souffle: 1, sol: [[0, 0, 1376, 262], [425, 420, 105, 88], [365, 700, 250, 68], [818, 330, 50, 80]].map(px), haies: [[0, 0, 665, 362], [0, 0, 462, 405], [0, 400, 292, 368], [866, 200, 510, 272], [1120, 200, 256, 440]].map(px) },
 };
-const gens = (nom, visage, but) => ({ nom, visage: px(visage), but: px(but) }); // personnages déjà dessinés dans l'image du village
+const gens = (nom, tete, bouche) => ({ nom, visage: px(tete), but: [px(bouche)[0], px(bouche)[1] + 50] }); // personnages déjà dessinés dans l'image du village
 const la = (nom, x, y, haut) => ({ nom, visage: hd([x, haut]), but: [hd([x, y])[0], hd([x, y])[1] + 50] }); // bouche (x, y) et haut de la tête
 const im = l => l.map(v => Math.round(v * 1560 / 1344)); // les scènes où quelqu'un transpire sont mesurées sur une largeur de 1344
 const ici = (nom, x, y, haut) => ({ nom, visage: im([x, haut]), but: [im([x, y])[0], im([x, y])[1] + 50] });
 const P = (img, x, y, h) => [img, ...hd([x, y]), h];
 const Q = (img, x, y, h) => [img, ...mp([x, y]), h];
 const NIVEAUX = [
-  { id: 'velo', nom: 'Le vélo tout seul', fond: 'village', depart: gens('Fatou', [290, 515], [400, 640]), amis: [gens('Moussa et Tantie', [335, 262], [480, 412]), gens('Le voisin', [540, 245], [650, 392]), gens('Priya', [1000, 360], [965, 545]), gens('La chèvre', [862, 632], [835, 725]), gens('Papi et Tantie', [1130, 470], [1060, 700])], m: [['caisses', 545, 560, 100]],
-    v: [{ yeux: px([938, 148, 11]), nom: 'Raj', s: ['indien_echelle'], type: 'balaie', T: 7, a0: 112, amp: 42, portee: 430 }, { s: ['karim', 640, 400, 215], pts: [[640, 625]], type: 'ronde', T: 7, amp: 25, portee: 300 }],
+  { id: 'velo', nom: 'Le vélo tout seul', fond: 'village', depart: gens('Fatou', [316, 431], [316, 539]), amis: [gens('Moussa', [338, 223], [338, 275]), gens('Le voisin', [539, 223], [539, 260]), gens('Priya', [1006, 312], [1006, 362]), gens('Papi et Tantie', [1140, 413], [1140, 487]), gens('La chèvre', [872, 586], [872, 641])], m: [],
+    v: [{ yeux: px([938, 148, 11]), nom: 'Raj, sur l’échelle', s: ['indien_echelle'], type: 'balaie' }],
     rumeur: ['Il y a un vélo sans personne dessus.', 'Donc, ce vélo roule tout seul !', 'Il a sûrement jeté son conducteur.', 'Maintenant, il en cherche un autre.', 'La chèvre l’a vu choisir.', 'Il veut celui qui a une casquette rouge !'], fin: 'Paul : « Mais… c’est MA casquette. Et c’est MON vélo ! »' },
-  { id: 'croissant', nom: 'Le croissant qui court', fond: 'marche', depart: ['mamie_dj', 150, 1010, 270], amis: [['cone', 410, 850, 250], ['robot', 760, 1030, 265], ['theiere', 750, 1500, 290], ['spaghetti', 150, 1980, 280], ['foin', 740, 1990, 260]], m: [['caisses', 430, 1500, 170], ['pneus', 150, 1590, 150], ['poubelle', 480, 1990, 160]], o: [{ s: ['chef_croissant', -260, 1830, 230], x2: 1160, T: 9, cri: 'REVIENS ICI !' }],
-    v: [{ s: ['chat_detective', 250, 1270, 280], pts: [[620, 1270], [620, 1690], [250, 1690]], boucle: 1, type: 'ronde', amp: 25 }],
-    rumeur: ['Le chef court après un croissant.', 'Donc, le croissant s’est échappé.', 'S’il s’échappe, c’est qu’il est vivant.', 'Il va prévenir les autres croissants.', 'Ce soir, la boulangerie sera vide.', 'Demain, on mange du riz au petit déjeuner !'], fin: 'Le chef : « Il court, parce que j’ai mis trop de levure ! »' },
-  { id: 'karim', nom: 'L’ascenseur de Karim', fond: 'rue', depart: ['bus', 180, 1250, 280], amis: [['ado_arbre', 750, 1330, 330], ['taxi', 700, 1760, 240], ['roux_bain', 210, 2010, 280]], m: [['caisses', 480, 1450, 170], ['poubelle', 210, 1600, 160], ['barriere', 470, 1850, 130]],
-    v: [{ s: ['karim_ascenseur', 450, 1040, 340], type: 'balaie', T: 6.5, a0: 90, amp: 65, portee: 620 }],
-    rumeur: ['Karim est bloqué dans l’ascenseur.', 'Il est là depuis ce matin, sans manger.', 'Il a si faim qu’il a mangé les boutons.', 'Voilà pourquoi l’ascenseur ne marche plus !'], fin: 'Karim : « Je suis le réparateur ! »' },
   { id: 'classe', nom: 'La craie disparue', fond: 'classe', depart: la('Le garçon en orange', 500, 1060, 900), amis: [la('La fille aux cheveux ronds', 400, 710, 560), la('Celui à la casquette', 710, 790, 660), la('Le garçon en vert', 960, 670, 560), la('La fille aux tresses', 1400, 830, 700), la('Le garçon au cartable', 2310, 1190, 1040)], m: [], caches: [[1070, 1060, 450, 130], [530, 980, 480, 130]].map(hd), o: [{ s: P('perroquet', -240, 560, 150), x2: 1720, T: 9, cri: 'JE RÉPÈTE TOUT !' }],
     v: [{ yeux: hd([2105, 428, 60]), nom: 'Le prof', s: ['prof'], type: 'balaie', T: 7, a0: 143, amp: 42, portee: 1050 }],
     rumeur: ['Le prof n’a plus qu’un petit bout de craie.', 'Donc, quelqu’un a mangé le reste.', 'C’est une craie qui rend très savant.', 'Celui qui l’a mangée sait déjà tout.', 'Il a même les réponses du contrôle.', 'Demain, on croque tous le tableau !'], fin: 'Le prof : « J’ai écrit avec. C’est fait pour ça. »' },
   { id: 'quai', nom: 'Le bateau tout seul', fond: 'quai', depart: ici('Tantie au foulard jaune', 335, 178, 105), amis: [ici('Fatou', 592, 215, 125), ici('Papi', 922, 190, 125), ici('Moussa', 1205, 228, 160), ici('Le prof', 183, 350, 240)], m: [], caches: [[215, 370, 125, 140], [605, 215, 140, 95]].map(im),
     v: [{ yeux: im([792, 412, 26]), s: [], type: 'balaie', T: 7, a0: -120, amp: 75, portee: 760 }],
     rumeur: ['Junior transpire sur le quai.', 'Donc, il a détaché un bateau.', 'Le bateau est parti sans personne.', 'Il est déjà arrivé en Amérique.', 'Il s’y plaît tellement qu’il veut rester !'], fin: 'Junior : « Je ne sais pas nager, c’est tout. »' },
-  { id: 'awa', nom: 'La toux d’Awa', fond: 'parc', depart: ['fillette_panier', 180, 1990, 240], amis: [['docteure', 760, 1530, 270], ['blond_carton', 790, 1200, 230], ['indienne_balancoire', 720, 700, 320], ['foin', 170, 520, 240]], m: [['caisses', 520, 1600, 150], ['manguier', 200, 1650, 290]],
-    v: [{ s: ['awa', 450, 640, 290], pts: [[430, 960], [600, 1330]], type: 'ronde', amp: 30 }],
-    rumeur: ['Awa a toussé.', 'Donc, Awa a la grippe.', 'La grippe s’attrape : la voisine tousse aussi.', 'Bientôt, toute la rue va tousser.', 'Alors demain, il n’y a pas école !'], fin: 'Awa : « C’était une arête de poisson. » Les enfants : « Chut ! »' },
   { id: 'ciseaux', nom: 'La coupe invisible', fond: 'ciseaux', depart: ici('Le petit balayeur', 712, 352, 245), amis: [ici('Le barbu', 385, 335, 240), ici('Papi à la casquette orange', 205, 395, 290), ici('Le coiffeur', 1155, 300, 200)], m: [],
     v: [{ yeux: im([944, 334, 23]), s: [], type: 'balaie', T: 7, a0: -90, amp: 90, portee: 760 }],
     rumeur: ['Le coiffeur coupe depuis deux heures.', 'Pourtant, on ne voit aucun cheveu par terre.', 'Donc, il coupe des cheveux invisibles.', 'Le client est chauve et personne n’ose le dire !'], fin: 'Le client : « Il n’a même pas encore commencé. »' },
-  { id: 'trou', nom: 'Le monsieur dehors', fond: 'rue', nuit: 1, heros: 'fillette', depart: ['egout', 450, 1660, 220], amis: [['papi', 120, 1240, 270], ['mamie_hamac', 750, 1260, 250], ['flamant', 140, 2010, 270], ['ado', 790, 2010, 270]], m: [['caisses', 430, 1290, 150], ['poubelle', 480, 2000, 160], ['pneus', 700, 1700, 130]],
-    v: [{ s: ['paul_moto', 170, 1470, 260], pts: [[730, 1470]], type: 'ronde', amp: 0, vit: 130, phare: 1 }, { s: ['karim', 230, 1850, 270], pts: [[670, 1850]], type: 'ronde', amp: 30 }],
-    rumeur: ['Un monsieur cherche quelque chose dans un trou.', 'La nuit ? Alors, ça vaut très cher.', 'C’est forcément de l’or !', 'Tout le quartier arrive avec des pelles.', 'Demain, la rue sera un seul grand trou !'], fin: 'Gustave : « Je cherchais mes clés. »' },
   { id: 'livre', nom: 'Le livre qui parle', fond: 'livre', depart: ici('Tantie à lunettes', 662, 315, 222), amis: [ici('L’écolier vert', 462, 348, 258), ici('Le libraire', 205, 300, 170), ici('La petite Nina', 1160, 395, 295)], m: [],
     v: [{ yeux: im([922, 297, 36]), s: [], type: 'balaie', T: 7, a0: -90, amp: 90, portee: 760 }],
     rumeur: ['Junior serre un livre contre lui.', 'S’il le serre, c’est que le livre veut parler.', 'C’est un livre qui raconte tous nos secrets.', 'Ne l’ouvrez pas, il commence par le vôtre !'], fin: 'Junior : « C’est un livre de blagues. »' },
+  { id: 'croissant', nom: 'Le croissant qui court', fond: 'marche', depart: ['mamie_dj', 150, 1010, 270], amis: [['cone', 410, 850, 250], ['robot', 760, 1030, 265], ['theiere', 750, 1500, 290], ['spaghetti', 150, 1980, 280], ['foin', 740, 1990, 260]], m: [['caisses', 430, 1500, 170], ['pneus', 150, 1590, 150], ['poubelle', 480, 1990, 160]], o: [{ s: ['chef_croissant', -260, 1830, 230], x2: 1160, T: 9, cri: 'REVIENS ICI !' }],
+    v: [{ s: ['chat_detective', 250, 1270, 280], pts: [[620, 1270], [620, 1690], [250, 1690]], boucle: 1, type: 'ronde', amp: 25 }],
+    rumeur: ['Le chef court après un croissant.', 'Donc, le croissant s’est échappé.', 'S’il s’échappe, c’est qu’il est vivant.', 'Il va prévenir les autres croissants.', 'Ce soir, la boulangerie sera vide.', 'Demain, on mange du riz au petit déjeuner !'], fin: 'Le chef : « Il court, parce que j’ai mis trop de levure ! »' },
   { id: 'usine', nom: 'Le chocolat disparu', fond: 'usine', depart: ici('Le contrôleur en orange', 1206, 444, 322), amis: [ici('Le patron au chocolat', 1043, 389, 291), ici('La remueuse de chocolat', 825, 415, 313), ici('Le mécano du balcon', 474, 147, 56)], m: [],
     v: [{ yeux: im([210, 433, 35]), s: [], type: 'balaie', T: 7, a0: -20, amp: 90, portee: 760 }],
     rumeur: ['Il manque du chocolat dans la grande cuve.', 'Donc, quelqu’un a nagé dedans.', 'Il a fait trois longueurs et un plongeon.', 'Demain, on vend des tablettes goût maillot !'], fin: 'L’ouvrier : « J’ai seulement goûté. Beaucoup goûté. »' },
+  { id: 'karim', nom: 'L’ascenseur de Karim', fond: 'rue', depart: ['bus', 180, 1250, 280], amis: [['ado_arbre', 750, 1330, 330], ['taxi', 700, 1760, 240], ['roux_bain', 210, 2010, 280]], m: [['caisses', 480, 1450, 170], ['poubelle', 210, 1600, 160], ['barriere', 470, 1850, 130]],
+    v: [{ s: ['karim_ascenseur', 450, 1040, 340], type: 'balaie', T: 6.5, a0: 90, amp: 65, portee: 620 }],
+    rumeur: ['Karim est bloqué dans l’ascenseur.', 'Il est là depuis ce matin, sans manger.', 'Il a si faim qu’il a mangé les boutons.', 'Voilà pourquoi l’ascenseur ne marche plus !'], fin: 'Karim : « Je suis le réparateur ! »' },
   { id: 'mangue', nom: 'La mangue croquée', fond: 'mangue', depart: ici('Le prof', 142, 375, 320), amis: [ici('Tantie qui rit', 405, 352, 305), ici('Tantie au foulard jaune', 912, 360, 295), ici('Papi', 1155, 378, 318)], m: [], caches: [[255, 230, 90, 380]].map(im),
     v: [{ yeux: im([560, 362, 35]), s: [], type: 'balaie', T: 7, a0: -90, amp: 85, portee: 760 }],
     rumeur: ['Quelqu’un a croqué dans une mangue.', 'La trace de dents est énorme.', 'Donc, c’est un hippopotame.', 'Il s’est déguisé en garçon à casquette !'], fin: 'Junior : « J’avais faim, et j’ai de grandes dents. »' },
+  { id: 'awa', nom: 'La toux d’Awa', fond: 'parc', depart: ['fillette_panier', 180, 1990, 240], amis: [['docteure', 760, 1530, 270], ['blond_carton', 790, 1200, 230], ['indienne_balancoire', 720, 700, 320], ['foin', 170, 520, 240]], m: [['caisses', 520, 1600, 150], ['manguier', 200, 1650, 290]],
+    v: [{ s: ['awa', 450, 640, 290], pts: [[430, 960], [600, 1330]], type: 'ronde', amp: 30 }],
+    rumeur: ['Awa a toussé.', 'Donc, Awa a la grippe.', 'La grippe s’attrape : la voisine tousse aussi.', 'Bientôt, toute la rue va tousser.', 'Alors demain, il n’y a pas école !'], fin: 'Awa : « C’était une arête de poisson. » Les enfants : « Chut ! »' },
   { id: 'disques', nom: 'Le disque rayé', fond: 'disques', depart: ici('Le vendeur de disques', 1162, 283, 182), amis: [ici('La cliente à l’écharpe', 747, 264, 199), ici('Papi mélomane', 586, 283, 207), ici('La cliente aux tresses', 376, 293, 198), ici('Le client au bonnet', 127, 320, 203)], m: [],
     v: [{ yeux: im([908, 363, 27]), s: [], type: 'balaie', T: 7, a0: -90, amp: 90, portee: 760 }],
     rumeur: ['Le disque de Junior est rayé.', 'Donc, le chanteur est coincé dedans.', 'Il répète le même mot depuis hier.', 'Il dit « pipi, pipi, pipi ».', 'Vite, ouvrez-lui la porte des toilettes !'], fin: 'Junior : « Je l’ai pris pour une assiette. »' },
+  { id: 'trou', nom: 'Le monsieur dehors', fond: 'rue', nuit: 1, heros: 'fillette', depart: ['egout', 450, 1660, 220], amis: [['papi', 120, 1240, 270], ['mamie_hamac', 750, 1260, 250], ['flamant', 140, 2010, 270], ['ado', 790, 2010, 270]], m: [['caisses', 430, 1290, 150], ['poubelle', 480, 2000, 160], ['pneus', 700, 1700, 130]],
+    v: [{ s: ['paul_moto', 170, 1470, 260], pts: [[730, 1470]], type: 'ronde', amp: 0, vit: 130, phare: 1 }, { s: ['karim', 230, 1850, 270], pts: [[670, 1850]], type: 'ronde', amp: 30 }],
+    rumeur: ['Un monsieur cherche quelque chose dans un trou.', 'La nuit ? Alors, ça vaut très cher.', 'C’est forcément de l’or !', 'Tout le quartier arrive avec des pelles.', 'Demain, la rue sera un seul grand trou !'], fin: 'Gustave : « Je cherchais mes clés. »' },
   { id: 'toilettes', nom: 'La dame à la ventouse', fond: 'immeuble', depart: ['docteure', 170, 640, 260], amis: [['tuba', 420, 640, 270], ['costaud', 610, 640, 280], ['theiere', 330, 1960, 280], ['roux_bain', 570, 1985, 260], ['mamie_dj', 770, 1970, 250]], m: [['plante', 440, 1335, 130]], echelles: [[765, 1240, 610], [115, 1830, 560]],
     v: [{ s: ['ventouse', 240, 1290, 280], pts: [[620, 1290]], type: 'ronde', amp: 15, portee: 380 }, { s: ['lunettes', 260, 1800, 250], pts: [[690, 1800]], type: 'ronde', amp: 25, portee: 320 }],
     rumeur: ['Madame Lopez sort en pyjama avec une ventouse.', 'Donc, ses toilettes sont bouchées.', 'Alors, elle va chez les voisins.', 'Tout l’immeuble fait la queue.', 'Le voisin du bas vend des tickets.', 'Pour aller aux toilettes, il faut réserver !'], fin: 'Madame Lopez : « J’ai retrouvé mon canard en plastique. »' },
@@ -567,8 +567,26 @@ const GENS = {
 const SENS = { tantie: 1, papi: -1, rosalie: -1, singe: -1, policier: 1, jumelles: -1, directrice: 1, papi_severe: -1, karim_fache: -1, chien: -1, mamie_lunettes: 1, mamie_sourit: 1, plombier: -1, journal: 1, perroquet: -1, raton: -1, savant: -1, roller: 1, ninja: 1, saute: 1, karim: 1, awa: -1, prof: -1, moussa: -1, chevre: -1, chat_detective: 1, ventouse: -1, lunettes: -1, paul_moto: -1, garcon: -1, fillette: -1, chef_croissant: 1, velo: -1, mamie_patins: 1 };
 const JAMBES = { tantie: [.9, .5], papi: [.8, .5], rosalie: [.86, .5], singe: [.8, .42], policier: [.74, .52], jumelles: [.88, .5], directrice: [.86, .52], papi_severe: [.78, .5], karim_fache: [.77, .52], chien: [.83, .55], mamie_lunettes: [.92, .52], mamie_sourit: [.92, .5], plombier: [.81, .55], journal: [.76, .4], raton: [.84, .37], savant: [.86, .54], karim: [.78, .5], awa: [.9, .5], prof: [.76, .5], moussa: [.82, .5], chevre: [.8, .5], chat_detective: [.87, .5], ventouse: [.8, .55], lunettes: [.87, .5], garcon: [.76, .56], fillette: [.83, .47] };
 
-/* ---------- Règles communes au jeu et au vérificateur ---------- */
-const PORTEE = 460, DEMI = 22 * Math.PI / 180, VITESSE = 520, RAYON = 24, ATTRAPE = 95, ABRI = 118;
+/* ---------- Règles communes ---------- */
+const RAYON = 24, VITESSE = { mot: 215, marche: 330 }; // pixels de l'image par seconde
+function veille(id, n) { // quand les surveillants regardent : distrait (0), se doute (1), regarde (2). Toujours pareil pour un même niveau.
+  let g = [...id].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0; const h = () => ((g = Math.imul(g ^ g >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 4294967296), S = [], k = Math.min(1, n / 110), nb = NIVEAUX[n].v.length; let fin = 0, dernier = -1;
+  return t => {
+    while (fin <= t) {
+      const a = fin, b = a + (S.length ? 1.7 + h() * 1.9 - k * .35 : 2.4), c = b + .85 - k * .25, faux = n > 7 && h() < .18, d = c + (faux ? 0 : 1 + h() * .9), i = nb > 1 ? (dernier + 1 + (h() * (nb - 1) | 0)) % nb : 0; dernier = i; S.push({ a, b, c, d, i }); fin = d;
+    }
+    let j = S.length - 1; while (S[j].a > t) j--; const s = S[j]; return { i: s.i, e: t < s.b ? 0 : t < s.c ? 1 : 2, fin: s.d, avant: s.b - t, k: t < s.b ? 0 : Math.min(1, (t - s.b) / (s.c - s.b)) };
+  };
+}
+function trajet(de, a, n) { // le chemin à pied, en contournant les obstacles
+  const q = 22, C = Math.ceil(n.L / q), R = Math.ceil(n.H / q), libre = (i, j) => i >= 0 && j >= 0 && i < C && j < R && !mur(i * q, j * q, n), pres = ([x, y]) => { let m = null; for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) if (libre(i, j)) { const d = Math.hypot(i * q - x, j * q - y); if (!m || d < m[0]) m = [d, i, j]; } return m; };
+  const A = pres(a), D = pres(de); if (!A || !D) return [a]; const cout = new Map([[A[2] * C + A[1], 0]]), vers = new Map(); let front = [[0, A[1], A[2]]];
+  while (front.length) { front.sort((x, y) => y[0] - x[0]); const [c, i, j] = front.pop(); if (i === D[1] && j === D[2]) break; if (c > cout.get(j * C + i)) continue;
+    for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const x = i + u, y = j + v; if (!libre(x, y) || u && v && (!libre(x, j) || !libre(i, y))) continue; const w = c + Math.hypot(u, v), k = y * C + x; if (w < (cout.get(k) ?? 1e9)) { cout.set(k, w); vers.set(k, [i, j]); front.push([w, x, y]); } } }
+  const P = []; let e = [D[1], D[2]]; while (e) { P.push([e[0] * q, e[1] * q]); e = vers.get(e[1] * C + e[0]); }
+  const droit = (p, r) => { const m = Math.ceil(Math.hypot(r[0] - p[0], r[1] - p[1]) / 10); for (let i = 1; i < m; i++) if (mur(p[0] + (r[0] - p[0]) * i / m, p[1] + (r[1] - p[1]) * i / m, n)) return false; return true; };
+  const T = []; let i = 0, p = P[0]; while (i < P.length - 1) { let j = P.length - 1; while (j > i + 1 && !droit(p, P[j])) j--; T.push(P[j]); p = P[j]; i = j; } return T.length ? T : [P.at(-1)];
+}
 const cadre = ([img, x, y, h]) => { const l = h * TAILLES[img][0] / TAILLES[img][1]; return [x - l / 2, y - h, l, h]; };
 const visage = s => { if (s.visage) return s.visage; const [x, y, l, h] = cadre(s), g = GENS[s[0]]; return [x + l * g[0], y + h * g[1]]; };
 const butDe = s => s.but || [s[1], s[2] + 4];
@@ -579,16 +597,10 @@ function preparer(n) { // tout ce que le jeu et le vérificateur doivent savoir 
 }
 // Le fil : noué au cou de chacun, il pend un peu, et des ciseaux peuvent le couper tant qu'il n'est pas noué.
 const mesure = (s, n) => { const [x, y] = visage(s); if (n.souffle && s.visage) return [x, y, Math.max(24, Math.min(75, butDe(s)[1] - 50 - y))]; return [x, y - n.hh * .2, n.hh * .2]; }; // milieu et haut de la tête, demi-hauteur
-const nouer = (s, n) => { const [x, y, d] = mesure(s, n); return [x, y + d * 2.4]; };
+const nouer = (s, n) => { const [x, y, d] = mesure(s, n); return [x, y + d * 1.9]; };
 const creux = ([a, b], [x, y]) => [(a + x) / 2, (b + y) / 2 + Math.min(110, Math.hypot(x - a, y - b) * .3)];
 const tenu = (r, n) => [r[0], r[1] - n.corps + 30]; // là où la bulle tient le fil
 const lame = (c, t) => [c.x, (c.y1 + c.y2) / 2 + (c.y2 - c.y1) / 2 * Math.sin((t + (c.d || 0)) / c.T * 2 * Math.PI)];
-function coupe(c, t, p, q, m = 38) {
-  const [x, y] = lame(c, t), [mx, my] = creux(p, q);
-  for (let i = 0; i <= 14; i++) { const k = i / 14, u = 1 - k; if (Math.hypot(u * u * p[0] + 2 * u * k * mx + k * k * q[0] - x, u * u * p[1] + 2 * u * k * my + k * k * q[1] - y) < m) return true; }
-  return false;
-}
-const ENFILE = 44; // distance pour passer dans l'anneau
 function pose(v, t) { // yeux (x, y), direction du regard (a), pieds (px, py), distance parcourue (pas)
   const r = Math.PI / 180, amp = (v.amp || 0) * r; let a, X = v.s[1], Y = v.s[2], pas = 0, va = 0;
   if (v.type === 'tour') a = v.a0 * r + t / v.T * 2 * Math.PI;
@@ -601,26 +613,13 @@ function pose(v, t) { // yeux (x, y), direction du regard (a), pieds (px, py), d
     if (k === 1) { const b = segs[(i + 1) % segs.length].dir; let e = Math.atan2(Math.sin(b - a), Math.cos(b - a)); if (e < -3.1) e += 2 * Math.PI; a += e * Math.min(1, (u - g.T) / tour); }
     a += amp * Math.sin(t * 1.5);
   }
-  if (v.yeux) return { x: v.yeux[0], y: v.yeux[1], e: v.yeux[2], a, px: -999, py: -999, pas, portee: v.portee };
+  if (v.yeux) return { x: v.yeux[0], y: v.yeux[1], e: v.yeux[2], a, px: -999, py: -999, pas };
   const [cx, cy, l, h] = cadre([v.s[0], X, Y, v.s[3]]), s = SENS[v.s[0]], miroir = v.type === 'ronde' && s && Math.cos(a) * s < 0, g = v.phare ? [.2, .55, 0, .02] : GENS[v.s[0]];
-  return { x: cx + l * (miroir ? 1 - g[0] : g[0]), y: cy + h * g[1], e: l * g[3], a, px: X, py: Y, pas, miroir, va, portee: v.portee || PORTEE, ronde: v.type === 'ronde' };
+  return { x: cx + l * (miroir ? 1 - g[0] : g[0]), y: cy + h * g[1], e: l * g[3], a, px: X, py: Y, pas, miroir, va };
 }
 function passe(o, t) { // ce qui traverse : position, zone dangereuse, et annonce juste avant
   const u = (t + (o.d || 0)) % o.T / o.T, k = Math.max(0, (u - .4) / .6), x = o.s[1] + (o.x2 - o.s[1]) * k, [cx, , l] = cadre([o.s[0], x, o.s[2], o.s[3]]), h = o.s[3];
   return { x, y: o.s[2], r: [cx + l * .06, o.s[2] - h * .22, l * .88, h * .3], arrive: u > .27 && k < .1, la: k > 0, dt: k };
-}
-function rayon(x, y, a, murs, portee) {
-  let d = portee; const c = Math.cos(a) || 1e-9, s = Math.sin(a) || 1e-9;
-  for (const [mx, my, l, h] of murs) {
-    const x1 = (mx - x) / c, x2 = (mx + l - x) / c, y1 = (my - y) / s, y2 = (my + h - y) / s, e = Math.max(Math.min(x1, x2), Math.min(y1, y2)), f = Math.min(Math.max(x1, x2), Math.max(y1, y2));
-    if (e <= f && e > 0 && e < d) d = e;
-  }
-  return d;
-}
-function vu(p, x, y, n) { // x, y = pieds ; la lumière doit toucher le corps
-  if (p.ronde && Math.hypot(x - p.px, y - p.py) < 62) return true;
-  const dx = x - p.x, dy = y - n.corps - p.y, d = Math.hypot(dx, dy); if (d > p.portee) return false; const a = Math.atan2(dy, dx), e = Math.atan2(Math.sin(a - p.a), Math.cos(a - p.a));
-  return Math.abs(e) < DEMI && rayon(p.x, p.y, a, n.ombre, p.portee) >= d - 2;
 }
 const heurte = (o, x, y) => o.la && x > o.r[0] && x < o.r[0] + o.r[2] && y > o.r[1] && y < o.r[1] + o.r[3];
 const dedans = (x, y, [a, b, l, h], m) => x > a - m && x < a + l + m && y > b - m && y < b + h + m;
