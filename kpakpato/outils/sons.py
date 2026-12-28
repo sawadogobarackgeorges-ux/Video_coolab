@@ -113,8 +113,8 @@ def mp3(x, debit, garde=None):
 
 
 BRUITS = {  # nom : (force, aigus gardés jusqu'à, durée)
-    'clic': (.10, 3500, None), 'rire': (.10, 5000, None), 'rires': (.13, 6000, None), 'oh': (.12, 5000, None),
-    'pris': (.16, 6000, None), 'non': (.14, 6000, None), 'roulement': (.13, 4000, None),
+    'clic': (.10, 3500, None), 'rire': (.10, 5000, None), 'rires': (.13, 6000, None), 
+    'non': (.14, 6000, None),
     'ciseaux': (.13, 6500, None), 'anneau': (.12, 6000, None), 'piece': (.07, 6000, None), 'feu': (.10, 3500, 1.6),
     'bravo': (.16, 6500, None), 'bravos': (.09, 5000, None),
 }
@@ -122,10 +122,6 @@ sortie = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
 sons = {}
 for nom, (force, aigu, fin) in BRUITS.items():
     sons[nom] = mp3(adoucir(lire(nom), force, aigu, fin), '64k', sortie and sortie / f'{nom}.mp3')
-coup, claque = adoucir(lire('tampon'), .3, 3000), adoucir(lire('claque'), .22, 2600)  # le choc grave ne s'entend pas sur un téléphone
-coup.resize(max(len(coup), len(claque)), refcheck=False)
-coup[:len(claque)] += claque
-sons['tampon'] = mp3(coup / abs(coup).max() * .85, '64k', sortie and sortie / 'tampon.mp3')
 x = lame(72)
 sons['lame'] = mp3(x / abs(x).max() * .5, '64k', sortie and sortie / 'lame.mp3')
 x, duree = musique()

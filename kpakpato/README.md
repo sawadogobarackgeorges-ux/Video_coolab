@@ -1,6 +1,6 @@
 # Kpakpato !
 
-Jeu original de Barack. Doigt appuyé, la rumeur avance toute seule vers le voisin suivant ; doigt levé, tout s'arrête. Il ne faut pas bouger quand l'œil du surveillant est grand ouvert (`veille` dans `niveaux.js` fixe ces moments). Barack n'a pas aimé la première version, où l'on traînait le personnage entre des triangles de lumière : ne pas y revenir. La phrase grossit à chaque voisin, avec une logique (donc, alors…) et une chute.
+Jeu original de Barack. On touche un voisin et la rumeur y va toute seule. Les yeux du surveillant tournent d'une personne à l'autre (`veille` dans `niveaux.js`) et un rond de lumière montre où ils se posent : il ne faut pas y passer. Barack n'a aimé ni la première version (traîner le personnage entre des triangles de lumière), ni la deuxième (garder le doigt appuyé, trop difficile) : ne pas y revenir. La phrase grossit à chaque voisin, avec une logique (donc, alors…) et une chute.
 
 - `niveaux.js` : lieux (`LIEUX`, zones où l'on ne marche pas), 162 niveaux (dont 118 scènes `souffle` où c’est le mot qui voyage, sans marcheur), position des yeux (`GENS`), sens et jambes pour la marche (`SENS`, `JAMBES`), règles communes.
 - `jeu.js`, `style.css` : écrans des visuels de Barack et partie. Toute l'image est visible ; en portrait, la place libre montre de près le voisin et le surveillant (`caler`, `portrait`).

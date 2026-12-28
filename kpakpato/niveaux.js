@@ -568,14 +568,12 @@ const SENS = { tantie: 1, papi: -1, rosalie: -1, singe: -1, policier: 1, jumelle
 const JAMBES = { tantie: [.9, .5], papi: [.8, .5], rosalie: [.86, .5], singe: [.8, .42], policier: [.74, .52], jumelles: [.88, .5], directrice: [.86, .52], papi_severe: [.78, .5], karim_fache: [.77, .52], chien: [.83, .55], mamie_lunettes: [.92, .52], mamie_sourit: [.92, .5], plombier: [.81, .55], journal: [.76, .4], raton: [.84, .37], savant: [.86, .54], karim: [.78, .5], awa: [.9, .5], prof: [.76, .5], moussa: [.82, .5], chevre: [.8, .5], chat_detective: [.87, .5], ventouse: [.8, .55], lunettes: [.87, .5], garcon: [.76, .56], fillette: [.83, .47] };
 
 /* ---------- Règles communes ---------- */
-const RAYON = 24, VITESSE = { mot: 215, marche: 330 }; // pixels de l'image par seconde
-function veille(id, n) { // quand les surveillants regardent : distrait (0), se doute (1), regarde (2). Toujours pareil pour un même niveau.
-  let g = [...id].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0; const h = () => ((g = Math.imul(g ^ g >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 4294967296), S = [], k = Math.min(1, n / 110), nb = NIVEAUX[n].v.length; let fin = 0, dernier = -1;
+const RAYON = 24, VITESSE = { mot: 430, marche: 480 }; // pixels de l'image par seconde
+function veille(n, i, nb) { // qui le surveillant i regarde : ses yeux tournent d'une personne à l'autre (nb personnes). Toujours pareil pour un même niveau.
+  let g = [...NIVEAUX[n].id + i].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0; const h = () => ((g = Math.imul(g ^ g >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 4294967296), S = [], dur = Math.min(1, n / 120); let fin = dur * .3 - 1.1, vers = i % nb;
   return t => {
-    while (fin <= t) {
-      const a = fin, b = a + (S.length ? 1.7 + h() * 1.9 - k * .35 : 2.4), c = b + .85 - k * .25, faux = n > 7 && h() < .18, d = c + (faux ? 0 : 1 + h() * .9), i = nb > 1 ? (dernier + 1 + (h() * (nb - 1) | 0)) % nb : 0; dernier = i; S.push({ a, b, c, d, i }); fin = d;
-    }
-    let j = S.length - 1; while (S[j].a > t) j--; const s = S[j]; return { i: s.i, e: t < s.b ? 0 : t < s.c ? 1 : 2, fin: s.d, avant: s.b - t, k: t < s.b ? 0 : Math.min(1, (t - s.b) / (s.c - s.b)) };
+    while (fin <= t) { const de = vers; vers = (de + 1 + (h() * (nb - 1) | 0)) % nb; const a = fin, b = a + 1.1 - dur * .3; fin = b + 1.9 + h() * .8 - dur * .5; S.push({ de, vers, a, b }); }
+    let j = S.length - 1; while (S[j].a > t) j--; const s = S[j], k = Math.min(1, (t - s.a) / (s.b - s.a)); return { de: s.de, vers: s.vers, k: k * k * (3 - 2 * k) };
   };
 }
 function trajet(de, a, n) { // le chemin à pied, en contournant les obstacles
