@@ -3,9 +3,10 @@ const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [..
 const appli = $('#appli'), voile = $('#voile'), CLE = 'kpakpato-1';
 
 /* ---------- Sauvegarde sur l'appareil ---------- */
-let sauve = { niveaux: {}, son: true, musique: true, vibration: true };
+let sauve = { niveaux: {}, son: true, musique: true, vibration: true, style: 'a', heros: 'garcon', amis: [], pieces: 0, trophees: 0 };
 try {
   const s = JSON.parse(localStorage.getItem(CLE) || '{}'); sauve = { ...sauve, ...s };
+  if (s.niveaux && s.pieces === undefined) sauve.pieces = Object.values(s.niveaux).reduce((a, b) => a + b, 0) * 80; // ceux qui jouaient avant les pièces
   // la première version rangeait les étoiles par numéro de niveau
   if (s.etoiles) { ['karim', 'awa', 'prof', 'moussa', 'fatou', 'paul', 'rosalie', 'chevre'].forEach((id, i) => { if (s.etoiles[i]) sauve.niveaux[id] ??= s.etoiles[i]; }); delete sauve.etoiles; }
 } catch (e) {}
@@ -19,7 +20,6 @@ const I = {
   retour: ic(`<path d="M20 12H5M11 5L4 12L11 19" ${T}/>`), pause: ic(`<path d="M8 5V19M16 5V19" ${T}/>`),
   engrenage: ic(`<path d="M12 2.500V6M12 18V21.500M2.500 12H6M18 12H21.500M5.300 5.300L7.800 7.800M16.200 16.200L18.700 18.700M18.700 5.300L16.200 7.800M7.800 16.200L5.300 18.700" ${T}/><circle cx="12" cy="12" r="5" ${T}/>`),
   partage: ic(`<path d="M17 6L7 12L17 18" ${T} stroke-width="2.500"/><g fill="#fff"><circle cx="18" cy="5.500" r="3.500"/><circle cx="6" cy="12" r="3.500"/><circle cx="18" cy="18.500" r="3.500"/></g>`),
-  ampoule: ic(`<path d="M9 18C9 15 5.500 14 5.500 9.500A6.500 6.500 0 0 1 18.500 9.500C18.500 14 15 15 15 18Z" fill="#ffe36b" ${N}/><path d="M9.500 21H14.500" ${N}/>`),
   son: () => ic(`<path d="M3 9H7L13 4V20L7 15H3Z" fill="#fff"/><path d="${sauve.son ? 'M16 8Q19 12 16 16M18.500 5Q24 12 18.500 19' : 'M16 9L22 15M22 9L16 15'}" ${T} stroke-width="2.600"/>`),
   globe: ic('<circle cx="12" cy="12" r="10" fill="#2f9aa0" stroke="#2a1722" stroke-width="1.500"/><path d="M2 12H22M12 2V22M12 2Q4.500 12 12 22M12 2Q19.500 12 12 22M4 7H20M4 17H20" fill="none" stroke="#fdf0d2" stroke-width="1.400"/>'),
   aide: ic(`<path d="M9 18C9 15 5 14 5 9A7 7 0 0 1 19 9C19 14 15 15 15 18Z" fill="#ffc21a" ${N}/><path d="M9.500 21H14.500M9.800 8.300Q10 6 12 6T14.200 8.200Q14 9.800 12 10.600V12M12 14.600V14.700" fill="none" ${N}/>`),
@@ -59,33 +59,40 @@ function aller(e) { $('#mot').classList.remove('oui'); cancelAnimationFrame(bouc
 const lier = (s, f, e = appli) => $$(s, e).forEach(b => b.onclick = v => { clac(); f(b, v); });
 async function partager(t) { try { await navigator.clipboard.writeText(t); mot('Rumeur copiée ! Colle-la dans WhatsApp.'); } catch (e) { mot(t); } }
 
+const dessin = n => `ecran_${sauve.style}_${n}`, Z = n => ZONES[sauve.style][n], nb = n => n.toLocaleString('fr-FR'), somme = () => Object.values(sauve.niveaux).reduce((a, b) => a + b, 0);
+const jour = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }, duJour = () => Math.imul(jour(), 2654435761) % NIVEAUX.length;
+const defier = () => { const n = Math.abs(duJour()); aller({ ecran: 'partie', n, defi: true }); };
+function feuille(titre, html) { // une petite feuille par-dessus l'écran
+  voile.className = ''; voile.hidden = false; voile.innerHTML = `<div class="panneau feuille" role="dialog" aria-label="${titre}"><h2>${titre}</h2><div class="texte">${html}</div><button class="r">FERMER</button></div>`; $('.feuille>.r').onclick = () => { clac(); fermer(); };
+}
+const RANGS = [[0, 'Petite oreille'], [300, 'Langue pendue'], [1000, 'Radio du quartier'], [2500, 'Grand Kpakpato'], [5000, 'Légende du village']];
+function profil() { feuille('MON PROFIL', `<b class="rang">${RANGS.filter(x => sauve.trophees >= x[0]).at(-1)[1]}</b><br>${nb(sauve.trophees)} trophées · ${nb(sauve.pieces)} pièces<br>${somme()} étoiles sur ${NIVEAUX.length * 3}<br>${Object.keys(sauve.niveaux).length} niveaux réussis sur ${NIVEAUX.length}`); }
+
 function accueil() {
-  appli.innerHTML = `<section class="accueil"><h1 class="or">Kpakpato !</h1>${[[4, 21], [88, 19], [16, 30], [78, 31]].map(([x, y]) => `<svg class="brille" style="left:${x}%;top:${y}%" viewBox="0 0 24 24"><path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0Z" fill="#ffe34a" stroke="#6b2f0c"/></svg>`).join('')}<div class="trio">${img('tantie')}${img('karim')}${img('papi')}</div>
-  <button class="r jouer" id="b-jouer">JOUER</button><div class="deux"><button class="j" id="b-niv">NIVEAUX</button><button id="b-per">PERSONNAGES</button></div>
-  <div class="coins"><button class="rond j" id="b-son" aria-label="Son">${I.son()}</button><button class="rond j" id="b-pub" aria-label="Partager">${I.partage}</button><button class="rond j" id="b-par" aria-label="Paramètres">${I.engrenage}</button></div></section>`;
-  lier('#b-jouer', () => aller({ ecran: 'partie', n: prochain() })); lier('#b-niv', () => aller({ ecran: 'niveaux' })); lier('#b-per', () => aller({ ecran: 'personnages' })); lier('#b-par', () => aller({ ecran: 'parametres' }));
-  lier('#b-son', b => { sauve.son = !sauve.son; sauve.musique = sauve.son; garder(); b.innerHTML = I.son(); });
+  const z = Z('accueil'), a = sauve.style === 'a';
+  appli.innerHTML = ecran(dessin('accueil'), `${zone('b-jouer', z.jouer, 'Jouer', 'bat')}${zone('b-defi', z.defi, 'Défi du jour')}${zone('b-niv', z.niv, 'Niveaux')}${zone('b-per', z.per, 'Personnages')}${zone('b-bou', z.bou, 'Boutique')}${zone('b-pro', z.pro, 'Mon profil')}${zone('b-par', z.par, 'Paramètres')}${z.pub ? zone('b-pub', z.pub, 'Partager') : ''}
+  ${a ? texte(z.pieces, nb(sauve.pieces), 30) + ['Accueil', 'Personnages', 'Boutique', 'Niveaux'].map((t, i) => texte([i * 192, 1349, 192, 26], t, 22)).join('') : ''}`, 'accueil');
+  lier('#b-jouer', () => aller({ ecran: 'partie', n: prochain() })); lier('#b-defi', defier); lier('#b-niv', () => aller({ ecran: 'niveaux' })); lier('#b-per', () => aller({ ecran: 'personnages' })); lier('#b-bou', () => aller({ ecran: 'personnages', boutique: true })); lier('#b-par', () => aller({ ecran: 'parametres' })); lier('#b-pro', profil);
   lier('#b-pub', () => partager('Tu connais la dernière ? Le vélo du quartier roule tout seul et il cherche quelqu’un ! (Kpakpato !, le jeu des rumeurs)'));
 }
 
 const TEXTES = {
   Langue: 'Le jeu est en français.',
-  Aide: 'Pose le doigt sur celui qui marche et glisse : il te suit. Amène-le aux voisins qui tendent l’oreille. Ne passe jamais dans la lumière qui sort des yeux. Lève le doigt et il s’arrête : derrière un obstacle, personne ne le voit. Attention aussi à ceux qui foncent ! Dans certaines scènes, un fil relie ceux qui savent : passe-le dans l’anneau doré, et évite les ciseaux qui le coupent. L’ampoule détourne les regards pendant 3 secondes.',
+  Aide: 'Pose le doigt sur celui qui marche et glisse : il te suit. Amène-le aux voisins qui tendent l’oreille. Ne passe jamais dans la lumière qui sort des yeux. Lève le doigt et il s’arrête : derrière un obstacle, personne ne le voit. Attention aussi à ceux qui foncent ! Dans certaines scènes, un fil relie ceux qui savent : passe-le dans l’anneau doré, et évite les ciseaux qui le coupent. Trois aides, une fois chacune : le mégaphone détourne les regards pendant 3 secondes, les jumelles ralentissent tout pendant 5 secondes, et le buisson te cache pendant 4 secondes.',
   'Confidentialité': 'Le jeu ne te demande ni nom, ni compte, ni e-mail. Ta progression reste sur cet appareil.',
 };
-function reglages(e, fin) { // sert à la page Paramètres et à la pause
-  e.innerHTML = `<div class="reglages"><div class="panneau reglages" style="margin:0"><div class="trois">${[['son', 'Son'], ['musique', 'Musique'], ['vibration', 'Vibration']].map(([k, t]) => `<label>${t}<input type="checkbox" role="switch" id="r-${k}" data-k="${k}" ${sauve[k] ? 'checked' : ''}></label>`).join('')}</div>
-  <div class="trois">${[['Langue', I.globe], ['Aide', I.aide], ['Confidentialité', I.cadenas]].map(([t, i]) => `<button class="lien" data-t="${t}">${i}${t}</button>`).join('')}</div><p class="texte" role="status"></p></div><button class="r">FERMER</button></div>`;
-  $$('input', e).forEach(c => c.onchange = () => { sauve[c.dataset.k] = c.checked; garder(); clac(); if (c.dataset.k === 'vibration') vibre(40); });
-  lier('.lien', b => {
-    const p = $('.texte', e); p.textContent = TEXTES[b.dataset.t]; if (b.dataset.t === 'Aide') p.insertAdjacentHTML('afterbegin', img('scene_quatre', 'class="exemple"'));
-    if (b.dataset.t === 'Confidentialité') { const x = document.createElement('button'); x.className = 'r'; x.style.cssText = 'display:block;margin:14px auto 0;font-size:18px;min-height:48px'; x.textContent = 'Effacer ma progression'; let sur = false; x.onclick = () => { if (!sur) { sur = true; x.textContent = 'Toucher encore pour tout effacer'; return; } sauve.niveaux = {}; garder(); p.textContent = 'Ta progression est effacée.'; }; p.append(x); }
-  }, e);
-  lier('.reglages>.r', fin, e);
-}
 function parametres() {
-  appli.innerHTML = `<section class="page"><div class="barre"><button class="rond" id="ret" aria-label="Retour">${I.retour}</button><h2 class="or">PARAMÈTRES</h2></div><div id="corps"></div></section>`;
-  reglages($('#corps'), () => aller({ ecran: 'accueil' })); lier('#ret', () => aller({ ecran: 'accueil' }));
+  const z = Z('parametres'), a = sauve.style === 'a', bouton = (b, t) => `<button class="${a ? 'bois' : 'vert'}" id="r-style" style="${place(b)};font-size:${34 / 7.68}cqw">${t}</button>`;
+  appli.innerHTML = ecran(dessin('parametres'), `${['son', 'musique', 'vibration'].map(k => `<input type="checkbox" role="switch" class="bascule" id="r-${k}" data-k="${k}" aria-label="${k}" style="${place(z[k])}" ${sauve[k] ? 'checked' : ''}>`).join('')}${zone('r-langue', z.langue, 'Langue').replace('<button', '<button data-t="Langue"')}${bouton(z.style, 'CHANGER DE STYLE')}
+  ${z.aide ? zone('r-aide', z.aide, 'Aide').replace('<button', '<button data-t="Aide"') : ''}${z.confidentialite ? zone('r-conf', z.confidentialite, 'Confidentialité').replace('<button', '<button data-t="Confidentialité"') : ''}${zone('r-propos', z.propos, 'À propos').replace('<button', '<button data-t="À propos"')}${z.croix ? zone('croix', z.croix, 'Fermer', 'sortir') : ''}${z.fermer ? zone('b-fermer', z.fermer, 'Fermer', 'sortir') : ''}${zone('ret', z.ret, 'Retour', 'sortir')}`, 'parametres');
+  $$('input').forEach(c => c.onchange = () => { sauve[c.dataset.k] = c.checked; garder(); clac(); if (c.dataset.k === 'vibration') vibre(40); });
+  lier('#r-style', () => { sauve.style = a ? 'b' : 'a'; garder(); parametres(); mot('Nouveau style ! Regarde aussi l’accueil et la pause.'); });
+  lier('[data-t]', b => {
+    const t = b.dataset.t, tout = t === 'À propos', im = img('scene_quatre', 'class="exemple"');
+    feuille(t.toUpperCase(), tout ? `Kpakpato ! Le jeu des rumeurs de quartier.<br><br>${a ? '' : im + TEXTES.Aide + '<br><br>'}${a ? TEXTES['Confidentialité'] : ''}` : (t === 'Aide' ? im : '') + TEXTES[t]);
+    if (t === 'Confidentialité' || tout && a) { const x = document.createElement('button'); x.className = 'j efface'; x.textContent = 'Effacer ma progression'; let sur = false; x.onclick = () => { if (!sur) { sur = true; x.textContent = 'Toucher encore pour tout effacer'; return; } Object.assign(sauve, { niveaux: {}, pieces: 0, trophees: 0, amis: [], heros: 'garcon', defi: 0 }); garder(); $('.feuille .texte').textContent = 'Ta progression est effacée.'; }; $('.feuille .texte').append(x); }
+  });
+  lier('.sortir', () => aller({ ecran: 'accueil' }));
 }
 
 const ZIG = [[450, 1920], [220, 1800], [430, 1660], [680, 1530], [500, 1390], [260, 1270], [450, 1130], [690, 1040], [600, 950], [380, 920], [230, 830], [440, 760]];
@@ -96,48 +103,59 @@ const CARTE = [ // de bas en haut
   ['fond_rue', [[300, 1960], [560, 1900], [720, 1790], [500, 1720], [240, 1660], [180, 1530], [410, 1460], [660, 1410], [730, 1280], [500, 1220], [250, 1160], [440, 1050]]],
   ['fond_place', ZIG], ['fond_terrasse', SERRE(1)], ['fond_arret', SERRE(-1)],
 ];
-CARTE.push(...CARTE, CARTE[0], CARTE[1]); // et le chemin repart du parc
-const HC = 2040 * CARTE.length, ETAPES = CARTE.flatMap(([, l], i) => l.map(([x, y]) => [x, y + HC - 2040 * (i + 1)]));
+CARTE.push(...CARTE); // et le chemin repart du parc
+const V = (l, y0) => l.map(([x, y]) => [x * 900 / 768, (y - y0) * 900 / 768]); // les deux cartes de Barack, tout en bas : on commence dessus
+CARTE.unshift(['fond_carte1', V([[160, 1015], [384, 1082], [608, 1015], [599, 824], [388, 740], [232, 625], [265, 472], [444, 452], [600, 395], [519, 257]], 200), 1131], ['fond_carte2', V([[504, 1180], [615, 1060], [484, 922], [289, 805], [403, 695], [563, 597], [537, 464], [371, 425], [221, 362]], 330), 1061]);
+const HC = CARTE.reduce((s, c) => s + (c[2] || 2040), 0); let bas = HC; const HAUTS = CARTE.map(c => bas -= c[2] || 2040), ETAPES = CARTE.flatMap(([, l], i) => l.map(([x, y]) => [x, y + HAUTS[i]]));
+const compteur = (i, t) => `<span class="compteur">${i}${t}</span>`, PIECE = ic('<circle cx="12" cy="12" r="10" fill="#ffc21a" stroke="#7a4300" stroke-width="2"/><path d="M12 6L13.800 10L18 10.400L14.900 13.200L15.800 17.300L12 15.200L8.200 17.300L9.100 13.200L6 10.400L10.200 10Z" fill="#fff3b0" stroke="#c97a00"/>');
 function niveaux() {
-  appli.innerHTML = `<section class="page"><div class="barre"><button class="rond" id="ret" aria-label="Retour">${I.retour}</button><h2 class="or">NIVEAUX</h2></div><div class="carte"><div style="aspect-ratio:900/${HC}">${CARTE.map(([n], i) => img(n, `class="fond" loading="lazy" style="height:${100.04 / CARTE.length}%;top:${100 - 100 / CARTE.length * (i + 1)}%"`)).join('')}<svg class="fond" viewBox="0 0 900 ${HC}"><path d="M${ETAPES.slice(12, NIVEAUX.length).join('L')}" fill="none" stroke="#fffbe9" stroke-width="12" stroke-dasharray="4 30" stroke-linecap="round"/></svg>
-  ${NIVEAUX.map((n, i) => { const [x, y] = ETAPES[i], o = ouvert(i), e = sauve.niveaux[n.id] || 0; return `<button class="noeud ${o && !e ? 'ici' : ''}" data-i="${i}" ${o ? '' : 'disabled'} style="left:${x / 9}%;top:${y / HC * 100}%" aria-label="Niveau ${i + 1}, ${n.nom}${o ? '' : ', fermé'}">${o ? i + 1 : I.cadenas}</button>${o ? `<div class="sous" style="left:${x / 9}%;top:${(y + 56) / HC * 100}%">${[1, 2, 3].map(k => I.etoile(k <= e)).join('')}</div>` : ''}`; }).join('')}</div></div></section>`;
-  lier('#ret', () => aller({ ecran: 'accueil' })); lier('.noeud', b => aller({ ecran: 'partie', n: +b.dataset.i })); ($('.noeud.ici') || $('.noeud')).scrollIntoView({ block: 'center' });
+  appli.innerHTML = `<section class="page"><div class="barre"><button class="rond" id="ret" aria-label="Retour">${I.retour}</button><h2 class="or">NIVEAUX</h2>${compteur(I.etoile(1), `${somme()}/${NIVEAUX.length * 3}`)}</div><div class="carte"><div style="aspect-ratio:900/${HC}">${CARTE.map(([n, , h = 2040], i) => img(n, `class="fond" ${i > 1 ? 'loading="lazy"' : ''} style="height:${h / HC * 100 + .02}%;top:${HAUTS[i] / HC * 100}%"`)).join('')}<svg class="fond" viewBox="0 0 900 ${HC}"><path d="M${ETAPES.slice(9, NIVEAUX.length).join('L')}" fill="none" stroke="#fffbe9" stroke-width="12" stroke-dasharray="4 30" stroke-linecap="round"/></svg>
+  ${NIVEAUX.map((n, i) => { const [x, y] = ETAPES[i], o = ouvert(i), e = sauve.niveaux[n.id] || 0; return `<button class="noeud ${o && !e ? 'ici' : ''}" data-i="${i}" ${o ? '' : 'disabled'} style="left:${x / 9}%;top:${y / HC * 100}%" aria-label="Niveau ${i + 1}, ${n.nom}${o ? '' : ', fermé'}">${o ? i + 1 : I.cadenas}</button>${o ? `<div class="sous" style="left:${x / 9}%;top:${(y + 56) / HC * 100}%">${[1, 2, 3].map(k => I.etoile(k <= e)).join('')}</div>` : ''}`; }).join('')}</div></div><nav class="pied"><button class="r" id="c-defi">DÉFI DU JOUR</button><button class="b" id="c-acc">ACCUEIL</button><button class="j" id="c-per">PERSONNAGES</button></nav></section>`;
+  lier('#c-defi', defier); lier('#c-per', () => aller({ ecran: 'personnages' })); lier('#ret,#c-acc', () => aller({ ecran: 'accueil' })); lier('.noeud', b => aller({ ecran: 'partie', n: +b.dataset.i })); ($('.noeud.ici') || $('.noeud')).scrollIntoView({ block: 'center' });
 }
 function personnages() {
   const vus = new Map(); NIVEAUX.forEach(n => [n.depart, ...n.amis, ...n.v.map(v => v.s), ...(n.o || []).map(o => o.s)].filter(s => !s.visage && s.length).forEach(([p]) => vus.set(p, vus.get(p) || !!sauve.niveaux[n.id])));
   const l = [...vus].sort((a, b) => b[1] - a[1]);
-  appli.innerHTML = `<section class="page"><div class="barre"><button class="rond" id="ret" aria-label="Retour">${I.retour}</button><h2 class="or">PERSONNAGES</h2></div><div class="album">${l.map(([p, o]) => `<div class="fiche ${o ? '' : 'non'}">${img(p, 'loading="lazy"')}${o ? GENS[p][2] : '? ? ?' + I.cadenas}</div>`).join('')}</div></section>`;
-  lier('#ret', () => aller({ ecran: 'accueil' }));
+  const libre = (p, prix) => !prix || sauve.amis.includes(p);
+  appli.innerHTML = `<section class="page"><div class="barre"><button class="rond" id="ret" aria-label="Retour">${I.retour}</button><h2 class="or">${etat.boutique ? 'BOUTIQUE' : 'PERSONNAGES'}</h2>${compteur(PIECE, nb(sauve.pieces))}</div><div class="album"><p class="titre">Qui porte la rumeur ?</p>${HEROS.map(([p, nom, prix], i) => { const o = libre(p, prix), choisi = sauve.heros === p; return `<button class="carteh c${i % 4} ${o ? '' : 'non'} ${choisi ? 'choisi' : ''}" data-h="${p}">${img(p)}<b>${nom}</b><small>${choisi ? 'SÉLECTIONNÉ' : o ? 'CHOISIR' : PIECE + nb(prix)}</small>${o ? '' : I.cadenas}</button>`; }).join('')}
+  <p class="titre">Album : ${l.filter(x => x[1]).length}/${l.length}</p>${l.map(([p, o]) => `<div class="fiche ${o ? '' : 'non'}">${img(p, 'loading="lazy"')}${o ? GENS[p][2] : '? ? ?' + I.cadenas}</div>`).join('')}</div></section>`;
+  lier('#ret', () => aller({ ecran: 'accueil' })); let pret = null;
+  lier('.carteh', b => {
+    const [p, nom, prix] = HEROS.find(h => h[0] === b.dataset.h);
+    if (!libre(p, prix)) { if (sauve.pieces < prix) return mot(`Il te manque ${nb(prix - sauve.pieces)} pièces. Gagne des niveaux !`); if (pret !== p) { pret = p; return mot(`Touche encore pour débloquer ${nom} (${nb(prix)} pièces).`); } sauve.pieces -= prix; sauve.amis.push(p); fete(); }
+    const h = $('.album').scrollTop; sauve.heros = p; garder(); personnages(); $('.album').scrollTop = h; mot(`${nom} portera la rumeur dans les rues.`);
+  });
 }
 
 /* ---------- Partie ---------- */
 function partie() {
-  const niv = NIVEAUX[etat.n], n = preparer(niv), { L, H } = n, nuit = niv.nuit, tous = [niv.depart, ...niv.amis], tetes = tous.map(visage), buts = tous.map(butDe), passants = niv.o || [], heros = niv.heros || 'garcon', ciseaux0 = niv.ciseaux?.length, anneau0 = niv.anneaux?.length;
-  Object.assign(etat, { sus: [], coeurs: 3, prises: 0, aides: 2, ...etat }); // sus = voisins prévenus, dans l'ordre
+  const niv = NIVEAUX[etat.n], n = preparer(niv), { L, H } = n, nuit = niv.nuit, tous = [niv.depart, ...niv.amis], tetes = tous.map(visage), buts = tous.map(butDe), passants = niv.o || [], present = [...tous.map(s => s[0]), ...niv.v.map(v => v.s[0]), ...passants.map(o => o.s[0])], heros = present.includes(sauve.heros) ? niv.heros || 'garcon' : sauve.heros, ciseaux0 = niv.ciseaux?.length, anneau0 = niv.anneaux?.length;
+  Object.assign(etat, { sus: [], coeurs: 3, prises: 0, aides: { amp: 1, obs: 1, cac: 1 }, ...etat }); // sus = voisins prévenus, dans l'ordre
   const boite = (s, c = '', d = '', dans = '') => { const [x, y, l, h] = cadre(s); return `<div class="perso ${c}" ${d} style="left:${x / L * 100}%;top:${y / H * 100}%;width:${l / L * 100}%;height:${h / H * 100}%;z-index:${Math.round(s[2])}">${dans || img(s[0])}</div>`; };
   const marcheur = p => { const [y, x] = JAMBES[p].map(v => v * 100); return `<i class="ombre"></i>${img(p, `class="jambe" style="clip-path:inset(${y - 5}% ${100 - x}% 0 0)"`)}${img(p, `class="jambe" style="clip-path:inset(${y - 5}% 0 0 ${x}%)"`)}${img(p, `class="corps" style="clip-path:inset(0 0 ${100 - y}% 0)"`)}`; };
   const echelle = ([x, y, h]) => boite(['echelle', x, y, h]).replace(/z-index:\d+/, 'z-index:1');
-  appli.innerHTML = `<section class="colonne"><div class="hud"><button class="rond" id="ret" aria-label="Retour aux niveaux">${I.retour}</button><div class="bulle"><span role="status"></span>${coeurs(etat.coeurs)}</div><button class="rond j" id="amp" aria-label="Détourner les regards">${I.ampoule}</button><button class="rond j" id="pau" aria-label="Pause">${I.pause}</button></div>
+  appli.innerHTML = `<section class="colonne"><div class="hud"><button class="rond" id="ret" aria-label="Retour aux niveaux">${I.retour}</button><div class="bulle"><span role="status"></span>${coeurs(etat.coeurs)}<div class="jauge"><i></i><b></b></div></div><button class="rond j" id="pau" aria-label="Pause">${I.pause}</button></div>
   <div class="partie"><div class="scene"><div class="monde">${img(n.img, 'class="fond"')}${(niv.echelles || []).map(echelle).join('')}${niv.m.map(s => boite(s)).join('')}${tous.map((s, i) => s.visage ? '' : boite(s, 'ami', `data-i="${i}"`)).join('')}${niv.v.map((v, i) => v.yeux ? '' : boite(v.s, 'vic', `data-i="${i}"`, v.type === 'ronde' && JAMBES[v.s[0]] ? marcheur(v.s[0]) : '')).join('')}${passants.map((o, i) => boite(o.s, 'passant', `data-i="${i}"`)).join('')}${n.souffle ? '<div class="heros"></div>' : boite([heros, 0, 0, n.hh], 'heros', '', marcheur(heros))}</div><canvas></canvas><div class="monde dessus"><div id="badges"></div><div id="appel"></div>${BRUIT}</div><div id="alerte" hidden></div>
-  ${etat.n === 0 && !sauve.niveaux.velo ? '<div class="conseil">Glisse le doigt : le garçon marche jusqu’aux voisins qui tendent l’oreille. Évite la lumière !</div>' : n.souffle && !sauve.niveaux[niv.id] ? `<div class="conseil">${ciseaux0 ? 'Attention aux ciseaux : ils coupent le fil !' : anneau0 ? 'Passe d’abord le fil dans l’anneau doré !' : 'Ici, c’est le mot qui voyage : glisse la bouche de bouche à oreille !'}</div>` : ''}</div></div></section>`;
-  const zone = $('.partie'), sc = $('.scene'), mondes = $$('.monde'), cv = $('canvas'), cx = cv.getContext('2d'), bruit = $('#bruit'), appel = $('#appel'), alerte = $('#alerte'), eh = $('.heros'), vics = niv.v.map((_, i) => $(`.vic[data-i="${i}"]`)), eps = $$('.passant');
+  ${etat.n === 0 && !sauve.niveaux.velo ? '<div class="conseil">Glisse le doigt : le garçon marche jusqu’aux voisins qui tendent l’oreille. Évite la lumière !</div>' : n.souffle && !sauve.niveaux[niv.id] ? `<div class="conseil">${ciseaux0 ? 'Attention aux ciseaux : ils coupent le fil !' : anneau0 ? 'Passe d’abord le fil dans l’anneau doré !' : 'Ici, c’est le mot qui voyage : glisse la bouche de bouche à oreille !'}</div>` : ''}</div></div><nav class="pouvoirs">${[['amp', 'megaphone', 'Mégaphone : détourner les regards'], ['obs', 'observer', 'Observer : tout ralentit'], ['cac', 'cacher', 'Se cacher']].map(([k, p, t]) => `<button id="${k}" aria-label="${t}">${img('pouvoir_' + p)}</button>`).join('')}</nav></section>`;
+  $('.dessus').insertAdjacentHTML('beforeend', img('haie', 'id="touffe" hidden')); const touffe = $('#touffe');
+  const aire = $('.partie'), sc = $('.scene'), mondes = $$('.monde'), cv = $('canvas'), cx = cv.getContext('2d'), bruit = $('#bruit'), appel = $('#appel'), alerte = $('#alerte'), eh = $('.heros'), vics = niv.v.map((_, i) => $(`.vic[data-i="${i}"]`)), eps = $$('.passant');
   const ombre = document.createElement('canvas'), ox = ombre.getContext('2d');
-  let t = etat.t || 0, temps = etat.temps || 0, der = 0, doigt = null, prise = [0, 0], r = etat.r || debutDe(tous[0]), abri = etat.abri || r, mou = null, doute = 0, fige = 0, distrait = 0, fini = false, id = null, marche = 0, bouge = 0, tourne = 1, ech = 1, VW = L, VH = H, cam = null;
+  let t = etat.t || 0, temps = etat.temps || 0, der = 0, doigt = null, prise = [0, 0], r = etat.r || debutDe(tous[0]), abri = etat.abri || r, mou = null, doute = 0, fige = 0, distrait = 0, lent = 0, cache = 0, fini = false, id = null, marche = 0, bouge = 0, tourne = 1, ech = 1, VW = L, VH = H, cam = null;
   const mesures = tous.map(s => mesure(s, n)), cous = tous.map(s => nouer(s, n)), taille = d => Math.max(38, Math.min(n.hh > 200 ? 50 : 58, d * .8)), ciseaux = niv.ciseaux || [];
   const oreilles = mesures.map(([x, y, d]) => { const q = taille(d) / 2 + 6; return [Math.max(q, Math.min(L - q, x + d * .95)), Math.max(q, y + d * .05)]; });
   etat.noeuds ||= [cous[0]]; etat.foyer ||= buts[0]; etat.enfiles ||= 0; let bout = etat.noeuds.at(-1), chute = null; // noeuds = là où le fil est déjà attaché, foyer = le dernier endroit sûr
   const anneau = () => { const a = (niv.anneaux || [])[etat.enfiles]; return a && a.k === etat.sus.length ? a : null; };
   function dit(texte) { $('.conseil')?.remove(); const e = document.createElement('div'); e.className = 'conseil'; e.textContent = texte; sc.append(e); setTimeout(() => e.remove(), 2200); }
   function caler() { // le lieu est plus grand que l'écran : la vue suit celui qui marche
-    const l = zone.clientWidth, h = zone.clientHeight, d = Math.min(devicePixelRatio || 1, 2); ech = L > H ? h / H : Math.min(l, h * .72) / L; const w = Math.floor(Math.min(l, L * ech)), g = Math.floor(Math.min(h, H * ech)); VW = w / ech; VH = g / ech;
+    const l = aire.clientWidth, h = aire.clientHeight, d = Math.min(devicePixelRatio || 1, 2); ech = L > H ? h / H : Math.min(l, h * .72) / L; const w = Math.floor(Math.min(l, L * ech)), g = Math.floor(Math.min(h, H * ech)); VW = w / ech; VH = g / ech;
     sc.style.width = w + 'px'; sc.style.height = g + 'px'; cv.width = w * d; cv.height = g * d; ombre.width = Math.ceil(VW / 2); ombre.height = Math.ceil(VH / 2); mondes.forEach(m => { m.style.width = L * ech + 'px'; m.style.height = H * ech + 'px'; });
   }
-  caler(); obs = new ResizeObserver(caler); obs.observe(zone);
+  caler(); obs = new ResizeObserver(caler); obs.observe(aire);
   function dire(saut) {
     const b = $('.bulle'); $('span', b).textContent = niv.rumeur[etat.sus.length]; $('.coeurs', b).outerHTML = coeurs(etat.coeurs); if (saut) { b.classList.remove('saute'); void b.offsetWidth; b.classList.add('saute'); }
     $$('.ami').forEach(a => a.classList.toggle('su', a.dataset.i === '0' || etat.sus.includes(a.dataset.i - 1)));
     $('#badges').innerHTML = niv.amis.map((a, i) => { const su = etat.sus.includes(i), p = oreilles[i + 1]; return `<div class="badge ${su ? 'ok' : anneau() ? 'attend' : ''}" style="width:${taille(mesures[i + 1][2]) / L * 100}%;left:${p[0] / L * 100}%;top:${p[1] / H * 100}%">${su ? I.ok : I.oreille}</div>`; }).join('');
-    $('#amp').disabled = !etat.aides; $('#amp').style.opacity = etat.aides ? 1 : .45;
+    for (const k of ['amp', 'obs', 'cac']) $('#' + k).disabled = !etat.aides[k]; const q = Math.round(etat.sus.length / niv.amis.length * 100); $('.jauge i').style.width = q + '%'; $('.jauge b').textContent = `RUMEUR : ${q} %`;
   }
   function fil() { // un fil de laine noué de bouche en bouche, qui pend un peu
     const { noeuds } = etat, c = new Path2D(), a = anneau();
@@ -194,21 +212,25 @@ function partie() {
     by += Math.sin(m / 220) * 5; bout = n.souffle ? [bx, by - 6] : [hx, hy - n.hh * .42]; bruit.style.width = bl / L * 100 + '%'; bruit.style.left = bx / L * 100 + '%'; bruit.style.top = by / H * 100 + '%';
     $$('.badge').forEach((e, i) => { // l'oreille d'un voisin hors de l'écran reste visible au bord
       const [bx, by] = oreilles[i + 1], b = 36, x = Math.max(cam[0] + b, Math.min(cam[0] + VW - b, bx)), y = Math.max(cam[1] + b, Math.min(cam[1] + VH - b, by)); e.style.left = x / L * 100 + '%'; e.style.top = y / H * 100 + '%'; e.style.opacity = etat.sus.includes(i) && (x !== bx || y !== by) ? 0 : 1; });
+    if (cache) { touffe.style.width = n.hh * (n.souffle ? 1.5 : 1.6) / L * 100 + '%'; touffe.style.left = (n.souffle ? bx : hx) / L * 100 + '%'; touffe.style.top = (n.souffle ? by + 6 : hy + 14) / H * 100 + '%'; }
     appel.style.display = doigt || fini ? 'none' : ''; appel.style.width = n.hh * 1.15 / L * 100 + '%'; appel.style.left = hx / L * 100 + '%'; appel.style.top = (hy - n.hh / 2) / H * 100 + '%';
   }
   function attrape(i, o) {
     etat.coeurs--; etat.prises++; son(330, 0, .16, 'sawtooth', .12); son(220, .16, .5, 'sawtooth', .13, 80); vibre([60, 40, 90]); doigt = null; id = null; fige = .45; $('.conseil')?.remove();
     setTimeout(() => { if (etat.ecran === 'partie' && sc.isConnected) pris(i, o); }, 420);
   }
-  function pris(i, o) {
-    const d = o ? null : niv.v[i], dessin = d && !d.s.length && d.yeux, s = dessin ? ['fond_' + niv.fond] : [{ karim_ascenseur: 'karim' }[(o || niv.v[i]).s[0]] || (o || niv.v[i]).s[0]], [iw, ih] = TAILLES[s[0]], [fx, fy] = dessin ? [dessin[0] / L, dessin[1] / H] : GENS[s[0]], mort = etat.coeurs <= 0; voile.className = 'pris'; voile.hidden = false;
-    voile.innerHTML = `<div class="rayons"></div><svg class="boum" viewBox="-100 -100 200 200"><path d="${Array.from({ length: 36 }, (_, i) => { const a = i * Math.PI / 18, d = i % 2 ? 62 : 84 + (i * 7) % 15; return (i ? 'L' : 'M') + (Math.cos(a) * d).toFixed(1) + ' ' + (Math.sin(a) * d).toFixed(1); }).join('')}Z" fill="#ffc21a" stroke="#b3200f" stroke-width="3" stroke-linejoin="round"/></svg><section role="alertdialog" aria-label="Pris"><h2>${o ? o.cri : 'QUI PARLE DE MOI ?!'}</h2><div class="gros">${img(s[0])}</div>${coeurs(etat.coeurs)}<button class="j">${mort ? 'RECOMMENCER' : 'RÉESSAYER'}</button><button class="b">ACCUEIL</button></section>`;
-    const g = $('.gros', voile), im = $('img', g), z = dessin ? g.clientHeight / (dessin[2] * iw / L * 7.5) : g.clientHeight / (ih * .52) * (ih > 440 ? 1 : .9); im.style.width = iw * z + 'px'; im.style.left = g.clientWidth / 2 - iw * z * fx + 'px'; im.style.top = g.clientHeight * .5 - ih * z * fy + 'px';
-    const [a, b] = $$('button', voile); a.onclick = () => { clac(); if (mort) return aller({ ecran: 'partie', n: etat.n }); fermer(); r = [...abri]; mou = null; doute = 0; fige = 0; dire(); }; b.onclick = () => { clac(); aller({ ecran: 'accueil' }); };
+  const minutes = s => `${String(s / 60 | 0).padStart(2, '0')}:${String(s % 60 | 0).padStart(2, '0')}`;
+  function couperSon(b, k) { sauve[k] = !sauve[k]; garder(); clac(); b.classList.toggle('coupe', !sauve[k]); }
+  function pris() {
+    const z = Z('attrape'), mort = etat.coeurs <= 0, q = Math.round(etat.sus.length / niv.amis.length * 100); $('#mot').classList.remove('oui'); voile.className = 'plein pris'; voile.hidden = false;
+    voile.innerHTML = ecran(dessin('attrape'), `${sauve.style === 'a' ? texte([536, 886, 76, 38], q + '%', 32, 'background:#17656f;color:#ffb43a') + texte([246, 936, 354, 22], `<i style="width:${q}%"></i>`, 10, '', 'barrev') + texte([364, 1002, 96, 34], minutes(temps), 32, 'background:#17656f;color:#ffb43a') : texte([270, 961, 310, 26], `<i style="width:${q}%"></i>`, 10, '', 'barrev') + zone('p-son', z.son, 'Son', sauve.son ? '' : 'coupe') + zone('p-retour', z.retour, 'Niveaux') + zone('p-pause', z.pause, 'Pause')}
+    <div class="retouche" style="${place([270, 400, 228, 64])}">${coeurs(etat.coeurs)}</div>${mort ? texte([184, sauve.style === 'a' ? 1084 : 1050, 400, 30], 'Plus de cœurs : le niveau recommence.', 21, 'color:#fff') : ''}${zone('p-re', z.reessayer, mort ? 'Recommencer' : 'Réessayer', 'j')}${zone('p-acc', z.accueil, 'Accueil', 'b')}`);
+    const re = () => { if (mort) return aller({ ecran: 'partie', n: etat.n, defi: etat.defi }); fermer(); r = [...abri]; mou = null; doute = 0; fige = 0; dire(); };
+    lier('#p-re', re, voile); lier('#p-acc', () => aller({ ecran: 'accueil' }), voile); lier('#p-retour', () => aller({ ecran: 'niveaux' }), voile); lier('#p-pause', () => { re(); if (!mort) pause(); }, voile); lier('#p-son', b => couperSon(b, 'son'), voile);
   }
   function tic(m) {
     boucle = requestAnimationFrame(tic); const dt = Math.min(.05, (m - der) / 1000 || 0); der = m; if (!voile.hidden) return;
-    if (!fige && !fini && !distrait) t += dt; if (distrait) distrait = Math.max(0, distrait - dt); if (temps && !fini) temps += dt; const ps = niv.v.map(v => pose(v, t)), os = passants.map(o => passe(o, t)); bouge = Math.max(0, bouge - dt);
+    if (!fige && !fini && !distrait) t += lent ? dt * .35 : dt; lent = Math.max(0, lent - dt); cache = Math.max(0, cache - dt); sc.classList.toggle('lent', lent > 0); touffe.hidden = !cache; if (distrait) distrait = Math.max(0, distrait - dt); if (temps && !fini) temps += dt; const ps = niv.v.map(v => pose(v, t)), os = passants.map(o => passe(o, t)); bouge = Math.max(0, bouge - dt);
     if (!cam) placer(ps, os, m);
     if (!fige && !fini) {
       if (doigt) {
@@ -216,7 +238,7 @@ function partie() {
         for (let i = 0; i < nb; i++) { const x = r[0] + dx / d * long / nb, y = r[1] + dy / d * long / nb; if (!mur(x, r[1], n)) r[0] = x; if (!mur(r[0], y, n)) r[1] = y; }
         const fait = Math.hypot(r[0] - ax, r[1] - ay); if (fait > .5) { marche += fait; bouge = .09; if (Math.abs(r[0] - ax) > .8) tourne = Math.sign(r[0] - ax); }
       }
-      const p = etat.foyer, sauf = Math.hypot(r[0] - p[0], r[1] - p[1]) < ABRI, qui = sauf || distrait ? -1 : ps.findIndex(v => vu(v, r[0], r[1], n)), choc = sauf ? -1 : os.findIndex(o => heurte(o, ...r));
+      const p = etat.foyer, sauf = Math.hypot(r[0] - p[0], r[1] - p[1]) < ABRI, qui = sauf || distrait || cache ? -1 : ps.findIndex(v => vu(v, r[0], r[1], n)), choc = sauf ? -1 : os.findIndex(o => heurte(o, ...r));
       if (choc >= 0) attrape(0, passants[choc]); else if (qui >= 0) { doute += dt; if (doute > .14) attrape(qui); } else doute = 0;
       const q = tenu(r, n), an = anneau(), dernier = etat.noeuds.at(-1);
       if (!fige && !sauf && ciseaux.some(c => coupe(c, t, dernier, q))) { // le fil est coupé : on repart du dernier nœud, sans perdre de cœur
@@ -232,18 +254,27 @@ function partie() {
   sc.onpointermove = e => { if (e.pointerId === id && doigt) doigt = ou(e); };
   sc.onpointerup = sc.onpointercancel = e => { if (e.pointerId !== id) return; id = null; doigt = null; }; // il s'arrête là où on le laisse
   lier('#ret', () => aller({ ecran: 'niveaux' })); lier('#pau', pause);
-  lier('#amp', () => { if (!etat.aides || distrait || fini) return; etat.aides--; distrait = 3; dire(); mot('« Regardez là-bas ! » Personne ne te voit pendant 3 secondes.'); });
+  const aide = (k, f) => lier('#' + k, () => { if (!etat.aides[k] || fini || fige) return; etat.aides[k]--; f(); dire(); });
+  aide('amp', () => { distrait = 3; mot('« Regardez là-bas ! » Personne ne te voit pendant 3 secondes.'); }); aide('obs', () => { lent = 5; mot('Tu observes : tout ralentit pendant 5 secondes.'); }); aide('cac', () => { cache = 4; mot('Caché dans le buisson pendant 4 secondes !'); });
   function pause() {
-    voile.className = ''; voile.hidden = false; voile.innerHTML = `<div class="panneau pause" role="dialog" aria-label="Pause"><h2>PAUSE</h2><button class="v">REPRENDRE</button><button class="j">RECOMMENCER</button><button class="r">ACCUEIL</button><div class="deuxr"><button class="rond j" aria-label="Son">${I.son()}</button><button class="rond j" aria-label="Paramètres">${I.engrenage}</button></div></div>`;
-    const [a, b, c, d, e] = $$('button', voile); a.onclick = () => { clac(); fermer(); }; b.onclick = () => { clac(); aller({ ecran: 'partie', n: etat.n }); }; c.onclick = () => { clac(); aller({ ecran: 'accueil' }); };
-    d.onclick = () => { sauve.son = !sauve.son; garder(); d.innerHTML = I.son(); clac(); }; e.onclick = () => { clac(); voile.innerHTML = '<div style="width:min(96vw,560px)"></div>'; reglages(voile.firstChild, pause); };
+    const z = Z('pause'); $('#mot').classList.remove('oui'); voile.className = 'plein'; voile.hidden = false;
+    voile.innerHTML = ecran(dessin('pause'), `${zone('q-re', z.reprendre, 'Reprendre', 'v')}${zone('q-rec', z.recommencer, 'Recommencer', 'j')}${zone('q-acc', z.accueil, 'Accueil', 'r')}${zone('q-son', z.son, 'Son', 'rondz ' + (sauve.son ? '' : 'coupe'))}${zone('q-mus', z.musique, 'Musique', 'rondz ' + (sauve.musique ? '' : 'coupe'))}`, 'pause');
+    lier('#q-re', fermer, voile); lier('#q-rec', () => aller({ ecran: 'partie', n: etat.n, defi: etat.defi }), voile); lier('#q-acc', () => aller({ ecran: 'accueil' }), voile); lier('#q-son', b => couperSon(b, 'son'), voile); lier('#q-mus', b => couperSon(b, 'musique'), voile);
   }
   function bravo() {
-    const n = etat.prises ? (etat.prises > 1 ? 1 : 2) : temps < niv.amis.length * 7 && etat.aides === 2 ? 3 : 2, suite = etat.n + 1 < NIVEAUX.length, k = niv.rumeur.length; sauve.niveaux[niv.id] = Math.max(n, sauve.niveaux[niv.id] || 0); garder();
+    const n = etat.prises ? (etat.prises > 1 ? 1 : 2) : temps < niv.amis.length * 8 && Object.values(etat.aides).filter(a => !a).length < 2 ? 3 : 2, suite = etat.n + 1 < NIVEAUX.length, k = niv.rumeur.length; avant = sauve.niveaux[niv.id] || 0;
+    if (!etat.gain) { const bonus = etat.defi && sauve.defi !== jour(); etat.gain = [(n > avant ? [0, 100, 150, 250][n] : 25) + (bonus ? 250 : 0), n > avant ? [0, 20, 30, 50][n] : 5]; if (bonus) sauve.defi = jour(); sauve.pieces += etat.gain[0]; sauve.trophees += etat.gain[1]; } // une seule fois par partie
+    sauve.niveaux[niv.id] = Math.max(n, avant); garder();
     [523, 659, 784, 1047, 784, 1047].forEach((f, i) => son(f, i * .12, .26)); fete(); voile.className = ''; voile.hidden = false;
     voile.innerHTML = `<div class="panneau bravo" role="dialog" aria-label="Bravo"><div class="etoiles" role="img" aria-label="${n} étoiles sur 3">${[1, 2, 3].map(i => I.etoile(i <= n)).join('')}</div><h2>BRAVO !</h2><ol class="chaine">${niv.rumeur.map((x, i) => `<li style="animation-delay:${i * .3}s${i < k - 1 ? `;font-size:${15 + i * 4 / k}px` : ''}">${x}</li>`).join('')}</ol><p class="fin" style="animation-delay:${k * .3 + .5}s">${niv.fin}</p>
-    <div class="foule">${['ado', 'tantie', 'fillette', 'papi', 'blond_carton'].map(p => img(p)).join('')}</div><nav><button class="r">${suite ? 'SUIVANT' : 'NIVEAUX'}</button><button class="j">REJOUER</button><button>PARTAGER</button></nav></div>`;
-    const [a, b, c] = $$('nav button', voile); a.onclick = () => { clac(); aller(suite ? { ecran: 'partie', n: etat.n + 1 } : { ecran: 'niveaux' }); }; b.onclick = () => { clac(); aller({ ecran: 'partie', n: etat.n }); }; c.onclick = () => { clac(); partager(`Tu connais la dernière ? ${niv.rumeur.at(-1)} (Kpakpato !, le jeu des rumeurs)`); };
+    <div class="foule">${['ado', 'tantie', 'fillette', 'papi', 'blond_carton'].map(p => img(p)).join('')}</div><nav><button class="r">MES RÉCOMPENSES</button><button class="j">REJOUER</button><button>PARTAGER</button></nav></div>`;
+    const [a, b, c] = $$('nav button', voile); a.onclick = () => { clac(); victoire(n, suite, k => c.onclick()); }; b.onclick = () => { clac(); aller({ ecran: 'partie', n: etat.n }); }; c.onclick = () => { clac(); partager(`Tu connais la dernière ? ${niv.rumeur.at(-1)} (Kpakpato !, le jeu des rumeurs)`); };
+  }
+  function victoire(n, suite, dire) {
+    const z = Z('victoire'), nom = dessin('victoire'), [p, t] = etat.gain; $('#mot').classList.remove('oui'); voile.className = 'plein'; fete();
+    voile.innerHTML = ecran(nom, `${z.etoiles.map((b, i) => i < n ? '' : terne(nom, b, FORME_ETOILE)).join('')}${sauve.style === 'a' ? texte([432, 840, 106, 44], '+' + p, 38, 'background:#07434a;color:#ffe9a8') + texte([440, 903, 88, 44], '+' + t, 38, 'background:#083f46;color:#ffe9a8') : texte([240, 116, 290, 46], etat.defi ? 'DÉFI DU JOUR RÉUSSI !' : `NIVEAU ${etat.n + 1} RÉUSSI !`, etat.defi ? 28 : 34, 'background:#0a5a63;color:#fdf0d2') + texte([155, 964, 292, 82], `+${p}<small> pièces</small>`, 58, 'background:#fbeecb;color:#d9232e')}
+    ${zone('v-suite', z.suivant, suite ? 'Niveau suivant' : 'Niveaux', 'r')}${zone('v-acc', z.accueil, 'Accueil')}${z.partager ? zone('v-pub', z.partager, 'Partager') : ''}${z.croix ? zone('v-croix', z.croix, 'Fermer') + zone('v-par', [630, 96, 66, 64], 'Paramètres') : ''}`, 'victoire');
+    lier('#v-suite', () => aller(suite && !etat.defi ? { ecran: 'partie', n: etat.n + 1 } : etat.defi ? { ecran: 'partie', n: prochain() } : { ecran: 'niveaux' }), voile); lier('#v-acc', () => aller({ ecran: 'accueil' }), voile); lier('#v-croix', () => aller({ ecran: 'niveaux' }), voile); lier('#v-pub', dire, voile); lier('#v-par', () => aller({ ecran: 'parametres' }), voile);
   }
   dire(); boucle = requestAnimationFrame(tic);
   if (etat.sus.length === niv.amis.length) { fini = true; bravo(); } else if (etat.coeurs <= 0) pris(0);

@@ -13,3 +13,7 @@ Jeu original de Barack : un garçon marche sous le doigt et porte une rumeur de 
 ## Le fil
 
 Dans les scènes `souffle`, un fil relie ceux qui savent. Les ciseaux (`ciseaux`) coupent la partie pas encore nouée et ramènent au dernier nœud sans perdre de cœur. L'anneau (`anneaux`, `k` = nombre de voisins déjà prévenus) doit être traversé avant le voisin suivant. Tous deux sont placés automatiquement à la fin de `niveaux.js` ; un niveau peut donner ses propres valeurs.
+
+## Les écrans dessinés
+
+`ecrans.js` décrit les écrans de Barack (deux styles, `a` et `b`, au choix dans Paramètres) : image entière `img/ecran_<style>_<nom>.webp`, zones à toucher et retouches (nombres, étoiles, interrupteurs) en pixels sur 768 × 1376. `outils/ecrans.py` les prépare, avec les deux morceaux de carte et les trois boutons d'aide (mégaphone, observer, se cacher). `HEROS` liste les personnages à débloquer avec les pièces.
