@@ -70,7 +70,7 @@ function accueil() {
 
 const TEXTES = {
   Langue: 'Le jeu est en français.',
-  Aide: 'Pose le doigt sur celui qui marche et glisse : il te suit. Amène-le aux voisins qui tendent l’oreille. Ne passe jamais dans la lumière qui sort des yeux. Lève le doigt et il s’arrête : derrière un obstacle, personne ne le voit. Attention aussi à ceux qui foncent ! L’ampoule détourne les regards pendant 3 secondes.',
+  Aide: 'Pose le doigt sur celui qui marche et glisse : il te suit. Amène-le aux voisins qui tendent l’oreille. Ne passe jamais dans la lumière qui sort des yeux. Lève le doigt et il s’arrête : derrière un obstacle, personne ne le voit. Attention aussi à ceux qui foncent ! Dans certaines scènes, un fil relie ceux qui savent : passe-le dans l’anneau doré, et évite les ciseaux qui le coupent. L’ampoule détourne les regards pendant 3 secondes.',
   'Confidentialité': 'Le jeu ne te demande ni nom, ni compte, ni e-mail. Ta progression reste sur cet appareil.',
 };
 function reglages(e, fin) { // sert à la page Paramètres et à la pause
@@ -96,7 +96,7 @@ const CARTE = [ // de bas en haut
   ['fond_rue', [[300, 1960], [560, 1900], [720, 1790], [500, 1720], [240, 1660], [180, 1530], [410, 1460], [660, 1410], [730, 1280], [500, 1220], [250, 1160], [440, 1050]]],
   ['fond_place', ZIG], ['fond_terrasse', SERRE(1)], ['fond_arret', SERRE(-1)],
 ];
-CARTE.push(...CARTE); // et le chemin repart du parc
+CARTE.push(...CARTE, CARTE[0], CARTE[1]); // et le chemin repart du parc
 const HC = 2040 * CARTE.length, ETAPES = CARTE.flatMap(([, l], i) => l.map(([x, y]) => [x, y + HC - 2040 * (i + 1)]));
 function niveaux() {
   appli.innerHTML = `<section class="page"><div class="barre"><button class="rond" id="ret" aria-label="Retour">${I.retour}</button><h2 class="or">NIVEAUX</h2></div><div class="carte"><div style="aspect-ratio:900/${HC}">${CARTE.map(([n], i) => img(n, `class="fond" loading="lazy" style="height:${100.04 / CARTE.length}%;top:${100 - 100 / CARTE.length * (i + 1)}%"`)).join('')}<svg class="fond" viewBox="0 0 900 ${HC}"><path d="M${ETAPES.slice(12, NIVEAUX.length).join('L')}" fill="none" stroke="#fffbe9" stroke-width="12" stroke-dasharray="4 30" stroke-linecap="round"/></svg>
@@ -112,18 +112,22 @@ function personnages() {
 
 /* ---------- Partie ---------- */
 function partie() {
-  const niv = NIVEAUX[etat.n], n = preparer(niv), { L, H } = n, nuit = niv.nuit, tous = [niv.depart, ...niv.amis], tetes = tous.map(visage), buts = tous.map(butDe), passants = niv.o || [], heros = niv.heros || 'garcon';
+  const niv = NIVEAUX[etat.n], n = preparer(niv), { L, H } = n, nuit = niv.nuit, tous = [niv.depart, ...niv.amis], tetes = tous.map(visage), buts = tous.map(butDe), passants = niv.o || [], heros = niv.heros || 'garcon', ciseaux0 = niv.ciseaux?.length, anneau0 = niv.anneaux?.length;
   Object.assign(etat, { sus: [], coeurs: 3, prises: 0, aides: 2, ...etat }); // sus = voisins prévenus, dans l'ordre
   const boite = (s, c = '', d = '', dans = '') => { const [x, y, l, h] = cadre(s); return `<div class="perso ${c}" ${d} style="left:${x / L * 100}%;top:${y / H * 100}%;width:${l / L * 100}%;height:${h / H * 100}%;z-index:${Math.round(s[2])}">${dans || img(s[0])}</div>`; };
   const marcheur = p => { const [y, x] = JAMBES[p].map(v => v * 100); return `<i class="ombre"></i>${img(p, `class="jambe" style="clip-path:inset(${y - 5}% ${100 - x}% 0 0)"`)}${img(p, `class="jambe" style="clip-path:inset(${y - 5}% 0 0 ${x}%)"`)}${img(p, `class="corps" style="clip-path:inset(0 0 ${100 - y}% 0)"`)}`; };
   const echelle = ([x, y, h]) => boite(['echelle', x, y, h]).replace(/z-index:\d+/, 'z-index:1');
   appli.innerHTML = `<section class="colonne"><div class="hud"><button class="rond" id="ret" aria-label="Retour aux niveaux">${I.retour}</button><div class="bulle"><span role="status"></span>${coeurs(etat.coeurs)}</div><button class="rond j" id="amp" aria-label="Détourner les regards">${I.ampoule}</button><button class="rond j" id="pau" aria-label="Pause">${I.pause}</button></div>
   <div class="partie"><div class="scene"><div class="monde">${img(n.img, 'class="fond"')}${(niv.echelles || []).map(echelle).join('')}${niv.m.map(s => boite(s)).join('')}${tous.map((s, i) => s.visage ? '' : boite(s, 'ami', `data-i="${i}"`)).join('')}${niv.v.map((v, i) => v.yeux ? '' : boite(v.s, 'vic', `data-i="${i}"`, v.type === 'ronde' && JAMBES[v.s[0]] ? marcheur(v.s[0]) : '')).join('')}${passants.map((o, i) => boite(o.s, 'passant', `data-i="${i}"`)).join('')}${n.souffle ? '<div class="heros"></div>' : boite([heros, 0, 0, n.hh], 'heros', '', marcheur(heros))}</div><canvas></canvas><div class="monde dessus"><div id="badges"></div><div id="appel"></div>${BRUIT}</div><div id="alerte" hidden></div>
-  ${etat.n === 0 && !sauve.niveaux.velo ? '<div class="conseil">Glisse le doigt : le garçon marche jusqu’aux voisins qui tendent l’oreille. Évite la lumière !</div>' : n.souffle && !sauve.niveaux[niv.id] ? '<div class="conseil">Ici, c’est le mot qui voyage : glisse la bouche de bouche à oreille !</div>' : ''}</div></div></section>`;
+  ${etat.n === 0 && !sauve.niveaux.velo ? '<div class="conseil">Glisse le doigt : le garçon marche jusqu’aux voisins qui tendent l’oreille. Évite la lumière !</div>' : n.souffle && !sauve.niveaux[niv.id] ? `<div class="conseil">${ciseaux0 ? 'Attention aux ciseaux : ils coupent le fil !' : anneau0 ? 'Passe d’abord le fil dans l’anneau doré !' : 'Ici, c’est le mot qui voyage : glisse la bouche de bouche à oreille !'}</div>` : ''}</div></div></section>`;
   const zone = $('.partie'), sc = $('.scene'), mondes = $$('.monde'), cv = $('canvas'), cx = cv.getContext('2d'), bruit = $('#bruit'), appel = $('#appel'), alerte = $('#alerte'), eh = $('.heros'), vics = niv.v.map((_, i) => $(`.vic[data-i="${i}"]`)), eps = $$('.passant');
   const ombre = document.createElement('canvas'), ox = ombre.getContext('2d');
-  let t = etat.t || 0, temps = etat.temps || 0, der = 0, doigt = null, prise = [0, 0], r = etat.r || debutDe(tous[0]), abri = etat.abri || r, trace = [], doute = 0, fige = 0, distrait = 0, fini = false, id = null, marche = 0, bouge = 0, tourne = 1, ech = 1, VW = L, VH = H, cam = null;
-  const chez = () => etat.sus.length ? etat.sus.at(-1) + 1 : 0;
+  let t = etat.t || 0, temps = etat.temps || 0, der = 0, doigt = null, prise = [0, 0], r = etat.r || debutDe(tous[0]), abri = etat.abri || r, mou = null, doute = 0, fige = 0, distrait = 0, fini = false, id = null, marche = 0, bouge = 0, tourne = 1, ech = 1, VW = L, VH = H, cam = null;
+  const mesures = tous.map(s => mesure(s, n)), cous = tous.map(s => nouer(s, n)), taille = d => Math.max(38, Math.min(n.hh > 200 ? 50 : 58, d * .8)), ciseaux = niv.ciseaux || [];
+  const oreilles = mesures.map(([x, y, d]) => { const q = taille(d) / 2 + 6; return [Math.max(q, Math.min(L - q, x + d * .95)), Math.max(q, y + d * .05)]; });
+  etat.noeuds ||= [cous[0]]; etat.foyer ||= buts[0]; etat.enfiles ||= 0; let bout = etat.noeuds.at(-1), chute = null; // noeuds = là où le fil est déjà attaché, foyer = le dernier endroit sûr
+  const anneau = () => { const a = (niv.anneaux || [])[etat.enfiles]; return a && a.k === etat.sus.length ? a : null; };
+  function dit(texte) { $('.conseil')?.remove(); const e = document.createElement('div'); e.className = 'conseil'; e.textContent = texte; sc.append(e); setTimeout(() => e.remove(), 2200); }
   function caler() { // le lieu est plus grand que l'écran : la vue suit celui qui marche
     const l = zone.clientWidth, h = zone.clientHeight, d = Math.min(devicePixelRatio || 1, 2); ech = L > H ? h / H : Math.min(l, h * .72) / L; const w = Math.floor(Math.min(l, L * ech)), g = Math.floor(Math.min(h, H * ech)); VW = w / ech; VH = g / ech;
     sc.style.width = w + 'px'; sc.style.height = g + 'px'; cv.width = w * d; cv.height = g * d; ombre.width = Math.ceil(VW / 2); ombre.height = Math.ceil(VH / 2); mondes.forEach(m => { m.style.width = L * ech + 'px'; m.style.height = H * ech + 'px'; });
@@ -132,8 +136,28 @@ function partie() {
   function dire(saut) {
     const b = $('.bulle'); $('span', b).textContent = niv.rumeur[etat.sus.length]; $('.coeurs', b).outerHTML = coeurs(etat.coeurs); if (saut) { b.classList.remove('saute'); void b.offsetWidth; b.classList.add('saute'); }
     $$('.ami').forEach(a => a.classList.toggle('su', a.dataset.i === '0' || etat.sus.includes(a.dataset.i - 1)));
-    $('#badges').innerHTML = niv.amis.map((a, i) => { const su = etat.sus.includes(i), p = tetes[i + 1]; return `<div class="badge ${su ? 'ok' : ''}" style="width:${(n.hh > 200 ? 46 : 58) / L * 100}%;left:${Math.min(L - 40, p[0] + n.hh * .36) / L * 100}%;top:${Math.max(40, p[1] - n.hh * .27) / H * 100}%">${su ? I.ok : I.oreille}</div>`; }).join('');
+    $('#badges').innerHTML = niv.amis.map((a, i) => { const su = etat.sus.includes(i), p = oreilles[i + 1]; return `<div class="badge ${su ? 'ok' : anneau() ? 'attend' : ''}" style="width:${taille(mesures[i + 1][2]) / L * 100}%;left:${p[0] / L * 100}%;top:${p[1] / H * 100}%">${su ? I.ok : I.oreille}</div>`; }).join('');
     $('#amp').disabled = !etat.aides; $('#amp').style.opacity = etat.aides ? 1 : .45;
+  }
+  function fil() { // un fil de laine noué de bouche en bouche, qui pend un peu
+    const { noeuds } = etat, c = new Path2D(), a = anneau();
+    const laine = c => { for (const [q, l] of [['#4a0f1c', 10], ['#e0344a', 6.5], ['#ff97a0', 1.8]]) { cx.strokeStyle = q; cx.lineWidth = l; cx.stroke(c); } };
+    const demi = (o, devant) => { cx.save(); cx.translate(o.x, o.y); if (o === a) { const z = 1 + Math.sin(performance.now() / 260) * .07; cx.scale(z, z); } for (const [q, l] of [['#4a2a08', 17], [o === a ? '#ffc21a' : '#c98f1c', 10], ['#fff0a8', 2.5]]) { cx.beginPath(); cx.ellipse(0, 0, 25, 46, 0, devant ? -Math.PI / 2 : Math.PI / 2, devant ? Math.PI / 2 : Math.PI * 1.5); cx.strokeStyle = q; cx.lineWidth = l; cx.stroke(); } cx.restore(); };
+    cx.lineCap = 'butt'; (niv.anneaux || []).forEach(o => demi(o, false)); cx.lineCap = cx.lineJoin = 'round';
+    noeuds.slice(1).forEach((q, i) => { const p = noeuds[i], [x, y] = creux(p, q); c.moveTo(...p); c.quadraticCurveTo(x + Math.sin(t * 1.6 + i) * 5, y, ...q); });
+    const p = noeuds.at(-1), but = creux(p, bout); mou = mou ? mou.map((v, i) => i < 2 ? v + mou[i + 2] : v * .72 + (but[i % 2] - mou[i % 2]) * .14) : [...but, 0, 0]; // le milieu suit avec un peu de retard
+    if (!fini) { c.moveTo(...p); c.quadraticCurveTo(mou[0], mou[1], ...bout); }
+    laine(c);
+    if (chute) { chute.t += 1 / 60; const f = chute.t * chute.t * 900, o = new Path2D(), { p, q, m } = chute; o.moveTo(p[0], p[1]); o.quadraticCurveTo(p[0] + 10, p[1] + f * .4, p[0] + 6, p[1] + Math.min(150, f)); o.moveTo(m[0], m[1] + f); o.quadraticCurveTo((m[0] + q[0]) / 2, m[1] + f + 40, q[0], q[1] + f); cx.globalAlpha = Math.max(0, 1 - chute.t / .8); laine(o); cx.globalAlpha = 1; if (chute.t > .8) chute = null; }
+    for (const [x, y] of noeuds) { if ((niv.anneaux || []).some(o => o.x === x && o.y === y)) continue; cx.beginPath(); cx.arc(x, y, 8, 0, 7); cx.fillStyle = '#e0344a'; cx.fill(); cx.strokeStyle = '#4a0f1c'; cx.lineWidth = 3; cx.stroke(); }
+    cx.lineCap = 'butt'; (niv.anneaux || []).forEach(o => demi(o, true)); cx.lineCap = 'round';
+  }
+  function couteaux() { // les ciseaux s'ouvrent et se ferment en montant et en descendant
+    for (const c of ciseaux) {
+      const [x, y] = lame(c, t), o = .28 + Math.sin(t * 7) * .2; cx.save(); cx.setLineDash([]); cx.strokeStyle = '#ffffff55'; cx.lineWidth = 4; cx.beginPath(); cx.moveTo(x, c.y1); cx.lineTo(x, c.y2); cx.stroke(); cx.translate(x, y); cx.scale(1.25, 1.25); cx.lineJoin = 'round';
+      for (const s of [-1, 1]) { cx.save(); cx.scale(1, s); cx.rotate(o); cx.beginPath(); cx.moveTo(-54, 0); cx.quadraticCurveTo(-24, -13, 8, -7); cx.lineTo(8, 5); cx.closePath(); cx.fillStyle = s > 0 ? '#dfe8ee' : '#b9c7d1'; cx.fill(); cx.strokeStyle = '#2a1722'; cx.lineWidth = 4; cx.stroke(); cx.beginPath(); cx.ellipse(30, 7, 20, 12, .25, 0, 7); cx.strokeStyle = '#2a1722'; cx.lineWidth = 14; cx.stroke(); cx.strokeStyle = '#1fa3b5'; cx.lineWidth = 7; cx.stroke(); cx.restore(); }
+      cx.beginPath(); cx.arc(2, 0, 5, 0, 7); cx.fillStyle = '#ffc21a'; cx.fill(); cx.strokeStyle = '#2a1722'; cx.lineWidth = 3; cx.stroke(); cx.restore();
+    }
   }
   function peindre(ps) {
     const k = cv.width / VW; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
@@ -145,11 +169,12 @@ function partie() {
       cx.drawImage(ombre, 0, 0, VW / 2, VH / 2, 0, 0, cv.width, cv.height);
     }
     cx.setTransform(k, 0, 0, k, -cam[0] * k, -cam[1] * k); const mal = doute > 0 || fige > 0;
-    if (trace.length > 1) { cx.beginPath(); trace.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.lineJoin = cx.lineCap = 'round'; cx.setLineDash([16, 19]); cx.strokeStyle = '#2a172288'; cx.lineWidth = 13; cx.stroke(); cx.strokeStyle = '#fffbe9'; cx.lineWidth = 8; cx.stroke(); cx.setLineDash([]); }
+    fil();
     cones.forEach(([c, p]) => {
       const g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.portee), q = mal ? '#ff2a1a' : '#ffee6a'; g.addColorStop(0, q + '40'); g.addColorStop(.2, q + '90'); g.addColorStop(1, q + '50'); cx.fillStyle = g; cx.fill(c);
       for (const e of p.e ? [-p.e, p.e] : [0]) { const o = p.e ? Math.max(9, p.e * .7) : 22, h = cx.createRadialGradient(p.x + e, p.y, 0, p.x + e, p.y, o); h.addColorStop(0, '#fffef0f0'); h.addColorStop(.35, (mal ? '#ff5a3a' : '#fff27a') + 'b0'); h.addColorStop(1, '#fff27a00'); cx.fillStyle = h; cx.fillRect(p.x + e - o, p.y - o, o * 2, o * 2); }
     });
+    couteaux();
   }
   function pas(e, d, h, actif) { // les deux jambes se lèvent l'une après l'autre
     const [g, dr, co] = $$('img', e); if (!co) return; const f = actif ? Math.sin(d / (h * .1)) : 0; g.style.transform = `translateY(${-Math.max(0, f) * 6}%) rotate(${f * 2.5}deg)`; dr.style.transform = `translateY(${-Math.max(0, -f) * 6}%) rotate(${f * 2.5}deg)`; co.style.transform = `translateY(${-(1 - Math.abs(f)) * (actif ? 1.4 : 0)}%) rotate(${f * 1.6}deg)`;
@@ -161,10 +186,14 @@ function partie() {
     os.forEach((o, i) => { const e = eps[i], s = passants[i].s, c = SENS[s[0]] * (passants[i].x2 - s[1]) < 0; e.style.transform = `translate(${(o.x - s[1]) * ech}px,${-Math.abs(Math.sin(m / 90)) * 5}px)${c ? ' scaleX(-1)' : ''}`; });
     const a = os.findIndex(o => o.arrive); alerte.hidden = a < 0; if (a >= 0) { const o = passants[a], y = (o.s[2] - o.s[3] * .6 - cam[1]) * ech; alerte.textContent = o.cri; alerte.style.top = Math.max(8, Math.min(sc.clientHeight - 50, y)) + 'px'; alerte.className = o.x2 < o.s[1] ? 'droite' : ''; }
     const [hx, hy] = r, l = n.hh * TAILLES[heros][0] / TAILLES[heros][1]; eh.style.transform = `translate(${hx * ech}px,${hy * ech}px)${tourne * SENS[heros] < 0 ? ' scaleX(-1)' : ''}`; eh.style.zIndex = Math.round(hy); pas(eh, marche, n.hh, bouge > 0);
-    if (n.souffle) { bruit.style.width = (150 + etat.sus.length * 8) / L * 100 + '%'; bruit.style.left = hx / L * 100 + '%'; bruit.style.top = (hy - n.corps + 55 + Math.sin(m / 220) * 5) / H * 100 + '%'; }
-    else { bruit.style.width = (74 + etat.sus.length * 9) / L * 100 + '%'; bruit.style.left = (hx + l * .45) / L * 100 + '%'; bruit.style.top = (hy - n.hh + 6 + Math.sin(m / 220) * 5) / H * 100 + '%'; }
+    let bx = hx + l * .45, by = hy - n.hh + 6, bl = 74 + etat.sus.length * 9;
+    if (n.souffle) { // près de quelqu'un, la bulle se pose au-dessus de sa tête au lieu de cacher son visage
+      bx = hx; by = hy - n.corps + 30; bl = 118 + etat.sus.length * 5; const [d, i] = buts.map((b, i) => [Math.hypot(b[0] - hx, b[1] - hy), i]).sort((a, b) => a[0] - b[0])[0], q = Math.max(0, Math.min(1, (150 - d) / 90)), k = q * q * (3 - 2 * q);
+      bx += (mesures[i][0] - bx) * k; by += (Math.max(100, mesures[i][1] - 4) - by) * k;
+    }
+    by += Math.sin(m / 220) * 5; bout = n.souffle ? [bx, by - 6] : [hx, hy - n.hh * .42]; bruit.style.width = bl / L * 100 + '%'; bruit.style.left = bx / L * 100 + '%'; bruit.style.top = by / H * 100 + '%';
     $$('.badge').forEach((e, i) => { // l'oreille d'un voisin hors de l'écran reste visible au bord
-      const q = tetes[i + 1], b = 36, bx = Math.min(L - 40, q[0] + n.hh * .36), by = Math.max(40, q[1] - n.hh * .27), x = Math.max(cam[0] + b, Math.min(cam[0] + VW - b, bx)), y = Math.max(cam[1] + b, Math.min(cam[1] + VH - b, by)); e.style.left = x / L * 100 + '%'; e.style.top = y / H * 100 + '%'; e.style.opacity = etat.sus.includes(i) && (x !== bx || y !== by) ? 0 : 1; });
+      const [bx, by] = oreilles[i + 1], b = 36, x = Math.max(cam[0] + b, Math.min(cam[0] + VW - b, bx)), y = Math.max(cam[1] + b, Math.min(cam[1] + VH - b, by)); e.style.left = x / L * 100 + '%'; e.style.top = y / H * 100 + '%'; e.style.opacity = etat.sus.includes(i) && (x !== bx || y !== by) ? 0 : 1; });
     appel.style.display = doigt || fini ? 'none' : ''; appel.style.width = n.hh * 1.15 / L * 100 + '%'; appel.style.left = hx / L * 100 + '%'; appel.style.top = (hy - n.hh / 2) / H * 100 + '%';
   }
   function attrape(i, o) {
@@ -175,7 +204,7 @@ function partie() {
     const d = o ? null : niv.v[i], dessin = d && !d.s.length && d.yeux, s = dessin ? ['fond_' + niv.fond] : [{ karim_ascenseur: 'karim' }[(o || niv.v[i]).s[0]] || (o || niv.v[i]).s[0]], [iw, ih] = TAILLES[s[0]], [fx, fy] = dessin ? [dessin[0] / L, dessin[1] / H] : GENS[s[0]], mort = etat.coeurs <= 0; voile.className = 'pris'; voile.hidden = false;
     voile.innerHTML = `<div class="rayons"></div><svg class="boum" viewBox="-100 -100 200 200"><path d="${Array.from({ length: 36 }, (_, i) => { const a = i * Math.PI / 18, d = i % 2 ? 62 : 84 + (i * 7) % 15; return (i ? 'L' : 'M') + (Math.cos(a) * d).toFixed(1) + ' ' + (Math.sin(a) * d).toFixed(1); }).join('')}Z" fill="#ffc21a" stroke="#b3200f" stroke-width="3" stroke-linejoin="round"/></svg><section role="alertdialog" aria-label="Pris"><h2>${o ? o.cri : 'QUI PARLE DE MOI ?!'}</h2><div class="gros">${img(s[0])}</div>${coeurs(etat.coeurs)}<button class="j">${mort ? 'RECOMMENCER' : 'RÉESSAYER'}</button><button class="b">ACCUEIL</button></section>`;
     const g = $('.gros', voile), im = $('img', g), z = dessin ? g.clientHeight / (dessin[2] * iw / L * 7.5) : g.clientHeight / (ih * .52) * (ih > 440 ? 1 : .9); im.style.width = iw * z + 'px'; im.style.left = g.clientWidth / 2 - iw * z * fx + 'px'; im.style.top = g.clientHeight * .5 - ih * z * fy + 'px';
-    const [a, b] = $$('button', voile); a.onclick = () => { clac(); if (mort) return aller({ ecran: 'partie', n: etat.n }); fermer(); r = [...abri]; trace = []; doute = 0; fige = 0; dire(); }; b.onclick = () => { clac(); aller({ ecran: 'accueil' }); };
+    const [a, b] = $$('button', voile); a.onclick = () => { clac(); if (mort) return aller({ ecran: 'partie', n: etat.n }); fermer(); r = [...abri]; mou = null; doute = 0; fige = 0; dire(); }; b.onclick = () => { clac(); aller({ ecran: 'accueil' }); };
   }
   function tic(m) {
     boucle = requestAnimationFrame(tic); const dt = Math.min(.05, (m - der) / 1000 || 0); der = m; if (!voile.hidden) return;
@@ -186,12 +215,15 @@ function partie() {
         temps ||= .001; const dx = doigt[0] / ech + cam[0] - prise[0] - r[0], dy = doigt[1] / ech + cam[1] - prise[1] - r[1], d = Math.hypot(dx, dy), long = Math.min(d, VITESSE * dt), nb = Math.ceil(long / 8), [ax, ay] = r;
         for (let i = 0; i < nb; i++) { const x = r[0] + dx / d * long / nb, y = r[1] + dy / d * long / nb; if (!mur(x, r[1], n)) r[0] = x; if (!mur(r[0], y, n)) r[1] = y; }
         const fait = Math.hypot(r[0] - ax, r[1] - ay); if (fait > .5) { marche += fait; bouge = .09; if (Math.abs(r[0] - ax) > .8) tourne = Math.sign(r[0] - ax); }
-        const f = trace.at(-1); if (!f || Math.hypot(f[0] - r[0], f[1] - r[1]) > 9) trace.push([...r]);
       }
-      const p = buts[chez()], sauf = Math.hypot(r[0] - p[0], r[1] - p[1]) < ABRI, qui = sauf || distrait ? -1 : ps.findIndex(v => vu(v, r[0], r[1], n)), choc = sauf ? -1 : os.findIndex(o => heurte(o, ...r));
+      const p = etat.foyer, sauf = Math.hypot(r[0] - p[0], r[1] - p[1]) < ABRI, qui = sauf || distrait ? -1 : ps.findIndex(v => vu(v, r[0], r[1], n)), choc = sauf ? -1 : os.findIndex(o => heurte(o, ...r));
       if (choc >= 0) attrape(0, passants[choc]); else if (qui >= 0) { doute += dt; if (doute > .14) attrape(qui); } else doute = 0;
-      if (!fige) niv.amis.forEach((_, i) => { const a = buts[i + 1]; if (!etat.sus.includes(i) && Math.hypot(a[0] - r[0], a[1] - r[1]) < ATTRAPE) {
-        etat.sus.push(i); abri = [...r]; $('.conseil')?.remove(); trace = [[...r]]; rire(etat.sus.length); vibre(25); dire(1); if (etat.sus.length === niv.amis.length) { fini = true; doigt = null; setTimeout(() => { if (sc.isConnected) bravo(); }, 900); } } });
+      const q = tenu(r, n), an = anneau(), dernier = etat.noeuds.at(-1);
+      if (!fige && !sauf && ciseaux.some(c => coupe(c, t, dernier, q))) { // le fil est coupé : on repart du dernier nœud, sans perdre de cœur
+        chute = { p: dernier, q, m: creux(dernier, q), t: 0 }; son(1900, 0, .05, 'square', .09); son(1300, .07, .06, 'square', .09); vibre(40); doigt = null; id = null; r = [...abri]; mou = null; dit('Clac ! Les ciseaux ont coupé le fil.');
+      } else if (!fige && an && Math.hypot(q[0] - an.x, q[1] - an.y) < ENFILE) { etat.enfiles++; etat.noeuds.push([an.x, an.y]); etat.foyer = [an.x, an.y + n.corps - 30]; abri = [...etat.foyer]; mou = null; son(880, 0, .12, 'sine', .15); son(1320, .1, .2, 'sine', .15); vibre(20); dire(); }
+      if (!fige && !anneau()) niv.amis.forEach((_, i) => { const a = buts[i + 1]; if (!etat.sus.includes(i) && Math.hypot(a[0] - r[0], a[1] - r[1]) < ATTRAPE) {
+        etat.sus.push(i); etat.noeuds.push(cous[i + 1]); etat.foyer = a; abri = [...r]; $('.conseil')?.remove(); mou = null; rire(etat.sus.length); vibre(25); dire(1); if (etat.sus.length === niv.amis.length) { fini = true; doigt = null; setTimeout(() => { if (sc.isConnected) bravo(); }, 900); } } });
     }
     Object.assign(etat, { t, temps, r, abri }); placer(ps, os, m); peindre(ps);
   }

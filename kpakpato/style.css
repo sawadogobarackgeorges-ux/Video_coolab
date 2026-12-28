@@ -57,7 +57,7 @@ button svg{width:30px;height:30px;display:block}
 .perso.su{animation:rire .34s ease-in-out infinite alternate}
 .perso.g{scale:-1 1}
 .badge{position:absolute;width:7.6%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:3px solid var(--encre);background:var(--jaune);display:grid;place-items:center;animation:bat .6s ease-in-out infinite alternate;z-index:3}
-.badge.ok{background:#58b947;animation:none}.badge svg{width:72%;height:72%}
+.badge.attend{background:#b9b2a4;opacity:.75;animation:none}.badge.ok{background:#58b947;animation:none}.badge svg{width:72%;height:72%}
 #bruit{position:absolute;width:13%;translate:-50% -88%;pointer-events:none;z-index:6;filter:drop-shadow(0 4px 2px #0005)}
 #appel{position:absolute;width:20%;aspect-ratio:1;translate:-50% -50%;border:4px dashed #fff;border-radius:50%;animation:bat .6s ease-in-out infinite alternate;pointer-events:none;z-index:4}
 .hud{position:relative;z-index:8;width:100%;display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:start;padding:8px;pointer-events:none}

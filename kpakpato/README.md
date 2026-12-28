@@ -2,10 +2,14 @@
 
 Jeu original de Barack : un garçon marche sous le doigt et porte une rumeur de voisin en voisin, sans passer dans la lumière qui sort des yeux de ceux qui surveillent. La phrase grossit à chaque voisin, avec une logique (donc, alors…) et une chute.
 
-- `niveaux.js` : lieux (`LIEUX`, zones où l'on ne marche pas), 135 niveaux (dont 91 scènes `souffle` où c’est le mot qui voyage, sans marcheur), position des yeux (`GENS`), sens et jambes pour la marche (`SENS`, `JAMBES`), règles communes.
+- `niveaux.js` : lieux (`LIEUX`, zones où l'on ne marche pas), 162 niveaux (dont 118 scènes `souffle` où c’est le mot qui voyage, sans marcheur), position des yeux (`GENS`), sens et jambes pour la marche (`SENS`, `JAMBES`), règles communes.
 - `jeu.js`, `style.css` : écrans des visuels de Barack et partie. La vue suit le garçon : les lieux sont plus grands que l'écran.
 - `img/` : images de Barack (Google Flow). `python3 -I outils/decouper.py dossier img [planche.jpg]` détoure les personnages, `python3 outils/scenes.py dossier` prépare les décors, `node outils/objets.cjs` dessine les petits obstacles. Ensuite toujours `python3 outils/tailles.py`.
 - `node outils/verifier.cjs chemins.json [id]` prouve que les niveaux sont faisables.
 - `node outils/rapide.cjs chemins.json captures tablette|telephone|paysage` joue tous les niveaux dans le vrai jeu (rapide).
 - `node outils/test.cjs chemins.json captures format boutons` touche tous les boutons. Avec `1-7` à la place de `boutons`, joue ces niveaux avec un vrai toucher.
 - Sauvegarde sur l'appareil : clé `kpakpato-1`, à garder.
+
+## Le fil
+
+Dans les scènes `souffle`, un fil relie ceux qui savent. Les ciseaux (`ciseaux`) coupent la partie pas encore nouée et ramènent au dernier nœud sans perdre de cœur. L'anneau (`anneaux`, `k` = nombre de voisins déjà prévenus) doit être traversé avant le voisin suivant. Tous deux sont placés automatiquement à la fin de `niveaux.js` ; un niveau peut donner ses propres valeurs.
