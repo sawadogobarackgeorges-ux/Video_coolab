@@ -96,7 +96,7 @@ const CARTE = [ // de bas en haut
   ['fond_rue', [[300, 1960], [560, 1900], [720, 1790], [500, 1720], [240, 1660], [180, 1530], [410, 1460], [660, 1410], [730, 1280], [500, 1220], [250, 1160], [440, 1050]]],
   ['fond_place', ZIG], ['fond_terrasse', SERRE(1)], ['fond_arret', SERRE(-1)],
 ];
-CARTE.push(CARTE[0], CARTE[1], CARTE[2]); // et le chemin repart dans le parc, au marché, puis dans la rue
+CARTE.push(...CARTE.slice(0, 4)); // et le chemin repart du parc
 const HC = 2040 * CARTE.length, ETAPES = CARTE.flatMap(([, l], i) => l.map(([x, y]) => [x, y + HC - 2040 * (i + 1)]));
 function niveaux() {
   appli.innerHTML = `<section class="page"><div class="barre"><button class="rond" id="ret" aria-label="Retour">${I.retour}</button><h2 class="or">NIVEAUX</h2></div><div class="carte"><div style="aspect-ratio:900/${HC}">${CARTE.map(([n], i) => img(n, `class="fond" loading="lazy" style="height:${100.04 / CARTE.length}%;top:${100 - 100 / CARTE.length * (i + 1)}%"`)).join('')}<svg class="fond" viewBox="0 0 900 ${HC}"><path d="M${ETAPES.slice(12, NIVEAUX.length).join('L')}" fill="none" stroke="#fffbe9" stroke-width="12" stroke-dasharray="4 30" stroke-linecap="round"/></svg>
