@@ -55,21 +55,22 @@ addEventListener('pointerdown', () => { try { ac ??= new (window.AudioContext ||
 let etat, boucle, obs, minut;
 function mot(t) { const m = $('#mot'); m.textContent = t; m.classList.add('oui'); clearTimeout(minut); minut = setTimeout(() => m.classList.remove('oui'), 2300); }
 function fermer() { voile.hidden = true; voile.className = ''; voile.innerHTML = ''; }
-function aller(e) { cancelAnimationFrame(boucle); obs?.disconnect(); fermer(); etat = e; ({ accueil, parametres, niveaux, personnages, partie })[e.ecran](); }
+function aller(e) { $('#mot').classList.remove('oui'); cancelAnimationFrame(boucle); obs?.disconnect(); fermer(); etat = e; ({ accueil, parametres, niveaux, personnages, partie })[e.ecran](); }
 const lier = (s, f, e = appli) => $$(s, e).forEach(b => b.onclick = v => { clac(); f(b, v); });
 async function partager(t) { try { await navigator.clipboard.writeText(t); mot('Rumeur copiée ! Colle-la dans WhatsApp.'); } catch (e) { mot(t); } }
 
 function accueil() {
-  appli.innerHTML = `<section class="accueil"><h1 class="or">Kpakpato !</h1><div class="trio">${img('tantie')}${img('papi')}${img('karim')}</div>
+  appli.innerHTML = `<section class="accueil"><h1 class="or">Kpakpato !</h1>${[[4, 21], [88, 19], [16, 30], [78, 31]].map(([x, y]) => `<svg class="brille" style="left:${x}%;top:${y}%" viewBox="0 0 24 24"><path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0Z" fill="#ffe34a" stroke="#6b2f0c"/></svg>`).join('')}<div class="trio">${img('tantie')}${img('karim')}${img('papi')}</div>
   <button class="r jouer" id="b-jouer">JOUER</button><div class="deux"><button class="j" id="b-niv">NIVEAUX</button><button id="b-per">PERSONNAGES</button></div>
-  <div class="coins"><button class="rond j" id="b-par" aria-label="Paramètres">${I.engrenage}</button><button class="rond j" id="b-pub" aria-label="Partager">${I.partage}</button></div></section>`;
+  <div class="coins"><button class="rond j" id="b-son" aria-label="Son">${I.son()}</button><button class="rond j" id="b-pub" aria-label="Partager">${I.partage}</button><button class="rond j" id="b-par" aria-label="Paramètres">${I.engrenage}</button></div></section>`;
   lier('#b-jouer', () => aller({ ecran: 'partie', n: prochain() })); lier('#b-niv', () => aller({ ecran: 'niveaux' })); lier('#b-per', () => aller({ ecran: 'personnages' })); lier('#b-par', () => aller({ ecran: 'parametres' }));
-  lier('#b-pub', () => partager('Tu connais la dernière ? Karim loue l’ascenseur à des touristes ! (Kpakpato !, le jeu des rumeurs)'));
+  lier('#b-son', b => { sauve.son = !sauve.son; sauve.musique = sauve.son; garder(); b.innerHTML = I.son(); });
+  lier('#b-pub', () => partager('Tu connais la dernière ? Le vélo du quartier roule tout seul et il cherche quelqu’un ! (Kpakpato !, le jeu des rumeurs)'));
 }
 
 const TEXTES = {
   Langue: 'Le jeu est en français.',
-  Aide: 'Pose le doigt sur la bulle et glisse-la jusqu’aux voisins qui tendent l’oreille. Ne traverse jamais la lumière : c’est le regard de ceux qui surveillent. Tu peux lâcher la bulle chez un voisin pour attendre. L’ampoule détourne les regards pendant 3 secondes.',
+  Aide: 'Pose le doigt sur celui qui marche et glisse : il te suit. Amène-le aux voisins qui tendent l’oreille. Ne passe jamais dans la lumière qui sort des yeux. Lève le doigt et il s’arrête : derrière un obstacle, personne ne le voit. Attention aussi à ceux qui foncent ! L’ampoule détourne les regards pendant 3 secondes.',
   'Confidentialité': 'Le jeu ne te demande ni nom, ni compte, ni e-mail. Ta progression reste sur cet appareil.',
 };
 function reglages(e, fin) { // sert à la page Paramètres et à la pause
@@ -87,17 +88,14 @@ function parametres() {
   reglages($('#corps'), () => aller({ ecran: 'accueil' })); lier('#ret', () => aller({ ecran: 'accueil' }));
 }
 
-const ETAPES = [[190, 210], [470, 190], [740, 280], [640, 500], [330, 520], [160, 720], [420, 860], [720, 930], [560, 1170], [250, 1300]];
+const ETAPES = [[130, 1920], [250, 1760], [480, 1600], [690, 1440], [720, 1240], [570, 1080], [385, 985], [270, 845], [500, 745], [690, 625], [500, 535], [310, 435], [510, 335]].map(([x, y]) => [x, y + 2040]).concat([[450, 1950], [230, 1870], [420, 1770], [660, 1700], [700, 1570], [470, 1510], [230, 1430], [250, 1290], [480, 1220], [700, 1130], [560, 1000], [350, 920]]); // le parc, puis le marché au-dessus
 function niveaux() {
-  let d = `M${ETAPES[0]}`; for (let i = 1; i < ETAPES.length; i++) { const [a, b] = ETAPES[i - 1], [c, e] = ETAPES[i]; d += `C${a + (c - a) * .5} ${b - 20} ${c - (c - a) * .3} ${e - (e - b) * .7} ${c} ${e}`; }
-  const deco = [['maison_jaune', 170, 480, 170], ['maison_bleue', 480, 420, 150], ['case', 800, 720, 200], ['manguier', 480, 760, 190], ['maison_jaune', 800, 1290, 190], ['maison_bleue', 170, 1090, 170], ['manguier', 90, 1420, 200], ['case', 520, 1440, 190], ['manguier', 800, 170, 150]];
-  appli.innerHTML = `<section class="page"><div class="barre"><button class="rond" id="ret" aria-label="Retour">${I.retour}</button><h2 class="or">NIVEAUX</h2></div><div class="carte"><div><svg class="fond" viewBox="0 0 900 1500"><rect width="900" height="1500" fill="#86bf4e"/>${[0, 1, 2, 3, 4, 5].map(i => `<ellipse cx="${(i * 331) % 900}" cy="${130 + i * 250}" rx="260" ry="90" fill="#79b142"/>`).join('')}${Array.from({ length: 34 }, (_, i) => herbe((i * 257) % 890, 60 + (i * 419) % 1420, '#548f2f')).join('')}<path d="${d}" fill="none" stroke="#8a6a3c" stroke-width="66" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#f0dba6" stroke-width="54" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff8e0" stroke-width="7" stroke-dasharray="20 22" stroke-linecap="round"/></svg>
-  ${deco.map(([n, x, y, h]) => img(n, `style="left:${x / 9}%;top:${y / 15}%;height:${h / 15}%"`)).join('')}
-  ${NIVEAUX.map((n, i) => { const [x, y] = ETAPES[i], o = ouvert(i), e = sauve.niveaux[n.id] || 0; return `<button class="noeud ${o && !e ? 'ici' : ''}" data-i="${i}" ${o ? '' : 'disabled'} style="left:${x / 9}%;top:${y / 15}%" aria-label="Niveau ${i + 1}, ${n.nom}${o ? '' : ', fermé'}">${o ? i + 1 : I.cadenas}</button>${o ? `<div class="sous" style="left:${x / 9}%;top:${(y + 62) / 15}%">${[1, 2, 3].map(k => I.etoile(k <= e)).join('')}</div>` : ''}`; }).join('')}</div></div></section>`;
-  lier('#ret', () => aller({ ecran: 'accueil' })); lier('.noeud', b => aller({ ecran: 'partie', n: +b.dataset.i })); $('.noeud.ici')?.scrollIntoView({ block: 'center' });
+  appli.innerHTML = `<section class="page"><div class="barre"><button class="rond" id="ret" aria-label="Retour">${I.retour}</button><h2 class="or">NIVEAUX</h2></div><div class="carte"><div>${img('fond_marche', 'class="fond"')}${img('fond_parc', 'class="fond bas"')}<svg class="fond" viewBox="0 0 900 4080"><path d="M${ETAPES.slice(12).join('L')}" fill="none" stroke="#fffbe9" stroke-width="12" stroke-dasharray="4 30" stroke-linecap="round"/></svg>
+  ${NIVEAUX.map((n, i) => { const [x, y] = ETAPES[i], o = ouvert(i), e = sauve.niveaux[n.id] || 0; return `<button class="noeud ${o && !e ? 'ici' : ''}" data-i="${i}" ${o ? '' : 'disabled'} style="left:${x / 9}%;top:${y / 40.8}%" aria-label="Niveau ${i + 1}, ${n.nom}${o ? '' : ', fermé'}">${o ? i + 1 : I.cadenas}</button>${o ? `<div class="sous" style="left:${x / 9}%;top:${(y + 56) / 40.8}%">${[1, 2, 3].map(k => I.etoile(k <= e)).join('')}</div>` : ''}`; }).join('')}</div></div></section>`;
+  lier('#ret', () => aller({ ecran: 'accueil' })); lier('.noeud', b => aller({ ecran: 'partie', n: +b.dataset.i })); ($('.noeud.ici') || $('.noeud')).scrollIntoView({ block: 'center' });
 }
 function personnages() {
-  const vus = new Map(); NIVEAUX.forEach(n => [n.depart, ...n.amis, ...n.v.map(v => v.s)].forEach(([p]) => vus.set(p, vus.get(p) || !!sauve.niveaux[n.id])));
+  const vus = new Map(); NIVEAUX.forEach(n => [n.depart, ...n.amis, ...n.v.map(v => v.s), ...(n.o || []).map(o => o.s)].filter(s => !s.visage).forEach(([p]) => vus.set(p, vus.get(p) || !!sauve.niveaux[n.id])));
   const l = [...vus].sort((a, b) => b[1] - a[1]);
   appli.innerHTML = `<section class="page"><div class="barre"><button class="rond" id="ret" aria-label="Retour">${I.retour}</button><h2 class="or">PERSONNAGES</h2></div><div class="album">${l.map(([p, o]) => `<div class="fiche ${o ? '' : 'non'}">${img(p, 'loading="lazy"')}${o ? GENS[p][2] : '? ? ?' + I.cadenas}</div>`).join('')}</div></section>`;
   lier('#ret', () => aller({ ecran: 'accueil' }));
@@ -105,69 +103,92 @@ function personnages() {
 
 /* ---------- Partie ---------- */
 function partie() {
-  const niv = NIVEAUX[etat.n], nuit = niv.fond === 'nuit', murs = mursDe(niv), tous = [niv.depart, ...niv.amis], pts = tous.map(visage);
+  const niv = NIVEAUX[etat.n], n = preparer(niv), { L, H } = n, nuit = niv.nuit, tous = [niv.depart, ...niv.amis], tetes = tous.map(visage), buts = tous.map(butDe), passants = niv.o || [], heros = niv.heros || 'garcon';
   Object.assign(etat, { sus: [], coeurs: 3, prises: 0, aides: 2, ...etat }); // sus = voisins prévenus, dans l'ordre
-  const place = (s, c = '', id = '') => { const [x, y, l, h] = cadre(s); return img(s[0], `class="perso ${c}" ${id} style="left:${x / 9}%;top:${y / 15}%;width:${l / 9}%;height:${h / 15}%"`); };
+  const boite = (s, c = '', d = '', dans = '') => { const [x, y, l, h] = cadre(s); return `<div class="perso ${c}" ${d} style="left:${x / L * 100}%;top:${y / H * 100}%;width:${l / L * 100}%;height:${h / H * 100}%;z-index:${Math.round(s[2])}">${dans || img(s[0])}</div>`; };
+  const marcheur = p => { const [y, x] = JAMBES[p].map(v => v * 100); return `<i class="ombre"></i>${img(p, `class="jambe" style="clip-path:inset(${y - 5}% ${100 - x}% 0 0)"`)}${img(p, `class="jambe" style="clip-path:inset(${y - 5}% 0 0 ${x}%)"`)}${img(p, `class="corps" style="clip-path:inset(0 0 ${100 - y}% 0)"`)}`; };
+  const echelle = ([x, y, h]) => boite(['echelle', x, y, h]).replace(/z-index:\d+/, 'z-index:1');
   appli.innerHTML = `<section class="colonne"><div class="hud"><button class="rond" id="ret" aria-label="Retour aux niveaux">${I.retour}</button><div class="bulle"><span role="status"></span>${coeurs(etat.coeurs)}</div><button class="rond j" id="amp" aria-label="Détourner les regards">${I.ampoule}</button><button class="rond j" id="pau" aria-label="Pause">${I.pause}</button></div>
-  <div class="partie"><div class="scene">${decor(niv.fond)}${niv.m.map(s => place(s)).join('')}${[...tous.map((s, i) => [s, 'ami', i]), ...niv.v.map((v, i) => [v.s, 'vic', i])].sort((a, b) => a[0][2] - b[0][2]).map(([s, c, i]) => place(s, c, `data-i="${i}"`)).join('')}<canvas></canvas><div class="couche" id="badges"></div><div id="appel"></div>${BRUIT}
-  ${etat.n === 0 && !sauve.niveaux.karim ? '<div class="conseil">Glisse la bulle jusqu’aux voisins qui tendent l’oreille. Évite la lumière !</div>' : ''}</div></div></section>`;
-  const zone = $('.partie'), sc = $('.scene'), cv = $('canvas'), cx = cv.getContext('2d'), bruit = $('#bruit'), appel = $('#appel'), vics = $$('.vic').sort((a, b) => a.dataset.i - b.dataset.i);
+  <div class="partie"><div class="scene"><div class="monde">${img(n.img, 'class="fond"')}${(niv.echelles || []).map(echelle).join('')}${niv.m.map(s => boite(s)).join('')}${tous.map((s, i) => s.visage ? '' : boite(s, 'ami', `data-i="${i}"`)).join('')}${niv.v.map((v, i) => v.yeux ? '' : boite(v.s, 'vic', `data-i="${i}"`, v.type === 'ronde' && JAMBES[v.s[0]] ? marcheur(v.s[0]) : '')).join('')}${passants.map((o, i) => boite(o.s, 'passant', `data-i="${i}"`)).join('')}${boite([heros, 0, 0, n.hh], 'heros', '', marcheur(heros))}</div><canvas></canvas><div class="monde dessus"><div id="badges"></div><div id="appel"></div>${BRUIT}</div><div id="alerte" hidden></div>
+  ${etat.n === 0 && !sauve.niveaux.velo ? '<div class="conseil">Glisse le doigt : le garçon marche jusqu’aux voisins qui tendent l’oreille. Évite la lumière !</div>' : ''}</div></div></section>`;
+  const zone = $('.partie'), sc = $('.scene'), mondes = $$('.monde'), cv = $('canvas'), cx = cv.getContext('2d'), bruit = $('#bruit'), appel = $('#appel'), alerte = $('#alerte'), eh = $('.heros'), vics = niv.v.map((_, i) => $(`.vic[data-i="${i}"]`)), eps = $$('.passant');
   const ombre = document.createElement('canvas'), ox = ombre.getContext('2d');
-  let t = etat.t || 0, temps = etat.temps || 0, der = 0, doigt = null, r = null, trace = [], doute = 0, fige = 0, distrait = 0, fini = false, id = null;
+  let t = etat.t || 0, temps = etat.temps || 0, der = 0, doigt = null, prise = [0, 0], r = etat.r || debutDe(tous[0]), abri = etat.abri || r, trace = [], doute = 0, fige = 0, distrait = 0, fini = false, id = null, marche = 0, bouge = 0, tourne = 1, ech = 1, VW = L, VH = H, cam = null;
   const chez = () => etat.sus.length ? etat.sus.at(-1) + 1 : 0;
-  function caler() { const l = zone.clientWidth, h = zone.clientHeight, w = Math.floor(Math.min(l, h * .6)), d = Math.min(devicePixelRatio || 1, 2); sc.style.width = w + 'px'; sc.style.height = w / .6 + 'px'; cv.width = w * d; cv.height = w / .6 * d; ombre.width = 450; ombre.height = 750; }
+  function caler() { // le lieu est plus grand que l'écran : la vue suit celui qui marche
+    const l = zone.clientWidth, h = zone.clientHeight, d = Math.min(devicePixelRatio || 1, 2); ech = L > H ? h / H : Math.min(l, h * .72) / L; const w = Math.floor(Math.min(l, L * ech)), g = Math.floor(Math.min(h, H * ech)); VW = w / ech; VH = g / ech;
+    sc.style.width = w + 'px'; sc.style.height = g + 'px'; cv.width = w * d; cv.height = g * d; ombre.width = Math.ceil(VW / 2); ombre.height = Math.ceil(VH / 2); mondes.forEach(m => { m.style.width = L * ech + 'px'; m.style.height = H * ech + 'px'; });
+  }
   caler(); obs = new ResizeObserver(caler); obs.observe(zone);
   function dire(saut) {
     const b = $('.bulle'); $('span', b).textContent = niv.rumeur[etat.sus.length]; $('.coeurs', b).outerHTML = coeurs(etat.coeurs); if (saut) { b.classList.remove('saute'); void b.offsetWidth; b.classList.add('saute'); }
     $$('.ami').forEach(a => a.classList.toggle('su', a.dataset.i === '0' || etat.sus.includes(a.dataset.i - 1)));
-    $('#badges').innerHTML = niv.amis.map((a, i) => { const [x, y, l] = cadre(a), su = etat.sus.includes(i), p = pts[i + 1]; return `<div class="badge ${su ? 'ok' : ''}" style="left:${Math.min(95, (p[0] + 74) / 9)}%;top:${Math.max(3, (p[1] - 52) / 15)}%">${su ? I.ok : I.oreille}</div>`; }).join('');
+    $('#badges').innerHTML = niv.amis.map((a, i) => { const su = etat.sus.includes(i), p = tetes[i + 1]; return `<div class="badge ${su ? 'ok' : ''}" style="width:${(n.hh > 200 ? 46 : 58) / L * 100}%;left:${Math.min(L - 40, p[0] + n.hh * .36) / L * 100}%;top:${Math.max(40, p[1] - n.hh * .27) / H * 100}%">${su ? I.ok : I.oreille}</div>`; }).join('');
     $('#amp').disabled = !etat.aides; $('#amp').style.opacity = etat.aides ? 1 : .45;
   }
   function peindre(ps) {
-    const k = cv.width / LARG; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
-    const cones = distrait > 0 ? [] : ps.map(p => { const c = new Path2D(); c.moveTo(p.x, p.y); for (let i = 0; i <= 30; i++) { const a = p.a - DEMI + i / 30 * 2 * DEMI, d = rayon(p.x, p.y, a, murs); c.lineTo(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d); } c.closePath(); return [c, p]; });
+    const k = cv.width / VW; cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cv.width, cv.height);
+    const cones = distrait > 0 ? [] : ps.map(p => { // un faisceau par œil
+      const c = new Path2D(); for (const e of p.e ? [-p.e, p.e] : [0]) { const x = p.x + e, y = p.y; c.moveTo(x, y); for (let i = 0; i <= 26; i++) { const a = p.a - DEMI + i / 26 * 2 * DEMI, d = rayon(x, y, a, n.ombre, p.portee); c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } c.closePath(); } return [c, p]; });
     if (nuit) { // la nuit : tout est sombre, sauf la lumière et les gens
-      ox.setTransform(.5, 0, 0, .5, 0, 0); ox.globalCompositeOperation = 'source-over'; ox.clearRect(0, 0, 900, 1500); ox.fillStyle = '#0b1036b0'; ox.fillRect(0, 0, 900, 1500); ox.globalCompositeOperation = 'destination-out'; cones.forEach(([c]) => { ox.fillStyle = '#000'; ox.fill(c); });
-      for (const [x, y, q] of [...pts.map(p => [...p, 130]), ...ps.map(p => [p.x, p.y, 120]), ...(r ? [[...r, 90]] : [])]) { const g = ox.createRadialGradient(x, y, 10, x, y, q); g.addColorStop(0, '#000c'); g.addColorStop(1, '#0000'); ox.fillStyle = g; ox.fillRect(x - q, y - q, q * 2, q * 2); }
-      cx.drawImage(ombre, 0, 0, cv.width, cv.height);
+      ox.setTransform(.5, 0, 0, .5, -cam[0] / 2, -cam[1] / 2); ox.globalCompositeOperation = 'source-over'; ox.clearRect(cam[0], cam[1], VW + 4, VH + 4); ox.fillStyle = '#0b1036b8'; ox.fillRect(cam[0], cam[1], VW + 4, VH + 4); ox.globalCompositeOperation = 'destination-out'; cones.forEach(([c]) => { ox.fillStyle = '#000'; ox.fill(c); });
+      for (const [x, y, q] of [...tetes.map(p => [...p, 150]), ...ps.map(p => [p.x, p.y, 130]), [r[0], r[1] - n.corps, 170]]) { const g = ox.createRadialGradient(x, y, 10, x, y, q); g.addColorStop(0, '#000c'); g.addColorStop(1, '#0000'); ox.fillStyle = g; ox.fillRect(x - q, y - q, q * 2, q * 2); }
+      cx.drawImage(ombre, 0, 0, VW / 2, VH / 2, 0, 0, cv.width, cv.height);
     }
-    cx.setTransform(k, 0, 0, k, 0, 0); const mal = doute > 0 || fige > 0;
-    cones.forEach(([c, p]) => { const g = cx.createRadialGradient(p.x, p.y, 20, p.x, p.y, PORTEE); g.addColorStop(0, mal ? '#ff2a1ad0' : '#fff27ae0'); g.addColorStop(1, mal ? '#ff2a1a70' : '#ffe95a55'); cx.fillStyle = g; cx.fill(c); cx.strokeStyle = mal ? '#b3101c' : '#fff6b0'; cx.lineWidth = 4; cx.stroke(c); });
-    if (trace.length > 1) { cx.beginPath(); trace.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.lineJoin = cx.lineCap = 'round'; cx.strokeStyle = '#2a1722'; cx.lineWidth = 20; cx.stroke(); cx.strokeStyle = '#fff'; cx.lineWidth = 11; cx.stroke(); }
+    cx.setTransform(k, 0, 0, k, -cam[0] * k, -cam[1] * k); const mal = doute > 0 || fige > 0;
+    if (trace.length > 1) { cx.beginPath(); trace.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.lineJoin = cx.lineCap = 'round'; cx.setLineDash([16, 19]); cx.strokeStyle = '#2a172288'; cx.lineWidth = 13; cx.stroke(); cx.strokeStyle = '#fffbe9'; cx.lineWidth = 8; cx.stroke(); cx.setLineDash([]); }
+    cones.forEach(([c, p]) => {
+      const g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.portee), q = mal ? '#ff2a1a' : '#ffee6a'; g.addColorStop(0, q + '40'); g.addColorStop(.2, q + '90'); g.addColorStop(1, q + '50'); cx.fillStyle = g; cx.fill(c);
+      for (const e of p.e ? [-p.e, p.e] : [0]) { const o = p.e ? Math.max(9, p.e * .7) : 22, h = cx.createRadialGradient(p.x + e, p.y, 0, p.x + e, p.y, o); h.addColorStop(0, '#fffef0f0'); h.addColorStop(.35, (mal ? '#ff5a3a' : '#fff27a') + 'b0'); h.addColorStop(1, '#fff27a00'); cx.fillStyle = h; cx.fillRect(p.x + e - o, p.y - o, o * 2, o * 2); }
+    });
   }
-  function placer(ps, m) {
-    ps.forEach((p, i) => { const v = niv.v[i], g = Math.cos(p.a) < 0, miroir = v.miroir === 'droite' ? g : v.miroir === 'gauche' ? !g : false; vics[i].style.transform = v.x2 ? `translateX(${p.dx / 900 * sc.clientWidth * (miroir ? 1 : 1)}px)${miroir ? ' scaleX(-1)' : ''}` : `${miroir ? 'scaleX(-1) ' : ''}rotate(${Math.sin(m / 400 + i) * 1.2}deg)`; });
-    const p = r || [pts[chez()][0] + 40, pts[chez()][1] - 26 + Math.sin(m / 220) * 7]; bruit.style.left = p[0] / 9 + '%'; bruit.style.top = p[1] / 15 + '%'; bruit.style.width = 12 + etat.sus.length * 1.3 + '%';
-    appel.hidden = !!r || fini; appel.style.display = appel.hidden ? 'none' : ''; appel.style.left = pts[chez()][0] / 9 + '%'; appel.style.top = pts[chez()][1] / 15 + '%';
+  function pas(e, d, h, actif) { // les deux jambes se lèvent l'une après l'autre
+    const [g, dr, co] = $$('img', e); if (!co) return; const f = actif ? Math.sin(d / (h * .1)) : 0; g.style.transform = `translateY(${-Math.max(0, f) * 6}%) rotate(${f * 2.5}deg)`; dr.style.transform = `translateY(${-Math.max(0, -f) * 6}%) rotate(${f * 2.5}deg)`; co.style.transform = `translateY(${-(1 - Math.abs(f)) * (actif ? 1.4 : 0)}%) rotate(${f * 1.6}deg)`;
   }
-  function attrape(i) {
+  function placer(ps, os, m) {
+    const y = r[1] - n.corps, borne = (c, p, V, M) => Math.max(0, Math.min(M - V, Math.max(p - V * .68, Math.min(p - V * .32, c)))), v = cam ? [borne(cam[0], r[0], VW, L), borne(cam[1], y, VH, H)] : [borne(r[0] - VW / 2, r[0], VW, L), borne(y - VH / 2, y, VH, H)]; cam = cam ? cam.map((c, i) => c + (v[i] - c) * .15) : v; // la vue ne bouge que près des bords, sinon le doigt perdrait le garçon
+    sc.dataset.cam = [cam[0], cam[1], VW, VH]; mondes.forEach(e => e.style.transform = `translate(${-cam[0] * ech}px,${-cam[1] * ech}px)`);
+    ps.forEach((p, i) => { const e = vics[i], v = niv.v[i]; if (!e) return; if (v.type === 'ronde') { e.style.transform = `translate(${(p.px - v.s[1]) * ech}px,${(p.py - v.s[2]) * ech}px)${p.miroir ? ' scaleX(-1)' : ''}`; e.style.zIndex = Math.round(p.py); pas(e, p.pas, v.s[3], p.va && !distrait); } });
+    os.forEach((o, i) => { const e = eps[i], s = passants[i].s, c = SENS[s[0]] * (passants[i].x2 - s[1]) < 0; e.style.transform = `translate(${(o.x - s[1]) * ech}px,${-Math.abs(Math.sin(m / 90)) * 5}px)${c ? ' scaleX(-1)' : ''}`; });
+    const a = os.findIndex(o => o.arrive); alerte.hidden = a < 0; if (a >= 0) { const o = passants[a], y = (o.s[2] - o.s[3] * .6 - cam[1]) * ech; alerte.textContent = o.cri; alerte.style.top = Math.max(8, Math.min(sc.clientHeight - 50, y)) + 'px'; alerte.className = o.x2 < o.s[1] ? 'droite' : ''; }
+    const [hx, hy] = r, l = n.hh * TAILLES[heros][0] / TAILLES[heros][1]; eh.style.transform = `translate(${hx * ech}px,${hy * ech}px)${tourne * SENS[heros] < 0 ? ' scaleX(-1)' : ''}`; eh.style.zIndex = Math.round(hy); pas(eh, marche, n.hh, bouge > 0);
+    bruit.style.width = (74 + etat.sus.length * 9) / L * 100 + '%'; bruit.style.left = (hx + l * .45) / L * 100 + '%'; bruit.style.top = (hy - n.hh + 6 + Math.sin(m / 220) * 5) / H * 100 + '%';
+    $$('.badge').forEach((e, i) => { // l'oreille d'un voisin hors de l'écran reste visible au bord
+      const q = tetes[i + 1], b = 36, bx = Math.min(L - 40, q[0] + n.hh * .36), by = Math.max(40, q[1] - n.hh * .27), x = Math.max(cam[0] + b, Math.min(cam[0] + VW - b, bx)), y = Math.max(cam[1] + b, Math.min(cam[1] + VH - b, by)); e.style.left = x / L * 100 + '%'; e.style.top = y / H * 100 + '%'; e.style.opacity = etat.sus.includes(i) && (x !== bx || y !== by) ? 0 : 1; });
+    appel.style.display = doigt || fini ? 'none' : ''; appel.style.width = n.hh * 1.15 / L * 100 + '%'; appel.style.left = hx / L * 100 + '%'; appel.style.top = (hy - n.hh / 2) / H * 100 + '%';
+  }
+  function attrape(i, o) {
     etat.coeurs--; etat.prises++; son(330, 0, .16, 'sawtooth', .12); son(220, .16, .5, 'sawtooth', .13, 80); vibre([60, 40, 90]); doigt = null; id = null; fige = .45; $('.conseil')?.remove();
-    setTimeout(() => { if (etat.ecran === 'partie' && sc.isConnected) pris(i); }, 420);
+    setTimeout(() => { if (etat.ecran === 'partie' && sc.isConnected) pris(i, o); }, 420);
   }
-  function pris(i) {
-    const s = niv.v[i].s, [fx, fy] = GENS[s[0]], [iw, ih] = TAILLES[s[0]], mort = etat.coeurs <= 0; voile.className = 'pris'; voile.hidden = false;
-    voile.innerHTML = `<div class="rayons"></div><section role="alertdialog" aria-label="Pris"><h2>QUI PARLE DE MOI ?!</h2><div class="gros">${img(s[0])}</div>${coeurs(etat.coeurs)}<button class="j">${mort ? 'RECOMMENCER' : 'RÉESSAYER'}</button><button class="b">ACCUEIL</button></section>`;
+  function pris(i, o) {
+    const s = [{ karim_ascenseur: 'karim' }[(o || niv.v[i]).s[0]] || (o || niv.v[i]).s[0]], [fx, fy] = GENS[s[0]], [iw, ih] = TAILLES[s[0]], mort = etat.coeurs <= 0; voile.className = 'pris'; voile.hidden = false;
+    voile.innerHTML = `<div class="rayons"></div><svg class="boum" viewBox="-100 -100 200 200"><path d="${Array.from({ length: 36 }, (_, i) => { const a = i * Math.PI / 18, d = i % 2 ? 62 : 84 + (i * 7) % 15; return (i ? 'L' : 'M') + (Math.cos(a) * d).toFixed(1) + ' ' + (Math.sin(a) * d).toFixed(1); }).join('')}Z" fill="#ffc21a" stroke="#b3200f" stroke-width="3" stroke-linejoin="round"/></svg><section role="alertdialog" aria-label="Pris"><h2>${o ? o.cri : 'QUI PARLE DE MOI ?!'}</h2><div class="gros">${img(s[0])}</div>${coeurs(etat.coeurs)}<button class="j">${mort ? 'RECOMMENCER' : 'RÉESSAYER'}</button><button class="b">ACCUEIL</button></section>`;
     const g = $('.gros', voile), im = $('img', g), z = g.clientHeight / (ih * .52) * (ih > 440 ? 1 : .9); im.style.width = iw * z + 'px'; im.style.left = g.clientWidth / 2 - iw * z * fx + 'px'; im.style.top = g.clientHeight * .5 - ih * z * fy + 'px';
-    const [a, b] = $$('button', voile); a.onclick = () => { clac(); if (mort) return aller({ ecran: 'partie', n: etat.n }); fermer(); r = null; trace = []; doute = 0; fige = 0; dire(); }; b.onclick = () => { clac(); aller({ ecran: 'accueil' }); };
+    const [a, b] = $$('button', voile); a.onclick = () => { clac(); if (mort) return aller({ ecran: 'partie', n: etat.n }); fermer(); r = [...abri]; trace = []; doute = 0; fige = 0; dire(); }; b.onclick = () => { clac(); aller({ ecran: 'accueil' }); };
   }
   function tic(m) {
     boucle = requestAnimationFrame(tic); const dt = Math.min(.05, (m - der) / 1000 || 0); der = m; if (!voile.hidden) return;
-    if (!fige && !fini && !distrait) t += dt; if (distrait) distrait = Math.max(0, distrait - dt); if (temps && !fini) temps += dt; const ps = niv.v.map(v => pose(v, t));
-    if (doigt && r && !fige) {
-      temps ||= .001; const dx = doigt[0] - r[0], dy = doigt[1] - r[1], d = Math.hypot(dx, dy), pas = Math.min(d, VITESSE * dt), nb = Math.ceil(pas / 8);
-      for (let i = 0; i < nb; i++) { const x = r[0] + dx / d * pas / nb, y = r[1] + dy / d * pas / nb; if (!mur(x, r[1], murs)) r[0] = x; if (!mur(r[0], y, murs)) r[1] = y; }
-      const f = trace.at(-1); if (!f || Math.hypot(f[0] - r[0], f[1] - r[1]) > 9) trace.push([...r]);
-      const p = pts[chez()], abri = Math.hypot(r[0] - p[0], r[1] - p[1]) < 60, qui = abri || distrait ? -1 : ps.findIndex(v => vu(v, r[0], r[1], murs));
-      if (qui >= 0) { doute += dt; if (doute > .12) attrape(qui); } else doute = 0;
-      if (!fige) niv.amis.forEach((_, i) => { const a = pts[i + 1]; if (!etat.sus.includes(i) && Math.hypot(a[0] - r[0], a[1] - r[1]) < ATTRAPE) {
-        etat.sus.push(i); $('.conseil')?.remove(); trace = [[...r]]; rire(etat.sus.length); vibre(25); dire(1); if (etat.sus.length === niv.amis.length) { fini = true; doigt = null; setTimeout(() => { if (sc.isConnected) bravo(); }, 900); } } });
+    if (!fige && !fini && !distrait) t += dt; if (distrait) distrait = Math.max(0, distrait - dt); if (temps && !fini) temps += dt; const ps = niv.v.map(v => pose(v, t)), os = passants.map(o => passe(o, t)); bouge = Math.max(0, bouge - dt);
+    if (!cam) placer(ps, os, m);
+    if (!fige && !fini) {
+      if (doigt) {
+        temps ||= .001; const dx = doigt[0] / ech + cam[0] - prise[0] - r[0], dy = doigt[1] / ech + cam[1] - prise[1] - r[1], d = Math.hypot(dx, dy), long = Math.min(d, VITESSE * dt), nb = Math.ceil(long / 8), [ax, ay] = r;
+        for (let i = 0; i < nb; i++) { const x = r[0] + dx / d * long / nb, y = r[1] + dy / d * long / nb; if (!mur(x, r[1], n)) r[0] = x; if (!mur(r[0], y, n)) r[1] = y; }
+        const fait = Math.hypot(r[0] - ax, r[1] - ay); if (fait > .5) { marche += fait; bouge = .09; if (Math.abs(r[0] - ax) > .8) tourne = Math.sign(r[0] - ax); }
+        const f = trace.at(-1); if (!f || Math.hypot(f[0] - r[0], f[1] - r[1]) > 9) trace.push([...r]);
+      }
+      const p = buts[chez()], sauf = Math.hypot(r[0] - p[0], r[1] - p[1]) < ABRI, qui = sauf || distrait ? -1 : ps.findIndex(v => vu(v, r[0], r[1], n)), choc = sauf ? -1 : os.findIndex(o => heurte(o, ...r));
+      if (choc >= 0) attrape(0, passants[choc]); else if (qui >= 0) { doute += dt; if (doute > .14) attrape(qui); } else doute = 0;
+      if (!fige) niv.amis.forEach((_, i) => { const a = buts[i + 1]; if (!etat.sus.includes(i) && Math.hypot(a[0] - r[0], a[1] - r[1]) < ATTRAPE) {
+        etat.sus.push(i); abri = [...r]; $('.conseil')?.remove(); trace = [[...r]]; rire(etat.sus.length); vibre(25); dire(1); if (etat.sus.length === niv.amis.length) { fini = true; doigt = null; setTimeout(() => { if (sc.isConnected) bravo(); }, 900); } } });
     }
-    etat.t = t; etat.temps = temps; peindre(ps); placer(ps, m);
+    Object.assign(etat, { t, temps, r, abri }); placer(ps, os, m); peindre(ps);
   }
-  const ou = e => { const b = sc.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * LARG, (e.clientY - b.top) / b.height * HAUT]; };
-  sc.onpointerdown = e => { if (fige || fini || id !== null) return; const [x, y] = ou(e), p = pts[chez()]; if (Math.hypot(x - p[0], y - p[1]) > 140) return; id = e.pointerId; sc.setPointerCapture(id); doigt = [x, y]; r = [...p]; trace = [[...p]]; };
+  const ou = e => { const b = sc.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  sc.onpointerdown = e => { if (fige || fini || id !== null || !cam) return; const q = ou(e), x = q[0] / ech + cam[0] - r[0], y = q[1] / ech + cam[1] - r[1]; if (Math.hypot(x, y + n.corps) > n.hh * .95) return; id = e.pointerId; sc.setPointerCapture(id); prise = [x, y]; doigt = q; };
   sc.onpointermove = e => { if (e.pointerId === id && doigt) doigt = ou(e); };
-  sc.onpointerup = sc.onpointercancel = e => { if (e.pointerId !== id) return; id = null; doigt = null; if (!fige) { r = null; trace = []; doute = 0; } };
+  sc.onpointerup = sc.onpointercancel = e => { if (e.pointerId !== id) return; id = null; doigt = null; }; // il s'arrête là où on le laisse
   lier('#ret', () => aller({ ecran: 'niveaux' })); lier('#pau', pause);
   lier('#amp', () => { if (!etat.aides || distrait || fini) return; etat.aides--; distrait = 3; dire(); mot('« Regardez là-bas ! » Personne ne te voit pendant 3 secondes.'); });
   function pause() {
@@ -176,9 +197,9 @@ function partie() {
     d.onclick = () => { sauve.son = !sauve.son; garder(); d.innerHTML = I.son(); clac(); }; e.onclick = () => { clac(); voile.innerHTML = '<div style="width:min(96vw,560px)"></div>'; reglages(voile.firstChild, pause); };
   }
   function bravo() {
-    const n = etat.prises ? (etat.prises > 1 ? 1 : 2) : temps < niv.amis.length * 4 && etat.aides === 2 ? 3 : 2, suite = etat.n + 1 < NIVEAUX.length, k = niv.rumeur.length; sauve.niveaux[niv.id] = Math.max(n, sauve.niveaux[niv.id] || 0); garder();
+    const n = etat.prises ? (etat.prises > 1 ? 1 : 2) : temps < niv.amis.length * 7 && etat.aides === 2 ? 3 : 2, suite = etat.n + 1 < NIVEAUX.length, k = niv.rumeur.length; sauve.niveaux[niv.id] = Math.max(n, sauve.niveaux[niv.id] || 0); garder();
     [523, 659, 784, 1047, 784, 1047].forEach((f, i) => son(f, i * .12, .26)); fete(); voile.className = ''; voile.hidden = false;
-    voile.innerHTML = `<div class="panneau bravo" role="dialog" aria-label="Bravo"><div class="etoiles" role="img" aria-label="${n} étoiles sur 3">${[1, 2, 3].map(i => I.etoile(i <= n)).join('')}</div><h2>BRAVO !</h2><ol class="chaine">${niv.rumeur.map((x, i) => `<li style="animation-delay:${i * .3}s;font-size:${15 + i * 4 / k}px">${x}</li>`).join('')}</ol><p class="fin" style="animation-delay:${k * .3 + .5}s">${niv.fin}</p>
+    voile.innerHTML = `<div class="panneau bravo" role="dialog" aria-label="Bravo"><div class="etoiles" role="img" aria-label="${n} étoiles sur 3">${[1, 2, 3].map(i => I.etoile(i <= n)).join('')}</div><h2>BRAVO !</h2><ol class="chaine">${niv.rumeur.map((x, i) => `<li style="animation-delay:${i * .3}s${i < k - 1 ? `;font-size:${15 + i * 4 / k}px` : ''}">${x}</li>`).join('')}</ol><p class="fin" style="animation-delay:${k * .3 + .5}s">${niv.fin}</p>
     <div class="foule">${['ado', 'tantie', 'fillette', 'papi', 'blond_carton'].map(p => img(p)).join('')}</div><nav><button class="r">${suite ? 'SUIVANT' : 'NIVEAUX'}</button><button class="j">REJOUER</button><button>PARTAGER</button></nav></div>`;
     const [a, b, c] = $$('nav button', voile); a.onclick = () => { clac(); aller(suite ? { ecran: 'partie', n: etat.n + 1 } : { ecran: 'niveaux' }); }; b.onclick = () => { clac(); aller({ ecran: 'partie', n: etat.n }); }; c.onclick = () => { clac(); partager(`Tu connais la dernière ? ${niv.rumeur.at(-1)} (Kpakpato !, le jeu des rumeurs)`); };
   }

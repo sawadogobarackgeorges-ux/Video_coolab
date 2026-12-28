@@ -1,9 +1,11 @@
 # Kpakpato !
 
-Jeu original de Barack : on fait passer une rumeur de voisin en voisin avec un doigt, sans traverser la lumière (regard, torche, phares) de ceux qui surveillent. La phrase grossit à chaque voisin.
+Jeu original de Barack : un garçon marche sous le doigt et porte une rumeur de voisin en voisin, sans passer dans la lumière qui sort des yeux de ceux qui surveillent. La phrase grossit à chaque voisin, avec une logique (donc, alors…) et une chute.
 
-- `niveaux.js` : les 10 niveaux, l'album et les règles du regard. `node outils/verifier.cjs /tmp/chemins.json` prouve que chaque niveau est faisable.
-- `jeu.js`, `style.css` : écrans du visuel de Barack (accueil, paramètres, niveaux, personnages, partie, pause, pris, bravo). `decors.js` : décors dessinés par le code.
-- `img/` : images de Barack (Google Flow), détourées par `python3 -I outils/decouper.py dossier_planches img`, puis `python3 outils/tailles.py`.
-- `node outils/test.cjs /tmp/chemins.json /tmp/captures [tablette|telephone|paysage]` : joue tout et touche tous les boutons.
+- `niveaux.js` : lieux (`LIEUX`, zones où l'on ne marche pas), 25 niveaux, position des yeux (`GENS`), sens et jambes pour la marche (`SENS`, `JAMBES`), règles communes.
+- `jeu.js`, `style.css` : écrans des visuels de Barack et partie. La vue suit le garçon : les lieux sont plus grands que l'écran.
+- `img/` : images de Barack (Google Flow). `python3 -I outils/decouper.py dossier img [planche.jpg]` détoure les personnages, `python3 outils/scenes.py dossier` prépare les décors, `node outils/objets.cjs` dessine les petits obstacles. Ensuite toujours `python3 outils/tailles.py`.
+- `node outils/verifier.cjs chemins.json [id]` prouve que les niveaux sont faisables.
+- `node outils/rapide.cjs chemins.json captures tablette|telephone|paysage` joue tous les niveaux dans le vrai jeu (rapide).
+- `node outils/test.cjs chemins.json captures format boutons` touche tous les boutons. Avec `1-7` à la place de `boutons`, joue ces niveaux avec un vrai toucher.
 - Sauvegarde sur l'appareil : clé `kpakpato-1`, à garder.
