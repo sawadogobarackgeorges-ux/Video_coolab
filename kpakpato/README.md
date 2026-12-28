@@ -16,4 +16,8 @@ Dans les scènes `souffle`, un fil relie ceux qui savent. Les ciseaux (`ciseaux`
 
 ## Les écrans dessinés
 
-`ecrans.js` décrit les écrans de Barack (deux styles, `a` et `b`, au choix dans Paramètres) : image entière `img/ecran_<style>_<nom>.webp`, zones à toucher et retouches (nombres, étoiles, interrupteurs) en pixels sur 768 × 1376. `outils/ecrans.py` les prépare, avec les deux morceaux de carte et les trois boutons d'aide (mégaphone, observer, se cacher). `HEROS` liste les personnages à débloquer avec les pièces.
+`ecrans.js` décrit les écrans de Barack (trois styles, `a`, `b` et `c`, au choix dans Paramètres) : image entière `img/ecran_<style>_<nom>.webp`, zones à toucher et retouches (nombres, étoiles, interrupteurs) en pixels sur 768 × 1376. `outils/ecrans.py` les prépare, avec les deux morceaux de carte et les trois boutons d'aide (mégaphone, observer, se cacher). `HEROS` liste les personnages à débloquer avec les pièces.
+
+## Les enquêtes
+
+`enquetes.js` : trois lieux (`SCENES`, traits de chaque personne) et 18 affaires (`ENQUETES`). Chacun dit la vérité, sauf le coupable. `outils/enquetes.cjs` vérifie qu'il n'y a qu'une seule réponse, `outils/test_enquetes.cjs` les joue toutes, avec le tableau et le vestiaire. `outils/logo.py` pose le même logo sur tous les écrans (à lancer après `ecrans.py`), puis `outils/vestiaire.py` prépare les accessoires, les habits de couleur et la loge.

@@ -3,10 +3,11 @@ const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [..
 const appli = $('#appli'), voile = $('#voile'), CLE = 'kpakpato-1';
 
 /* ---------- Sauvegarde sur l'appareil ---------- */
-let sauve = { niveaux: {}, son: true, musique: true, vibration: true, style: 'a', heros: 'garcon', amis: [], pieces: 0, trophees: 0 };
+let sauve = { niveaux: {}, son: true, musique: true, vibration: true, style: 'c', heros: 'garcon', amis: [], pieces: 0, trophees: 0, enquetes: {}, tenue: {}, placard: [] };
 try {
   const s = JSON.parse(localStorage.getItem(CLE) || '{}'); sauve = { ...sauve, ...s };
   if (s.niveaux && s.pieces === undefined) sauve.pieces = Object.values(s.niveaux).reduce((a, b) => a + b, 0) * 80; // ceux qui jouaient avant les pièces
+  if (!s.enquetes) sauve.style = 'c'; // le style le plus récent s'ouvre une première fois
   // la première version rangeait les étoiles par numéro de niveau
   if (s.etoiles) { ['karim', 'awa', 'prof', 'moussa', 'fatou', 'paul', 'rosalie', 'chevre'].forEach((id, i) => { if (s.etoiles[i]) sauve.niveaux[id] ??= s.etoiles[i]; }); delete sauve.etoiles; }
 } catch (e) {}
@@ -55,11 +56,11 @@ addEventListener('pointerdown', () => { try { ac ??= new (window.AudioContext ||
 let etat, boucle, obs, minut;
 function mot(t) { const m = $('#mot'); m.textContent = t; m.classList.add('oui'); clearTimeout(minut); minut = setTimeout(() => m.classList.remove('oui'), 2300); }
 function fermer() { voile.hidden = true; voile.className = ''; voile.innerHTML = ''; }
-function aller(e) { $('#mot').classList.remove('oui'); cancelAnimationFrame(boucle); obs?.disconnect(); fermer(); etat = e; ({ accueil, parametres, niveaux, personnages, partie })[e.ecran](); }
+function aller(e) { $('#mot').classList.remove('oui'); cancelAnimationFrame(boucle); obs?.disconnect(); fermer(); etat = e; ({ accueil, parametres, niveaux, personnages, partie, tableau, vestiaire, enquetes, enquete })[e.ecran](); }
 const lier = (s, f, e = appli) => $$(s, e).forEach(b => b.onclick = v => { clac(); f(b, v); });
 async function partager(t) { try { await navigator.clipboard.writeText(t); mot('Rumeur copiée ! Colle-la dans WhatsApp.'); } catch (e) { mot(t); } }
 
-const dessin = n => `ecran_${sauve.style}_${n}`, Z = n => ZONES[sauve.style][n], nb = n => n.toLocaleString('fr-FR'), somme = () => Object.values(sauve.niveaux).reduce((a, b) => a + b, 0);
+const styleDe = n => ZONES[sauve.style][n] ? sauve.style : 'a', dessin = n => `ecran_${styleDe(n)}_${n}`, Z = n => ZONES[styleDe(n)][n], nb = n => n.toLocaleString('fr-FR'), somme = () => Object.values(sauve.niveaux).reduce((a, b) => a + b, 0);
 const jour = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }, duJour = () => Math.imul(jour(), 2654435761) % NIVEAUX.length;
 const defier = () => { const n = Math.abs(duJour()); aller({ ecran: 'partie', n, defi: true }); };
 function feuille(titre, html) { // une petite feuille par-dessus l'écran
@@ -68,31 +69,32 @@ function feuille(titre, html) { // une petite feuille par-dessus l'écran
 const RANGS = [[0, 'Petite oreille'], [300, 'Langue pendue'], [1000, 'Radio du quartier'], [2500, 'Grand Kpakpato'], [5000, 'Légende du village']];
 function profil() { feuille('MON PROFIL', `<b class="rang">${RANGS.filter(x => sauve.trophees >= x[0]).at(-1)[1]}</b><br>${nb(sauve.trophees)} trophées · ${nb(sauve.pieces)} pièces<br>${somme()} étoiles sur ${NIVEAUX.length * 3}<br>${Object.keys(sauve.niveaux).length} niveaux réussis sur ${NIVEAUX.length}`); }
 
+const petit = (id, b, t, c) => `<button class="petit ${c}" id="${id}" style="${place(b)};font-size:${32 / 7.68}cqw">${t}</button>`;
 function accueil() {
   const z = Z('accueil'), a = sauve.style === 'a';
-  appli.innerHTML = ecran(dessin('accueil'), `${zone('b-jouer', z.jouer, 'Jouer', 'bat')}${zone('b-defi', z.defi, 'Défi du jour')}${zone('b-niv', z.niv, 'Niveaux')}${zone('b-per', z.per, 'Personnages')}${zone('b-bou', z.bou, 'Boutique')}${zone('b-pro', z.pro, 'Mon profil')}${zone('b-par', z.par, 'Paramètres')}${z.pub ? zone('b-pub', z.pub, 'Partager') : ''}
-  ${a ? texte(z.pieces, nb(sauve.pieces), 30) + ['Accueil', 'Personnages', 'Boutique', 'Niveaux'].map((t, i) => texte([i * 192, 1349, 192, 26], t, 22)).join('') : ''}`, 'accueil');
-  lier('#b-jouer', () => aller({ ecran: 'partie', n: prochain() })); lier('#b-defi', defier); lier('#b-niv', () => aller({ ecran: 'niveaux' })); lier('#b-per', () => aller({ ecran: 'personnages' })); lier('#b-bou', () => aller({ ecran: 'personnages', boutique: true })); lier('#b-par', () => aller({ ecran: 'parametres' })); lier('#b-pro', profil);
+  appli.innerHTML = ecran(dessin('accueil'), `${zone('b-jouer', z.jouer, 'Jouer', 'bat')}${zone('b-defi', z.defi, 'Défi du jour')}${sauve.style === 'c' ? '' : zone('b-niv', z.niv, 'Niveaux')}${zone('b-per', z.per, 'Personnages')}${zone('b-bou', z.bou, 'Boutique')}${zone('b-pro', z.pro, 'Mon profil')}${zone('b-par', z.par, 'Paramètres')}${z.pub ? zone('b-pub', z.pub, 'Partager') : ''}
+  ${sauve.style === 'c' ? texte(z.enq, '', 1) + texte([400, 1334, 154, 34], 'ENQUÊTES', 25, '', 'contour') + texte([552, 20, 64, 30], nb(sauve.pieces), 22) + texte([684, 20, 34, 30], somme(), 18) + texte([110, 20, 98, 30], 'NIV. ' + (prochain() + 1), 22) + petit('b-niv', z.niv, 'NIVEAUX', 'j') + zone('b-enq', z.enq, 'Enquêtes') : petit('b-enq', z.enq, 'ENQUÊTES', 'v')}${a ? texte(z.pieces, nb(sauve.pieces), 30) + ['Accueil', 'Personnages', 'Boutique', 'Niveaux'].map((t, i) => texte([i * 192, 1349, 192, 26], t, 22)).join('') : ''}`, 'accueil');
+  lier('#b-jouer', () => aller({ ecran: 'partie', n: prochain() })); lier('#b-defi', defier); lier('#b-niv', () => aller({ ecran: 'niveaux' })); lier('#b-enq', () => aller({ ecran: 'enquetes' })); lier('#b-per', () => aller({ ecran: 'tableau' })); lier('#b-bou', () => aller({ ecran: 'personnages', boutique: true })); lier('#b-par', () => aller({ ecran: 'parametres' })); lier('#b-pro', profil);
   lier('#b-pub', () => partager('Tu connais la dernière ? Le vélo du quartier roule tout seul et il cherche quelqu’un ! (Kpakpato !, le jeu des rumeurs)'));
 }
 
 const TEXTES = {
   Langue: 'Le jeu est en français.',
-  Aide: 'Pose le doigt sur celui qui marche et glisse : il te suit. Amène-le aux voisins qui tendent l’oreille. Ne passe jamais dans la lumière qui sort des yeux. Lève le doigt et il s’arrête : derrière un obstacle, personne ne le voit. Attention aussi à ceux qui foncent ! Dans certaines scènes, un fil relie ceux qui savent : passe-le dans l’anneau doré, et évite les ciseaux qui le coupent. Trois aides, une fois chacune : le mégaphone détourne les regards pendant 3 secondes, les jumelles ralentissent tout pendant 5 secondes, et le buisson te cache pendant 4 secondes.',
+  Aide: 'Pose le doigt sur celui qui marche et glisse : il te suit. Amène-le aux voisins qui tendent l’oreille. Ne passe jamais dans la lumière qui sort des yeux. Lève le doigt et il s’arrête : derrière un obstacle, personne ne le voit. Attention aussi à ceux qui foncent ! Dans certaines scènes, un fil relie ceux qui savent : passe-le dans l’anneau doré, et évite les ciseaux qui le coupent. Dans les enquêtes, tout le monde dit la vérité, sauf celui qui a lancé la rumeur : trouve qui ment. Trois aides, une fois chacune : le mégaphone détourne les regards pendant 3 secondes, les jumelles ralentissent tout pendant 5 secondes, et le buisson te cache pendant 4 secondes.',
   'Confidentialité': 'Le jeu ne te demande ni nom, ni compte, ni e-mail. Ta progression reste sur cet appareil.',
 };
 function parametres() {
-  const z = Z('parametres'), a = sauve.style === 'a', bouton = (b, t) => `<button class="${a ? 'bois' : 'vert'}" id="r-style" style="${place(b)};font-size:${34 / 7.68}cqw">${t}</button>`;
+  const z = Z('parametres'), a = sauve.style !== 'b', bouton = (b, t) => `<button class="${a ? 'bois' : 'vert'}" id="r-style" style="${place(b)};font-size:${34 / 7.68}cqw">${t}</button>`;
   appli.innerHTML = ecran(dessin('parametres'), `${['son', 'musique', 'vibration'].map(k => `<input type="checkbox" role="switch" class="bascule" id="r-${k}" data-k="${k}" aria-label="${k}" style="${place(z[k])}" ${sauve[k] ? 'checked' : ''}>`).join('')}${zone('r-langue', z.langue, 'Langue').replace('<button', '<button data-t="Langue"')}${bouton(z.style, 'CHANGER DE STYLE')}
   ${z.aide ? zone('r-aide', z.aide, 'Aide').replace('<button', '<button data-t="Aide"') : ''}${z.confidentialite ? zone('r-conf', z.confidentialite, 'Confidentialité').replace('<button', '<button data-t="Confidentialité"') : ''}${zone('r-propos', z.propos, 'À propos').replace('<button', '<button data-t="À propos"')}${z.croix ? zone('croix', z.croix, 'Fermer', 'sortir') : ''}${z.fermer ? zone('b-fermer', z.fermer, 'Fermer', 'sortir') : ''}${zone('ret', z.ret, 'Retour', 'sortir')}`, 'parametres');
   $$('input').forEach(c => c.onchange = () => { sauve[c.dataset.k] = c.checked; garder(); clac(); if (c.dataset.k === 'vibration') vibre(40); });
-  lier('#r-style', () => { sauve.style = a ? 'b' : 'a'; garder(); parametres(); mot('Nouveau style ! Regarde aussi l’accueil et la pause.'); });
+  lier('#r-style', () => { sauve.style = { a: 'b', b: 'c', c: 'a' }[sauve.style]; garder(); parametres(); mot(`Style ${'abc'.indexOf(sauve.style) + 1} sur 3. Regarde l’accueil et la pause !`); });
   lier('[data-t]', b => {
     const t = b.dataset.t, tout = t === 'À propos', im = img('scene_quatre', 'class="exemple"');
     feuille(t.toUpperCase(), tout ? `Kpakpato ! Le jeu des rumeurs de quartier.<br><br>${a ? '' : im + TEXTES.Aide + '<br><br>'}${a ? TEXTES['Confidentialité'] : ''}` : (t === 'Aide' ? im : '') + TEXTES[t]);
-    if (t === 'Confidentialité' || tout && a) { const x = document.createElement('button'); x.className = 'j efface'; x.textContent = 'Effacer ma progression'; let sur = false; x.onclick = () => { if (!sur) { sur = true; x.textContent = 'Toucher encore pour tout effacer'; return; } Object.assign(sauve, { niveaux: {}, pieces: 0, trophees: 0, amis: [], heros: 'garcon', defi: 0 }); garder(); $('.feuille .texte').textContent = 'Ta progression est effacée.'; }; $('.feuille .texte').append(x); }
+    if (t === 'Confidentialité' || tout && a) { const x = document.createElement('button'); x.className = 'j efface'; x.textContent = 'Effacer ma progression'; let sur = false; x.onclick = () => { if (!sur) { sur = true; x.textContent = 'Toucher encore pour tout effacer'; return; } Object.assign(sauve, { niveaux: {}, pieces: 0, trophees: 0, amis: [], heros: 'garcon', defi: 0, enquetes: {}, tenue: {}, placard: [] }); garder(); $('.feuille .texte').textContent = 'Ta progression est effacée.'; }; $('.feuille .texte').append(x); }
   });
-  lier('.sortir', () => aller({ ecran: 'accueil' }));
+  lier('.sortir', () => aller(etat.de || { ecran: 'accueil' }));
 }
 
 const ZIG = [[450, 1920], [220, 1800], [430, 1660], [680, 1530], [500, 1390], [260, 1270], [450, 1130], [690, 1040], [600, 950], [380, 920], [230, 830], [440, 760]];
@@ -111,20 +113,129 @@ const compteur = (i, t) => `<span class="compteur">${i}${t}</span>`, PIECE = ic(
 function niveaux() {
   appli.innerHTML = `<section class="page"><div class="barre"><button class="rond" id="ret" aria-label="Retour">${I.retour}</button><h2 class="or">NIVEAUX</h2>${compteur(I.etoile(1), `${somme()}/${NIVEAUX.length * 3}`)}</div><div class="carte"><div style="aspect-ratio:900/${HC}">${CARTE.map(([n, , h = 2040], i) => img(n, `class="fond" ${i > 1 ? 'loading="lazy"' : ''} style="height:${h / HC * 100 + .02}%;top:${HAUTS[i] / HC * 100}%"`)).join('')}<svg class="fond" viewBox="0 0 900 ${HC}"><path d="M${ETAPES.slice(9, NIVEAUX.length).join('L')}" fill="none" stroke="#fffbe9" stroke-width="12" stroke-dasharray="4 30" stroke-linecap="round"/></svg>
   ${NIVEAUX.map((n, i) => { const [x, y] = ETAPES[i], o = ouvert(i), e = sauve.niveaux[n.id] || 0; return `<button class="noeud ${o && !e ? 'ici' : ''}" data-i="${i}" ${o ? '' : 'disabled'} style="left:${x / 9}%;top:${y / HC * 100}%" aria-label="Niveau ${i + 1}, ${n.nom}${o ? '' : ', fermé'}">${o ? i + 1 : I.cadenas}</button>${o ? `<div class="sous" style="left:${x / 9}%;top:${(y + 56) / HC * 100}%">${[1, 2, 3].map(k => I.etoile(k <= e)).join('')}</div>` : ''}`; }).join('')}</div></div><nav class="pied"><button class="r" id="c-defi">DÉFI DU JOUR</button><button class="b" id="c-acc">ACCUEIL</button><button class="j" id="c-per">PERSONNAGES</button></nav></section>`;
-  lier('#c-defi', defier); lier('#c-per', () => aller({ ecran: 'personnages' })); lier('#ret,#c-acc', () => aller({ ecran: 'accueil' })); lier('.noeud', b => aller({ ecran: 'partie', n: +b.dataset.i })); ($('.noeud.ici') || $('.noeud')).scrollIntoView({ block: 'center' });
+  lier('#c-defi', defier); lier('#c-per', () => aller({ ecran: 'tableau' })); lier('#ret,#c-acc', () => aller({ ecran: 'accueil' })); lier('.noeud', b => aller({ ecran: 'partie', n: +b.dataset.i })); ($('.noeud.ici') || $('.noeud')).scrollIntoView({ block: 'center' });
+}
+let pret = null; const libre = (p, prix) => !prix || sauve.amis.includes(p);
+function debloquer(p, nom, prix) { // vrai si le personnage est à toi ; sinon il faut toucher deux fois pour l'acheter
+  if (libre(p, prix)) return true; if (sauve.pieces < prix) return mot(`Il te manque ${nb(prix - sauve.pieces)} pièces pour ${nom}. Gagne des niveaux !`); if (pret !== p) { pret = p; return mot(`Touche encore pour débloquer ${nom} (${nb(prix)} pièces).`); }
+  sauve.pieces -= prix; sauve.amis.push(p); pret = null; fete(); return true;
+}
+function tableau() {
+  const vue = etat.vue ||= PHOTOS.some(p => p[0] === sauve.heros) ? sauve.heros : 'garcon', de = p => HEROS.find(h => h[0] === p);
+  appli.innerHTML = ecran('ecran_c_tableau', `${texte([606, 34, 108, 44], nb(sauve.pieces), 30)}${PHOTOS.map(([p, x, y, l, h, a, c]) => { const [, nom, prix] = de(p), o = libre(p, prix); return `<button class="photo ${vue === p ? 'vue' : ''} ${o ? '' : 'non'}" data-h="${p}" style="${place([x - l / 2, y - h / 2, l, h])};rotate:${a}deg;font-size:${(nom.length > 9 ? 25 : 31) / 7.68}cqw"><span>${img(p)}${o ? '' : I.cadenas}</span><b>${nom}</b><i style="background:${c}"></i></button>${texte([x - 88, y + h / 2 - 4, 196, 52], sauve.heros === p ? 'SÉLECTIONNÉ' : o ? 'CHOISIR' : PIECE + nb(prix), 26, `rotate:${a / 2}deg`, 'etiquette ' + (sauve.heros === p ? 'oui' : o ? '' : 'non'))}`; }).join('')}
+  ${texte([56, 1034, 144, 84], 'VESTIAIRE', 27, 'color:#2a1722;rotate:-4deg')}${zone('t-vest', [50, 1018, 154, 110], 'Vestiaire')}${zone('ret', [20, 26, 86, 84], 'Retour')}${zone('t-ok', [176, 1182, 416, 144], 'Sélectionner')}`, 'tableau');
+  lier('#ret', () => aller({ ecran: 'accueil' })); lier('#t-vest', () => aller({ ecran: 'vestiaire' })); lier('.photo', b => { etat.vue = b.dataset.h; pret = null; tableau(); });
+  lier('#t-ok', () => { const [p, nom, prix] = de(etat.vue); if (!debloquer(p, nom, prix)) return; sauve.heros = p; garder(); tableau(); mot(`${nom} portera la rumeur dans les rues.`); });
+}
+function vestiaire() {
+  const p = etat.vue ||= sauve.heros, t = etat.tenue ||= { ...sauve.tenue }, aMoi = (k, i) => i < 2 || sauve.placard.includes(k + i), CASIERS = { tete: [50, 338], visage: [50, 588], habit: [560, 338], objet: [560, 588] }, [L, H] = TAILLES[p], h = 440, l = h * L / H;
+  const icone = (k, i) => !i ? '' : k === 'habit' ? `<i class="chemise" style="background:${TENUES.habit[i - 1]}"></i>` : img('acc_' + TENUES[k][i - 1], k === 'visage' && TEINTES[i] ? `style="filter:${TEINTES[i]}"` : '');
+  const manque = Object.keys(CASIERS).filter(k => t[k] && !aMoi(k, t[k])), prix = manque.length * PRIX_TENUE;
+  appli.innerHTML = ecran('ecran_c_vestiaire', `${texte([650, 28, 92, 38], nb(sauve.pieces), 26, 'color:#3a2418')}${texte([664, 94, 64, 38], nb(sauve.trophees), 26, 'color:#3a2418')}
+  <div class="modele" style="${place([386 - l / 2, 838 - h, l, h])}">${img(habit(p, t))}${accessoires(p, t)}</div>
+  ${Object.entries(CASIERS).map(([k, [x, y]]) => { const i = t[k] || 0; return `<div class="casier" style="${place([x + 14, y + 60, 132, 108])}">${icone(k, i)}</div>${texte([x + 14, y + 176, 132, 32], !i ? 'RIEN' : aMoi(k, i) ? (sauve.tenue[k] || 0) === i ? 'ÉQUIPÉ' : i + '/3' : PIECE + PRIX_TENUE, 23, (sauve.tenue[k] || 0) === i && i ? 'background:#2f7a3c' : 'background:#0b4048', 'arrondi')}${zone('k-' + k, [x, y, 160, 220], 'Changer : ' + k)}`; }).join('')}
+  <div class="rangee" style="${place([42, 992, 684, 166])}">${HEROS.map(([q, nom, pr], i) => `<button class="c${i % 4} ${q === p ? 'vue' : ''} ${libre(q, pr) ? '' : 'non'}" data-h="${q}" aria-label="${nom}">${img(q)}${libre(q, pr) ? '' : I.cadenas}</button>`).join('')}</div>
+  ${zone('k-g', [48, 914, 56, 66], 'Avant')}${zone('k-d', [664, 914, 56, 66], 'Après')}${zone('ret', [16, 36, 90, 72], 'Retour')}${zone('k-ok', [184, 1208, 402, 132], 'Équiper')}${zone('k-bou', [604, 1206, 142, 134], 'Boutique')}`, 'vestiaire');
+  const rang = $('.rangee'), vue = $('.rangee .vue'); rang.scrollLeft = etat.defile ?? vue.offsetLeft - rang.clientWidth / 2 + vue.offsetWidth / 2;
+  const refaire = () => { etat.defile = rang.scrollLeft; vestiaire(); };
+  lier('.zone[id^="k-"]', b => { const k = b.id.slice(2); if (!CASIERS[k]) return; if (k === 'habit' && p === 'chevre') return mot('La chèvre refuse de s’habiller.'); pret = null; t[k] = ((t[k] || 0) + 1) % 4; refaire(); });
+  lier('#k-g', () => rang.scrollBy({ left: -rang.clientWidth * .6, behavior: 'smooth' })); lier('#k-d', () => rang.scrollBy({ left: rang.clientWidth * .6, behavior: 'smooth' }));
+  lier('.rangee button', b => { const [q, nom, pr] = HEROS.find(x => x[0] === b.dataset.h); if (!libre(q, pr)) return mot(`${nom} t’attend dans la boutique (${nb(pr)} pièces).`); etat.vue = q; refaire(); });
+  lier('#ret', () => aller({ ecran: 'tableau' })); lier('#k-bou', () => aller({ ecran: 'personnages', boutique: true }));
+  lier('#k-ok', () => {
+    if (prix) { if (sauve.pieces < prix) return mot(`Il te manque ${nb(prix - sauve.pieces)} pièces pour cette tenue.`); if (pret !== 'tenue') { pret = 'tenue'; return mot(`Touche encore pour acheter (${nb(prix)} pièces).`); } sauve.pieces -= prix; sauve.placard.push(...manque.map(k => k + t[k])); pret = null; fete(); }
+    sauve.heros = p; sauve.tenue = { ...t }; garder(); refaire(); mot('Tenue équipée ! Elle se voit dans les niveaux où l’on marche.');
+  });
 }
 function personnages() {
   const vus = new Map(); NIVEAUX.forEach(n => [n.depart, ...n.amis, ...n.v.map(v => v.s), ...(n.o || []).map(o => o.s)].filter(s => !s.visage && s.length).forEach(([p]) => vus.set(p, vus.get(p) || !!sauve.niveaux[n.id])));
   const l = [...vus].sort((a, b) => b[1] - a[1]);
-  const libre = (p, prix) => !prix || sauve.amis.includes(p);
-  appli.innerHTML = `<section class="page"><div class="barre"><button class="rond" id="ret" aria-label="Retour">${I.retour}</button><h2 class="or">${etat.boutique ? 'BOUTIQUE' : 'PERSONNAGES'}</h2>${compteur(PIECE, nb(sauve.pieces))}</div><div class="album"><p class="titre">Qui porte la rumeur ?</p>${HEROS.map(([p, nom, prix], i) => { const o = libre(p, prix), choisi = sauve.heros === p; return `<button class="carteh c${i % 4} ${o ? '' : 'non'} ${choisi ? 'choisi' : ''}" data-h="${p}">${img(p)}<b>${nom}</b><small>${choisi ? 'SÉLECTIONNÉ' : o ? 'CHOISIR' : PIECE + nb(prix)}</small>${o ? '' : I.cadenas}</button>`; }).join('')}
+  appli.innerHTML = `<section class="page"><div class="barre"><button class="rond" id="ret" aria-label="Retour">${I.retour}</button><h2 class="or">${etat.boutique ? 'BOUTIQUE' : 'PERSONNAGES'}</h2>${compteur(PIECE, nb(sauve.pieces))}</div><div class="album"><button class="j titre" id="vest">OUVRIR LE VESTIAIRE</button><p class="titre">Qui porte la rumeur ?</p>${HEROS.map(([p, nom, prix], i) => { const o = libre(p, prix), choisi = sauve.heros === p; return `<button class="carteh c${i % 4} ${o ? '' : 'non'} ${choisi ? 'choisi' : ''}" data-h="${p}">${img(p)}<b>${nom}</b><small>${choisi ? 'SÉLECTIONNÉ' : o ? 'CHOISIR' : PIECE + nb(prix)}</small>${o ? '' : I.cadenas}</button>`; }).join('')}
   <p class="titre">Album : ${l.filter(x => x[1]).length}/${l.length}</p>${l.map(([p, o]) => `<div class="fiche ${o ? '' : 'non'}">${img(p, 'loading="lazy"')}${o ? GENS[p][2] : '? ? ?' + I.cadenas}</div>`).join('')}</div></section>`;
-  lier('#ret', () => aller({ ecran: 'accueil' })); let pret = null;
+  lier('#ret', () => aller({ ecran: 'accueil' })); lier('#vest', () => aller({ ecran: 'vestiaire' }));
   lier('.carteh', b => {
     const [p, nom, prix] = HEROS.find(h => h[0] === b.dataset.h);
-    if (!libre(p, prix)) { if (sauve.pieces < prix) return mot(`Il te manque ${nb(prix - sauve.pieces)} pièces. Gagne des niveaux !`); if (pret !== p) { pret = p; return mot(`Touche encore pour débloquer ${nom} (${nb(prix)} pièces).`); } sauve.pieces -= prix; sauve.amis.push(p); fete(); }
+    if (!debloquer(p, nom, prix)) return;
     const h = $('.album').scrollTop; sauve.heros = p; garder(); personnages(); $('.album').scrollTop = h; mot(`${nom} portera la rumeur dans les rues.`);
   });
+}
+
+/* ---------- Pause, attrapé, victoire : les mêmes pour les niveaux et les enquêtes ---------- */
+const minutes = s => `${String(s / 60 | 0).padStart(2, '0')}:${String(s % 60 | 0).padStart(2, '0')}`;
+function couperSon(b, k) { sauve[k] = !sauve[k]; garder(); clac(); b.classList.toggle('coupe', !sauve[k]); }
+function gagner(ou, id, n) { // pièces et trophées, une seule fois par partie
+  const avant = sauve[ou][id] || 0; if (etat.gain) return; const bonus = etat.defi && sauve.defi !== jour(); etat.gain = [(n > avant ? [0, 100, 150, 250][n] : 25) + (bonus ? 250 : 0), n > avant ? [0, 20, 30, 50][n] : 5];
+  if (bonus) sauve.defi = jour(); sauve.pieces += etat.gain[0]; sauve.trophees += etat.gain[1]; sauve[ou][id] = Math.max(n, avant); garder();
+}
+function plein(html, c) { $('#mot').classList.remove('oui'); voile.className = 'plein ' + c; voile.hidden = false; voile.innerHTML = html; }
+function ecranPause({ objectifs, encore, quitter }) {
+  const z = Z('pause'), nom = dessin('pause'), c = sauve.style === 'c';
+  plein(ecran(nom, `${c ? objectifs.map(([t, fait], i) => texte([416, 502 + i * 58, 300, 36], t, 24, 'color:#2a1722;justify-content:start') + (fait ? '' : terne(nom, [370, 502 + i * 58, 40, 38], 'none'))).join('') : ''}${zone('q-re', z.reprendre, 'Reprendre', 'v')}${zone('q-rec', z.recommencer, 'Recommencer', 'j')}${zone('q-acc', z.accueil, 'Quitter', 'r')}${zone('q-son', z.son, 'Son', 'rondz ' + (sauve.son ? '' : 'coupe'))}${zone('q-mus', z.musique, 'Musique', 'rondz ' + (sauve.musique ? '' : 'coupe'))}${z.par ? zone('q-par', z.par, 'Paramètres') : ''}`, 'pause'), '');
+  lier('#q-re', fermer, voile); lier('#q-rec', encore, voile); lier('#q-acc', () => aller({ ecran: c ? quitter : 'accueil' }), voile); lier('#q-son', b => couperSon(b, 'son'), voile); lier('#q-mus', b => couperSon(b, 'musique'), voile); lier('#q-par', () => aller({ ecran: 'parametres', de: etat }), voile);
+}
+function ecranAttrape({ faits, total, temps, coeurs: vies, score, raison, re, retour, pause }) {
+  const z = Z('attrape'), st = sauve.style, q = Math.round(faits / total * 100), P = 'color:#4a2c1a;justify-content:start';
+  plein(ecran(dessin('attrape'), `${st === 'a' ? texte([536, 886, 76, 38], q + '%', 32, 'background:#17656f;color:#ffb43a') + texte([246, 936, 354, 22], `<i style="width:${q}%"></i>`, 10, '', 'barrev') + texte([364, 1002, 96, 34], minutes(temps), 32, 'background:#17656f;color:#ffb43a') : st === 'b' ? texte([270, 961, 310, 26], `<i style="width:${q}%"></i>`, 10, '', 'barrev') + zone('p-son', z.son, 'Son', sauve.son ? '' : 'coupe') + zone('p-retour', z.retour, 'Retour') + zone('p-pause', z.pause, 'Pause') : texte([230, 1002, 320, 40], `RUMEURS : ${faits}/${total}`, 35, P) + texte([382, 1054, 180, 40], nb(score) + ' pts', 35, P) + texte([384, 1104, 120, 40], minutes(temps), 35, P)}
+  <div class="retouche" style="${place(st === 'c' ? [584, 1040, 170, 60] : [270, 400, 228, 64])}">${coeurs(vies)}</div>${raison ? texte([134, st === 'a' ? 1084 : st === 'b' ? 1050 : 1168, 500, 30], raison, 21, 'color:#fff') : ''}${zone('p-re', z.reessayer, 'Réessayer', 'j')}${zone('p-acc', z.accueil, 'Accueil', 'b')}`), 'pris');
+  lier('#p-re', re, voile); lier('#p-acc', () => aller({ ecran: 'accueil' }), voile); lier('#p-retour', () => aller({ ecran: retour }), voile); lier('#p-pause', () => { const mort = !!raison; re(); if (!mort) pause(); }, voile); lier('#p-son', b => couperSon(b, 'son'), voile);
+}
+function ecranVictoire({ n, titre, suite, dire, fin }) {
+  const z = Z('victoire'), nom = dessin('victoire'), [p, t] = etat.gain, st = sauve.style; fete();
+  plein(ecran(nom, `${z.etoiles.map((b, i) => i < n ? '' : terne(nom, b, FORME_ETOILE)).join('')}${st === 'a' ? texte([432, 840, 106, 44], '+' + p, 38, 'background:#07434a;color:#ffe9a8') + texte([440, 903, 88, 44], '+' + t, 38, 'background:#083f46;color:#ffe9a8') : st === 'b' ? texte([190, 116, 390, 46], titre, titre.length > 18 ? 28 : 34, 'background:#0a5a63;color:#fdf0d2') + texte([155, 964, 292, 82], `+${p}<small> pièces</small>`, 58, 'background:#fbeecb;color:#d9232e') : texte([116, 440, 0, 0], '', 1) + texte([122, 1040, 160, 58], `+${p}`, 44, 'color:#ffe36b', 'contour') + texte([110, 1134, 360, 40], titre, 28, '', 'contour')}
+  ${zone('v-suite', z.suivant, 'Continuer', 'r')}${z.accueil ? zone('v-acc', z.accueil, 'Accueil') : ''}${z.partager ? zone('v-pub', z.partager, 'Partager') : ''}${z.croix ? zone('v-croix', z.croix, 'Fermer') + zone('v-par', [630, 96, 66, 64], 'Paramètres') : ''}`, 'victoire'), '');
+  lier('#v-suite', () => aller(suite), voile); lier('#v-acc', () => aller({ ecran: 'accueil' }), voile); lier('#v-croix', () => aller({ ecran: fin }), voile); lier('#v-pub', dire, voile); lier('#v-par', () => aller({ ecran: 'parametres' }), voile);
+}
+
+/* ---------- Enquêtes : trouve le Kpakpato ! ---------- */
+const enqOuverte = i => !i || !!sauve.enquetes[ENQUETES[i - 1].id];
+const portrait = (S, [x, y, r]) => `<i class="portrait" style="background-image:url(img/${S.img}.webp);background-size:${76800 / (r * 2)}% ${137600 / (r * 2)}%;background-position:${(x - r) / (768 - 2 * r) * 100}% ${(y - r) / (1376 - 2 * r) * 100}%"></i>`;
+function enquetes() {
+  const e = Object.values(sauve.enquetes).reduce((a, b) => a + b, 0);
+  appli.innerHTML = `<section class="page"><div class="barre"><button class="rond" id="ret" aria-label="Retour">${I.retour}</button><h2 class="or">ENQUÊTES</h2>${compteur(I.etoile(1), `${e}/${ENQUETES.length * 3}`)}</div><div class="album dossiers"><p class="titre">Trouve le Kpakpato !</p>${ENQUETES.map((q, i) => { const o = enqOuverte(i), n = sauve.enquetes[q.id] || 0, S = SCENES[q.lieu]; return `<button class="dossier" data-i="${i}" ${o ? '' : 'disabled'}><i style="background-image:url(img/${S.img}.webp)"></i><b>${i + 1}. ${S.nom}</b><span>${o ? '« ' + q.rumeur + ' »' : '? ? ?'}</span><small>${o ? [1, 2, 3].map(k => I.etoile(k <= n)).join('') : I.cadenas}</small></button>`; }).join('')}</div></section>`;
+  lier('#ret', () => aller({ ecran: 'accueil' })); lier('.dossier', b => aller({ ecran: 'enquete', n: +b.dataset.i }));
+}
+function enquete() {
+  const E = ENQUETES[etat.n], S = SCENES[E.lieu], { z, gens } = S, D = temoignages(E), DUREE = 120;
+  Object.assign(etat, { coeurs: 3, reste: DUREE, dits: [], indices: 0, faux: [], accuse: false, lu: false, ...etat });
+  const encore = () => aller({ ecran: 'enquete', n: etat.n }), score = () => Math.max(0, 1000 - etat.dits.length * 50 - etat.indices * 100 - etat.faux.length * 200 + Math.round(etat.reste) * 5);
+  const V = E.lieu === 'village', sous = (b, t, y = 1346) => texte([b[0] - 20, y, b[2] + 40, 26], t, 21, '', 'contour');
+  appli.innerHTML = ecran(S.img, `${z.ternes ? z.ternes.map((b, i) => `<div class="vie" data-i="${i}">${terne(S.img, b, 'none')}</div>`).join('') : `<div class="retouche vies" style="${place(z.coeurs)}"></div>`}${z.jauge ? texte(z.jauge, '<i></i>', 10, '', 'jaugee') : ''}<div class="retouche" id="tps" style="${place(z.temps)};font-size:${(E.lieu === 'village' ? 28 : 30) / 7.68}cqw"></div>${z.score ? `<div class="retouche contour" id="sco" style="${place(z.score)};font-size:${25 / 7.68}cqw"></div>` + texte([382, 1314, 112, 46], 'PARC', 38, 'color:#ffe36b', 'contour') : ''}
+  ${gens.map((q, i) => `<button class="suspect" data-i="${i}" aria-label="${q.nom}" style="${place(q.corps)}"></button>`).join('')}<div id="dits"></div>
+  ${zone('e-ind', z.indice, 'Indice')}${zone('e-par', z.parler, 'Interroger')}${zone('e-acc', z.accuser, 'Accuser')}${z.pause ? zone('e-pau', z.pause, 'Pause') : ''}${z.menu ? zone('e-men', z.menu, 'Aide') : ''}${z.retour ? zone('e-ret', z.retour, 'Retour') : ''}${V ? sous(z.accuser, 'ACCUSER') + sous(z.parler, 'INTERROGER') + texte([650, 1212, 100, 26], 'INDICE', 23, '', 'contour') : ''}<div id="temoin" style="${place(S.panneau)}" hidden role="status"></div>`, 'enquete');
+  const sec = $('.enquete'), tem = $('#temoin'), phrase = ([, k, v]) => `La personne qui a parlé ${TRAITS[k][v ? 0 : 1]}.`;
+  function parole(html, s) { tem.hidden = false; tem.className = ''; void tem.offsetWidth; tem.className = 'saute'; tem.innerHTML = `${s ? portrait(S, s.visage) : `<i class="portrait">${I.aide}</i>`}<p>${html}</p>`; }
+  function maj() {
+    sec.classList.toggle('accuse', etat.accuse); $('#e-acc').classList.toggle('actif', etat.accuse); $('#e-par').classList.toggle('actif', !etat.accuse); $('#e-ind').classList.toggle('coupe2', etat.indices >= 2);
+    $$('.vie').forEach((e, i) => e.hidden = i < etat.coeurs); const v = $('.vies'); if (v) v.innerHTML = coeurs(etat.coeurs);
+    $('#dits').innerHTML = [...new Set([...etat.dits, ...etat.faux])].map(i => { const [x, y, r] = gens[i].visage, [, k, b] = D.dits[i], f = etat.faux.includes(i), w = TRAITS[k][b ? 2 : 3].length * 11.5 + 20; return f ? texte([x - r, y - r, r * 2, r * 2], '✗', r * 2.2, 'color:#e0332c', 'contour') : texte([Math.max(2, Math.min(766 - w, x - w / 2)), y - r - 36 - (gens[i].haut || 0), w, 32], TRAITS[k][b ? 2 : 3], 22, '', 'dit'); }).join('');
+  }
+  function interroger(i) { if (!etat.dits.includes(i)) etat.dits.push(i); const q = gens[i]; son(260 + i * 40, 0, .1, 'square', .05); son(330 + i * 40, .09, .12, 'square', .05); parole(`<b>${q.nom}</b> ${VOIX[q.nom]} <u>${phrase(D.dits[i])}</u>`, q); maj(); }
+  function accuser(i) {
+    const q = gens[i]; etat.accuse = false;
+    if (i === E.c) { etat.trouve = true; maj(); return trouve(); }
+    if (!etat.faux.includes(i)) { etat.faux.push(i); etat.coeurs--; } son(180, 0, .3, 'sawtooth', .1, 80); vibre(120); parole(`<b>${q.nom}</b> Moi ? Jamais ! J’ai dit la vérité, <u>cherche encore.</u>`, q); maj(); if (etat.coeurs <= 0) perdu('Plus de cœurs : l’enquête recommence.');
+  }
+  function perdu(raison) { ecranAttrape({ faits: etat.dits.length, total: gens.length, temps: DUREE - etat.reste, coeurs: etat.coeurs, score: 0, raison, re: encore, retour: 'enquetes' }); }
+  function trouve() {
+    const n = Math.max(1, 3 - etat.faux.length - (etat.indices ? 1 : 0)), q = gens[E.c], suite = etat.n + 1 < ENQUETES.length; gagner('enquetes', E.id, n); [523, 659, 784, 1047].forEach((f, i) => son(f, i * .12, .26)); fete(); voile.className = ''; voile.hidden = false;
+    voile.innerHTML = `<div class="panneau bravo" role="dialog" aria-label="Trouvé"><div class="etoiles">${[1, 2, 3].map(i => I.etoile(i <= n)).join('')}</div><h2>TROUVÉ !</h2>${portrait(S, q.visage)}<p class="texte">${q.nom} a menti. La rumeur vient de là :</p><p class="aveu">« ${E.rumeur} »</p><p class="fin">${q.nom} : « ${E.aveu} »</p><nav><button class="r">MES RÉCOMPENSES</button><button class="j">REJOUER</button><button>PARTAGER</button></nav></div>`;
+    const [a, b, c] = $$('nav button', voile), dire = () => partager(`${E.rumeur} C’est ${q.nom} qui me l’a dit ! (Kpakpato !, le jeu des rumeurs)`); b.onclick = () => { clac(); encore(); }; c.onclick = () => { clac(); dire(); };
+    a.onclick = () => { clac(); ecranVictoire({ n, titre: `ENQUÊTE ${etat.n + 1} RÉUSSIE !`, suite: suite ? { ecran: 'enquete', n: etat.n + 1 } : { ecran: 'enquetes' }, dire, fin: 'enquetes' }); };
+  }
+  function intro() {
+    feuille('QUI A DIT ÇA ?', `<p class="aveu">« ${E.rumeur} »</p>Interroge les gens. Ils décrivent celui ou celle qui a lancé la rumeur.<br><br><b class="rang">Tout le monde dit la vérité, sauf le coupable.</b><br>Trouve qui ment, puis touche ACCUSER et la bonne personne.<br><br>Celui qui brille en rouge a l’air louche, mais ce n’est peut-être pas lui !`);
+    $('.feuille>.r').textContent = 'COMMENCER'; etat.lu = true;
+  }
+  lier('.suspect', b => { if (etat.trouve) return; (etat.accuse ? accuser : interroger)(+b.dataset.i); });
+  lier('#e-par', () => { etat.accuse = false; maj(); parole('Touche quelqu’un pour l’interroger.'); }); lier('#e-acc', () => { etat.accuse = !etat.accuse; maj(); parole(etat.accuse ? '<u>Qui a menti ?</u> Touche la personne que tu accuses.' : 'Touche quelqu’un pour l’interroger.'); });
+  lier('#e-ind', () => { if (etat.indices < 2) etat.indices++; parole('<b>Indice sûr</b> ' + D.indices.slice(0, etat.indices).map(phrase).join(' ')); maj(); });
+  lier('#e-pau', () => ecranPause({ objectifs: [['Trouver le Kpakpato', false], [`Interroger (${etat.dits.length}/${gens.length})`, etat.dits.length === gens.length]], encore, quitter: 'enquetes' })); lier('#e-men', intro); lier('#e-ret', () => aller({ ecran: 'enquetes' }));
+  maj(); let der = 0;
+  boucle = requestAnimationFrame(function tic(m) {
+    boucle = requestAnimationFrame(tic); const dt = Math.min(.05, (m - der) / 1000 || 0); der = m; if (voile.hidden && !etat.trouve) etat.reste = Math.max(0, etat.reste - dt);
+    $('#tps').textContent = minutes(Math.ceil(etat.reste)); const sc = $('#sco'), j = $('.jaugee i'); if (sc) sc.textContent = nb(score()); if (j) j.style.width = 100 - etat.reste / DUREE * 100 + '%'; if (!etat.reste && voile.hidden) perdu('Trop tard : la rumeur a fait le tour du quartier !');
+  });
+  if (etat.trouve) trouve(); else if (!etat.lu) intro();
 }
 
 /* ---------- Partie ---------- */
@@ -132,10 +243,10 @@ function partie() {
   const niv = NIVEAUX[etat.n], n = preparer(niv), { L, H } = n, nuit = niv.nuit, tous = [niv.depart, ...niv.amis], tetes = tous.map(visage), buts = tous.map(butDe), passants = niv.o || [], present = [...tous.map(s => s[0]), ...niv.v.map(v => v.s[0]), ...passants.map(o => o.s[0])], heros = present.includes(sauve.heros) ? niv.heros || 'garcon' : sauve.heros, ciseaux0 = niv.ciseaux?.length, anneau0 = niv.anneaux?.length;
   Object.assign(etat, { sus: [], coeurs: 3, prises: 0, aides: { amp: 1, obs: 1, cac: 1 }, ...etat }); // sus = voisins prévenus, dans l'ordre
   const boite = (s, c = '', d = '', dans = '') => { const [x, y, l, h] = cadre(s); return `<div class="perso ${c}" ${d} style="left:${x / L * 100}%;top:${y / H * 100}%;width:${l / L * 100}%;height:${h / H * 100}%;z-index:${Math.round(s[2])}">${dans || img(s[0])}</div>`; };
-  const marcheur = p => { const [y, x] = JAMBES[p].map(v => v * 100); return `<i class="ombre"></i>${img(p, `class="jambe" style="clip-path:inset(${y - 5}% ${100 - x}% 0 0)"`)}${img(p, `class="jambe" style="clip-path:inset(${y - 5}% 0 0 ${x}%)"`)}${img(p, `class="corps" style="clip-path:inset(0 0 ${100 - y}% 0)"`)}`; };
+  const marcheur = (p, t = {}) => { const [y, x] = JAMBES[p].map(v => v * 100); const v = habit(p, t); return `<i class="ombre"></i>${img(v, `class="jambe" style="clip-path:inset(${y - 5}% ${100 - x}% 0 0)"`)}${img(v, `class="jambe" style="clip-path:inset(${y - 5}% 0 0 ${x}%)"`)}${img(v, `class="corps" style="clip-path:inset(0 0 ${100 - y}% 0)"`)}<div class="corps habille">${t.tete || t.visage || t.objet ? accessoires(p, t) : ''}</div>`; };
   const echelle = ([x, y, h]) => boite(['echelle', x, y, h]).replace(/z-index:\d+/, 'z-index:1');
   appli.innerHTML = `<section class="colonne"><div class="hud"><button class="rond" id="ret" aria-label="Retour aux niveaux">${I.retour}</button><div class="bulle"><span role="status"></span>${coeurs(etat.coeurs)}<div class="jauge"><i></i><b></b></div></div><button class="rond j" id="pau" aria-label="Pause">${I.pause}</button></div>
-  <div class="partie"><div class="scene"><div class="monde">${img(n.img, 'class="fond"')}${(niv.echelles || []).map(echelle).join('')}${niv.m.map(s => boite(s)).join('')}${tous.map((s, i) => s.visage ? '' : boite(s, 'ami', `data-i="${i}"`)).join('')}${niv.v.map((v, i) => v.yeux ? '' : boite(v.s, 'vic', `data-i="${i}"`, v.type === 'ronde' && JAMBES[v.s[0]] ? marcheur(v.s[0]) : '')).join('')}${passants.map((o, i) => boite(o.s, 'passant', `data-i="${i}"`)).join('')}${n.souffle ? '<div class="heros"></div>' : boite([heros, 0, 0, n.hh], 'heros', '', marcheur(heros))}</div><canvas></canvas><div class="monde dessus"><div id="badges"></div><div id="appel"></div>${BRUIT}</div><div id="alerte" hidden></div>
+  <div class="partie"><div class="scene"><div class="monde">${img(n.img, 'class="fond"')}${(niv.echelles || []).map(echelle).join('')}${niv.m.map(s => boite(s)).join('')}${tous.map((s, i) => s.visage ? '' : boite(s, 'ami', `data-i="${i}"`)).join('')}${niv.v.map((v, i) => v.yeux ? '' : boite(v.s, 'vic', `data-i="${i}"`, v.type === 'ronde' && JAMBES[v.s[0]] ? marcheur(v.s[0]) : '')).join('')}${passants.map((o, i) => boite(o.s, 'passant', `data-i="${i}"`)).join('')}${n.souffle ? '<div class="heros"></div>' : boite([heros, 0, 0, n.hh], 'heros', '', marcheur(heros, heros === sauve.heros ? sauve.tenue : {}))}</div><canvas></canvas><div class="monde dessus"><div id="badges"></div><div id="appel"></div>${BRUIT}</div><div id="alerte" hidden></div>
   ${etat.n === 0 && !sauve.niveaux.velo ? '<div class="conseil">Glisse le doigt : le garçon marche jusqu’aux voisins qui tendent l’oreille. Évite la lumière !</div>' : n.souffle && !sauve.niveaux[niv.id] ? `<div class="conseil">${ciseaux0 ? 'Attention aux ciseaux : ils coupent le fil !' : anneau0 ? 'Passe d’abord le fil dans l’anneau doré !' : 'Ici, c’est le mot qui voyage : glisse la bouche de bouche à oreille !'}</div>` : ''}</div></div><nav class="pouvoirs">${[['amp', 'megaphone', 'Mégaphone : détourner les regards'], ['obs', 'observer', 'Observer : tout ralentit'], ['cac', 'cacher', 'Se cacher']].map(([k, p, t]) => `<button id="${k}" aria-label="${t}">${img('pouvoir_' + p)}</button>`).join('')}</nav></section>`;
   $('.dessus').insertAdjacentHTML('beforeend', img('haie', 'id="touffe" hidden')); const touffe = $('#touffe');
   const aire = $('.partie'), sc = $('.scene'), mondes = $$('.monde'), cv = $('canvas'), cx = cv.getContext('2d'), bruit = $('#bruit'), appel = $('#appel'), alerte = $('#alerte'), eh = $('.heros'), vics = niv.v.map((_, i) => $(`.vic[data-i="${i}"]`)), eps = $$('.passant');
@@ -195,7 +306,7 @@ function partie() {
     couteaux();
   }
   function pas(e, d, h, actif) { // les deux jambes se lèvent l'une après l'autre
-    const [g, dr, co] = $$('img', e); if (!co) return; const f = actif ? Math.sin(d / (h * .1)) : 0; g.style.transform = `translateY(${-Math.max(0, f) * 6}%) rotate(${f * 2.5}deg)`; dr.style.transform = `translateY(${-Math.max(0, -f) * 6}%) rotate(${f * 2.5}deg)`; co.style.transform = `translateY(${-(1 - Math.abs(f)) * (actif ? 1.4 : 0)}%) rotate(${f * 1.6}deg)`;
+    const [g, dr, co] = $$('img', e); if (!co) return; const f = actif ? Math.sin(d / (h * .1)) : 0; g.style.transform = `translateY(${-Math.max(0, f) * 6}%) rotate(${f * 2.5}deg)`; dr.style.transform = `translateY(${-Math.max(0, -f) * 6}%) rotate(${f * 2.5}deg)`; co.style.transform = `translateY(${-(1 - Math.abs(f)) * (actif ? 1.4 : 0)}%) rotate(${f * 1.6}deg)`; const ha = $('.habille', e); if (ha) ha.style.transform = co.style.transform;
   }
   function placer(ps, os, m) {
     const y = r[1] - n.corps, borne = (c, p, V, M) => Math.max(0, Math.min(M - V, Math.max(p - V * .68, Math.min(p - V * .32, c)))), v = cam ? [borne(cam[0], r[0], VW, L), borne(cam[1], y, VH, H)] : [borne(r[0] - VW / 2, r[0], VW, L), borne(y - VH / 2, y, VH, H)]; cam = cam ? cam.map((c, i) => c + (v[i] - c) * .15) : v; // la vue ne bouge que près des bords, sinon le doigt perdrait le garçon
@@ -219,15 +330,8 @@ function partie() {
     etat.coeurs--; etat.prises++; son(330, 0, .16, 'sawtooth', .12); son(220, .16, .5, 'sawtooth', .13, 80); vibre([60, 40, 90]); doigt = null; id = null; fige = .45; $('.conseil')?.remove();
     setTimeout(() => { if (etat.ecran === 'partie' && sc.isConnected) pris(i, o); }, 420);
   }
-  const minutes = s => `${String(s / 60 | 0).padStart(2, '0')}:${String(s % 60 | 0).padStart(2, '0')}`;
-  function couperSon(b, k) { sauve[k] = !sauve[k]; garder(); clac(); b.classList.toggle('coupe', !sauve[k]); }
-  function pris() {
-    const z = Z('attrape'), mort = etat.coeurs <= 0, q = Math.round(etat.sus.length / niv.amis.length * 100); $('#mot').classList.remove('oui'); voile.className = 'plein pris'; voile.hidden = false;
-    voile.innerHTML = ecran(dessin('attrape'), `${sauve.style === 'a' ? texte([536, 886, 76, 38], q + '%', 32, 'background:#17656f;color:#ffb43a') + texte([246, 936, 354, 22], `<i style="width:${q}%"></i>`, 10, '', 'barrev') + texte([364, 1002, 96, 34], minutes(temps), 32, 'background:#17656f;color:#ffb43a') : texte([270, 961, 310, 26], `<i style="width:${q}%"></i>`, 10, '', 'barrev') + zone('p-son', z.son, 'Son', sauve.son ? '' : 'coupe') + zone('p-retour', z.retour, 'Niveaux') + zone('p-pause', z.pause, 'Pause')}
-    <div class="retouche" style="${place([270, 400, 228, 64])}">${coeurs(etat.coeurs)}</div>${mort ? texte([184, sauve.style === 'a' ? 1084 : 1050, 400, 30], 'Plus de cœurs : le niveau recommence.', 21, 'color:#fff') : ''}${zone('p-re', z.reessayer, mort ? 'Recommencer' : 'Réessayer', 'j')}${zone('p-acc', z.accueil, 'Accueil', 'b')}`);
-    const re = () => { if (mort) return aller({ ecran: 'partie', n: etat.n, defi: etat.defi }); fermer(); r = [...abri]; mou = null; doute = 0; fige = 0; dire(); };
-    lier('#p-re', re, voile); lier('#p-acc', () => aller({ ecran: 'accueil' }), voile); lier('#p-retour', () => aller({ ecran: 'niveaux' }), voile); lier('#p-pause', () => { re(); if (!mort) pause(); }, voile); lier('#p-son', b => couperSon(b, 'son'), voile);
-  }
+  const reprendre = () => { fermer(); r = [...abri]; mou = null; doute = 0; fige = 0; dire(); }, encore = () => aller({ ecran: 'partie', n: etat.n, defi: etat.defi });
+  function pris() { const mort = etat.coeurs <= 0; ecranAttrape({ faits: etat.sus.length, total: niv.amis.length, temps, coeurs: etat.coeurs, score: etat.sus.length * 250, raison: mort && 'Plus de cœurs : le niveau recommence.', re: mort ? encore : reprendre, retour: 'niveaux', pause }); }
   function tic(m) {
     boucle = requestAnimationFrame(tic); const dt = Math.min(.05, (m - der) / 1000 || 0); der = m; if (!voile.hidden) return;
     if (!fige && !fini && !distrait) t += lent ? dt * .35 : dt; lent = Math.max(0, lent - dt); cache = Math.max(0, cache - dt); sc.classList.toggle('lent', lent > 0); touffe.hidden = !cache; if (distrait) distrait = Math.max(0, distrait - dt); if (temps && !fini) temps += dt; const ps = niv.v.map(v => pose(v, t)), os = passants.map(o => passe(o, t)); bouge = Math.max(0, bouge - dt);
@@ -256,25 +360,13 @@ function partie() {
   lier('#ret', () => aller({ ecran: 'niveaux' })); lier('#pau', pause);
   const aide = (k, f) => lier('#' + k, () => { if (!etat.aides[k] || fini || fige) return; etat.aides[k]--; f(); dire(); });
   aide('amp', () => { distrait = 3; mot('« Regardez là-bas ! » Personne ne te voit pendant 3 secondes.'); }); aide('obs', () => { lent = 5; mot('Tu observes : tout ralentit pendant 5 secondes.'); }); aide('cac', () => { cache = 4; mot('Caché dans le buisson pendant 4 secondes !'); });
-  function pause() {
-    const z = Z('pause'); $('#mot').classList.remove('oui'); voile.className = 'plein'; voile.hidden = false;
-    voile.innerHTML = ecran(dessin('pause'), `${zone('q-re', z.reprendre, 'Reprendre', 'v')}${zone('q-rec', z.recommencer, 'Recommencer', 'j')}${zone('q-acc', z.accueil, 'Accueil', 'r')}${zone('q-son', z.son, 'Son', 'rondz ' + (sauve.son ? '' : 'coupe'))}${zone('q-mus', z.musique, 'Musique', 'rondz ' + (sauve.musique ? '' : 'coupe'))}`, 'pause');
-    lier('#q-re', fermer, voile); lier('#q-rec', () => aller({ ecran: 'partie', n: etat.n, defi: etat.defi }), voile); lier('#q-acc', () => aller({ ecran: 'accueil' }), voile); lier('#q-son', b => couperSon(b, 'son'), voile); lier('#q-mus', b => couperSon(b, 'musique'), voile);
-  }
+  function pause() { ecranPause({ objectifs: [[`Prévenir les voisins (${etat.sus.length}/${niv.amis.length})`, etat.sus.length === niv.amis.length], ['Garder ses 3 cœurs', etat.coeurs === 3]], encore, quitter: 'niveaux' }); }
   function bravo() {
-    const n = etat.prises ? (etat.prises > 1 ? 1 : 2) : temps < niv.amis.length * 8 && Object.values(etat.aides).filter(a => !a).length < 2 ? 3 : 2, suite = etat.n + 1 < NIVEAUX.length, k = niv.rumeur.length; avant = sauve.niveaux[niv.id] || 0;
-    if (!etat.gain) { const bonus = etat.defi && sauve.defi !== jour(); etat.gain = [(n > avant ? [0, 100, 150, 250][n] : 25) + (bonus ? 250 : 0), n > avant ? [0, 20, 30, 50][n] : 5]; if (bonus) sauve.defi = jour(); sauve.pieces += etat.gain[0]; sauve.trophees += etat.gain[1]; } // une seule fois par partie
-    sauve.niveaux[niv.id] = Math.max(n, avant); garder();
+    const n = etat.prises ? (etat.prises > 1 ? 1 : 2) : temps < niv.amis.length * 8 && Object.values(etat.aides).filter(a => !a).length < 2 ? 3 : 2, suite = etat.n + 1 < NIVEAUX.length, k = niv.rumeur.length; gagner('niveaux', niv.id, n);
     [523, 659, 784, 1047, 784, 1047].forEach((f, i) => son(f, i * .12, .26)); fete(); voile.className = ''; voile.hidden = false;
     voile.innerHTML = `<div class="panneau bravo" role="dialog" aria-label="Bravo"><div class="etoiles" role="img" aria-label="${n} étoiles sur 3">${[1, 2, 3].map(i => I.etoile(i <= n)).join('')}</div><h2>BRAVO !</h2><ol class="chaine">${niv.rumeur.map((x, i) => `<li style="animation-delay:${i * .3}s${i < k - 1 ? `;font-size:${15 + i * 4 / k}px` : ''}">${x}</li>`).join('')}</ol><p class="fin" style="animation-delay:${k * .3 + .5}s">${niv.fin}</p>
     <div class="foule">${['ado', 'tantie', 'fillette', 'papi', 'blond_carton'].map(p => img(p)).join('')}</div><nav><button class="r">MES RÉCOMPENSES</button><button class="j">REJOUER</button><button>PARTAGER</button></nav></div>`;
-    const [a, b, c] = $$('nav button', voile); a.onclick = () => { clac(); victoire(n, suite, k => c.onclick()); }; b.onclick = () => { clac(); aller({ ecran: 'partie', n: etat.n }); }; c.onclick = () => { clac(); partager(`Tu connais la dernière ? ${niv.rumeur.at(-1)} (Kpakpato !, le jeu des rumeurs)`); };
-  }
-  function victoire(n, suite, dire) {
-    const z = Z('victoire'), nom = dessin('victoire'), [p, t] = etat.gain; $('#mot').classList.remove('oui'); voile.className = 'plein'; fete();
-    voile.innerHTML = ecran(nom, `${z.etoiles.map((b, i) => i < n ? '' : terne(nom, b, FORME_ETOILE)).join('')}${sauve.style === 'a' ? texte([432, 840, 106, 44], '+' + p, 38, 'background:#07434a;color:#ffe9a8') + texte([440, 903, 88, 44], '+' + t, 38, 'background:#083f46;color:#ffe9a8') : texte([240, 116, 290, 46], etat.defi ? 'DÉFI DU JOUR RÉUSSI !' : `NIVEAU ${etat.n + 1} RÉUSSI !`, etat.defi ? 28 : 34, 'background:#0a5a63;color:#fdf0d2') + texte([155, 964, 292, 82], `+${p}<small> pièces</small>`, 58, 'background:#fbeecb;color:#d9232e')}
-    ${zone('v-suite', z.suivant, suite ? 'Niveau suivant' : 'Niveaux', 'r')}${zone('v-acc', z.accueil, 'Accueil')}${z.partager ? zone('v-pub', z.partager, 'Partager') : ''}${z.croix ? zone('v-croix', z.croix, 'Fermer') + zone('v-par', [630, 96, 66, 64], 'Paramètres') : ''}`, 'victoire');
-    lier('#v-suite', () => aller(suite && !etat.defi ? { ecran: 'partie', n: etat.n + 1 } : etat.defi ? { ecran: 'partie', n: prochain() } : { ecran: 'niveaux' }), voile); lier('#v-acc', () => aller({ ecran: 'accueil' }), voile); lier('#v-croix', () => aller({ ecran: 'niveaux' }), voile); lier('#v-pub', dire, voile); lier('#v-par', () => aller({ ecran: 'parametres' }), voile);
+    const [a, b, c] = $$('nav button', voile); a.onclick = () => { clac(); ecranVictoire({ n, titre: etat.defi ? 'DÉFI DU JOUR RÉUSSI !' : `NIVEAU ${etat.n + 1} RÉUSSI !`, suite: etat.defi ? { ecran: 'partie', n: prochain() } : suite ? { ecran: 'partie', n: etat.n + 1 } : { ecran: 'niveaux' }, dire: c.onclick, fin: 'niveaux' }); }; b.onclick = () => { clac(); aller({ ecran: 'partie', n: etat.n }); }; c.onclick = () => { clac(); partager(`Tu connais la dernière ? ${niv.rumeur.at(-1)} (Kpakpato !, le jeu des rumeurs)`); };
   }
   dire(); boucle = requestAnimationFrame(tic);
   if (etat.sus.length === niv.amis.length) { fini = true; bravo(); } else if (etat.coeurs <= 0) pris(0);
@@ -283,6 +375,6 @@ function fete() { for (let i = 0; i < 44; i++) { const d = document.createElemen
 
 document.addEventListener('contextmenu', e => e.preventDefault());
 const chaud = window.claude?.hot; chaud?.snapshot?.(() => etat);
-const demarrer = d => aller(d?.ecran && !(d.n >= NIVEAUX.length) ? d : { ecran: 'accueil' });
+const demarrer = d => aller(d?.ecran && !(d.n >= (d.ecran === 'enquete' ? ENQUETES : NIVEAUX).length) ? d : { ecran: 'accueil' });
 chaud?.ready ? chaud.ready(demarrer) : demarrer(chaud?.data);
 }
