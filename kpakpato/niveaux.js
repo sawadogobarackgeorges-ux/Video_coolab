@@ -4,7 +4,20 @@
 const HAUTL = 2040, E = .85, px = l => l.map(v => Math.round(v * E)); // l'image du village est mesurée en pixels
 const HD = 1560 / 2576, hd = l => l.map(v => Math.round(v * HD)); // les grands décors sont mesurés sur une largeur de 2576
 const large = (img, haut, ...haies) => ({ img: 'fond_' + img, L: 1560, H: 871, h: 200, sol: [hd([0, 0, 2576, haut])], haies: haies.map(hd) });
+const mp = l => l.map(v => Math.round(v * 1560 / 1376)); // les autres décors sont mesurés sur une largeur de 1376
+const moyen = (img, haut, ...haies) => ({ img: 'fond_' + img, L: 1560, H: 871, h: 200, sol: [mp([0, 0, 1376, haut])], haies: haies.map(mp) });
 const LIEUX = {
+  toit: moyen('toit', 500, [0, 560, 160, 170], [210, 540, 100, 60], [740, 420, 130, 100], [820, 0, 230, 540], [1060, 0, 316, 670], [870, 670, 506, 98], [790, 690, 70, 78]),
+  cafe: moyen('cafe', 460, [0, 400, 170, 180], [180, 460, 310, 190], [0, 590, 110, 178], [170, 700, 220, 68], [860, 330, 230, 145], [1010, 430, 280, 180], [1030, 660, 346, 108]),
+  bureau: moyen('bureau', 430, [100, 430, 440, 260], [530, 590, 80, 90], [890, 430, 370, 270], [810, 590, 80, 90], [0, 0, 190, 560], [1200, 0, 176, 570]),
+  salon: moyen('salon', 595, [560, 540, 280, 125], [0, 0, 310, 620], [20, 400, 180, 330], [1190, 0, 186, 740], [1020, 400, 240, 250]),
+  clinique: moyen('clinique', 530, [0, 0, 330, 630], [70, 400, 140, 325], [950, 0, 270, 690], [1230, 0, 146, 768]),
+  rue_large: moyen('rue_large', 430),
+  port: moyen('port', 460, [0, 0, 330, 550], [100, 560, 120, 50], [0, 600, 90, 168], [1150, 0, 226, 560], [1210, 610, 166, 158]),
+  barbier: moyen('barbier', 590, [320, 500, 100, 145], [640, 500, 100, 145], [1000, 500, 100, 145], [1220, 500, 156, 130], [0, 0, 60, 720], [1320, 0, 56, 720]),
+  gare: moyen('gare', 470, [120, 380, 220, 110], [690, 380, 195, 110], [1290, 380, 86, 110], [487, 400, 43, 110], [1030, 400, 42, 110]),
+  boulangerie: moyen('boulangerie', 540, [370, 0, 890, 628], [0, 480, 175, 155], [1250, 0, 126, 670]),
+  manguiers: moyen('manguiers', 470, [100, 430, 170, 180], [1120, 430, 140, 180], [0, 600, 130, 168], [1240, 600, 136, 168], [220, 420, 120, 120]),
   bibliotheque: large('bibliotheque', 740, [0, 0, 700, 1130], [690, 0, 210, 930], [900, 0, 160, 800], [630, 900, 170, 210], [1180, 680, 270, 100], [1070, 800, 480, 190], [920, 1090, 780, 230], [1690, 650, 250, 190], [1870, 780, 130, 260], [1960, 450, 616, 600], [180, 900, 190, 290], [0, 1050, 170, 370], [2380, 980, 196, 440]),
   stade: large('stade', 580, [30, 460, 390, 370], [2165, 460, 380, 370]),
   arret_bus: large('arret_bus', 800, [870, 780, 95, 155], [1290, 640, 850, 280], [2190, 680, 130, 210], [0, 600, 340, 260], [2370, 600, 206, 250]),
@@ -17,6 +30,13 @@ const LIEUX = {
   ecole: large('ecole', 960, [220, 950, 300, 220], [530, 900, 200, 150], [85, 1050, 115, 160], [2200, 900, 50, 180], [1800, 1190, 480, 200], [2310, 1170, 150, 170], [0, 1230, 420, 208], [2260, 1230, 316, 208]),
   coiffeur: large('coiffeur', 1090, [1470, 940, 380, 220], [2060, 950, 500, 240], [650, 960, 100, 180]),
   marche_nuit: large('marche_nuit', 860, [0, 0, 600, 1200], [0, 1040, 170, 210], [510, 0, 460, 1000], [1660, 0, 420, 990], [2010, 0, 566, 1190], [2430, 980, 146, 270]),
+  coiffure: large('coiffure', 1120, [0, 900, 490, 380], [0, 1000, 205, 400], [650, 1050, 175, 118], [1205, 1050, 170, 118], [1580, 900, 480, 262], [2035, 1000, 300, 320], [2370, 1000, 206, 438]),
+  case: large('case', 1070, [0, 900, 300, 320], [400, 980, 260, 160], [1170, 980, 440, 120], [1680, 900, 310, 230], [1910, 1040, 170, 100], [2030, 1030, 500, 290], [2340, 1240, 236, 130]),
+  cafe_dedans: large('cafe_dedans', 985, [0, 600, 1395, 565], [0, 960, 930, 478], [1500, 930, 440, 220], [1890, 960, 330, 300], [2120, 1000, 456, 438], [2000, 700, 576, 330]),
+  arret: { img: 'fond_arret', L: 900, H: HAUTL, sol: [[0, 0, 900, 980]] },
+  terrasse: { img: 'fond_terrasse', L: 900, H: HAUTL, sol: [[0, 0, 900, 980]], haies: [[0, 1010, 95, 195], [805, 1010, 95, 195]] },
+  serre: { img: 'fond_serre', L: 900, H: HAUTL, sol: [[0, 0, 900, 905]], haies: [[0, 905, 440, 95], [0, 1000, 200, 110], [0, 1110, 265, 110], [0, 1220, 310, 210], [0, 1430, 150, 90], [610, 905, 290, 60], [570, 960, 330, 190], [690, 1150, 210, 60], [800, 1600, 100, 180], [720, 1740, 180, 100], [560, 1840, 340, 200]] },
+  place: { img: 'fond_place', L: 900, H: HAUTL, sol: [[0, 0, 900, 950]], haies: [[0, 850, 215, 200], [0, 1050, 110, 110], [675, 850, 225, 230], [800, 1080, 100, 80]] },
   rue: { img: 'fond_rue', L: 900, H: HAUTL, sol: [[0, 0, 900, 945]] },
   parc: { img: 'fond_parc', L: 900, H: HAUTL, sol: [[0, 0, 900, 330]], haies: [[0, 540, 290, 340], [600, 740, 300, 310], [0, 1010, 350, 400], [470, 1700, 430, 340]] },
   marche: { img: 'fond_marche', L: 900, H: HAUTL, sol: [[0, 0, 900, 440]], haies: [[0, 0, 285, 800], [525, 0, 375, 820]] },
@@ -25,6 +45,7 @@ const LIEUX = {
 };
 const gens = (nom, visage, but) => ({ nom, visage: px(visage), but: px(but) }); // personnages déjà dessinés dans l'image du village
 const P = (img, x, y, h) => [img, ...hd([x, y]), h];
+const Q = (img, x, y, h) => [img, ...mp([x, y]), h];
 const NIVEAUX = [
   { id: 'velo', nom: 'Le vélo tout seul', fond: 'village', depart: gens('Fatou', [290, 515], [400, 640]), amis: [gens('Moussa et Tantie', [335, 262], [480, 412]), gens('Le voisin', [540, 245], [650, 392]), gens('Priya', [1000, 360], [965, 545]), gens('La chèvre', [862, 632], [835, 725]), gens('Papi et Tantie', [1130, 470], [1060, 700])], m: [['caisses', 545, 560, 100]],
     v: [{ yeux: px([938, 148, 11]), nom: 'Raj', s: ['indien_echelle'], type: 'balaie', T: 7, a0: 112, amp: 42, portee: 430 }, { s: ['karim', 640, 400, 215], pts: [[640, 625]], type: 'ronde', T: 7, amp: 25, portee: 300 }],
@@ -101,7 +122,66 @@ const NIVEAUX = [
   { id: 'raton', nom: 'Le voleur masqué', fond: 'marche_nuit', depart: P('gardien_nuit', 720, 1240, 210), amis: [P('ado_chuchote', 1080, 920, 190), P('femme_baille', 1540, 920, 190), P('moussa_fort', 1880, 1270, 200), P('loupe', 1150, 1410, 195)], m: [P('caisses', 1330, 1010, 90), P('poubelle', 960, 1130, 95), P('pneus', 1600, 1390, 85)], o: [{ s: P('ninja', 2800, 1330, 190), x2: -260, T: 9, cri: 'CHUT… JE SUIS INVISIBLE' }],
     v: [{ s: P('raton', 1080, 1190, 200), pts: [hd([1700, 1190])], type: 'ronde', amp: 35, portee: 400 }],
     rumeur: ['Quelqu’un se promène la nuit avec un masque.', 'S’il a un masque, c’est un voleur.', 'Pourtant, il n’a rien pris dans les maisons.', 'Alors, il vole ce qu’on ne voit pas : les ombres.', 'Vérifie vite si tu as encore la tienne !'], fin: 'Le raton : « Ce n’est pas un masque. C’est ma tête ! »' },
+  { id: 'toit', nom: 'Le drap sur le toit', fond: 'toit', depart: Q('tantie_rit', 240, 690, 200), amis: [Q('ado_chuchote', 400, 520, 190), Q('casque', 700, 520, 195), Q('femme_baille', 960, 600, 200), Q('timide', 700, 740, 200)], m: [Q('caisses', 560, 640, 95)],
+    v: [{ s: Q('lunettes', 420, 620, 205), pts: [mp([800, 620])], type: 'ronde', amp: 35, portee: 380 }],
+    rumeur: ['La gardienne étend un grand drap blanc.', 'Un drap blanc qui bouge, c’est un fantôme.', 'Donc, un fantôme habite sur le toit.', 'Et il ne paie même pas son loyer !', 'Le propriétaire monte lui réclamer six mois !'], fin: 'La gardienne : « C’est le drap de mon lit ! »' },
+  { id: 'cafe', nom: 'Le café salé', fond: 'cafe', depart: Q('serveur', 660, 520, 200), amis: [Q('star', 800, 500, 195), Q('motard', 960, 640, 205), Q('ecolier', 560, 740, 200), Q('salopette', 900, 745, 190)], m: [Q('plante', 700, 590, 115)],
+    v: [{ s: Q('prof', 680, 700, 215), pts: [mp([860, 600]), mp([620, 610])], boucle: 1, type: 'ronde', amp: 30, portee: 320, vit: 70 }],
+    rumeur: ['Le prof met du sel dans son café.', 'Le prof ne se trompe jamais.', 'Donc, le café salé rend intelligent.', 'Toute la classe en a bu avant le contrôle.', 'Zéro réponse : ils étaient tous aux toilettes !'], fin: 'Le prof : « Je me suis trompé de pot. »' },
+  { id: 'bureau', nom: 'Le tigre du bureau', fond: 'bureau', depart: Q('stress', 180, 745, 200), amis: [Q('carnet', 690, 490, 185), Q('panique', 580, 560, 185), Q('rusee', 850, 560, 185), Q('livreur', 1050, 750, 200)], m: [],
+    v: [{ s: Q('journal', 700, 720, 205), pts: [mp([720, 540])], type: 'ronde', amp: 45, portee: 330 }],
+    rumeur: ['Monsieur Albert ferme la porte de son bureau.', 'S’il ferme, c’est qu’il a un secret.', 'Derrière la porte, on entend : grrr… grrr…', 'Il garde donc un tigre dans son bureau.', 'Travaillez bien, sinon il ouvre la porte !'], fin: 'Monsieur Albert : « Je faisais la sieste. Je ronfle. »' },
+  { id: 'salon', nom: 'Le très grand pull', fond: 'salon', depart: Q('pyjama', 320, 700, 195), amis: [Q('papi_danse', 430, 610, 185), Q('fatou_choc', 930, 620, 190), Q('loupe', 760, 750, 180), Q('chef_rit', 1080, 750, 195)], m: [],
+    v: [{ s: Q('mamie_lunettes', 520, 710, 200), pts: [mp([960, 710])], type: 'ronde', amp: 30, portee: 330 }],
+    rumeur: ['Mamie Rose tricote un pull immense.', 'Il est trop grand pour une personne.', 'Donc, c’est pour un éléphant.', 'L’éléphant arrive samedi pour l’essayer.', 'Vite, il faut agrandir la porte du salon !'], fin: 'Mamie Rose : « Je ne sais pas comment on s’arrête. »' },
+  { id: 'clinique', nom: 'Karim chez le docteur', fond: 'clinique', depart: Q('infirmiere', 420, 560, 195), amis: [Q('viking', 640, 540, 190), Q('stress', 860, 560, 195), Q('banane', 880, 735, 195), Q('mamie_sourit', 320, 735, 195)], m: [Q('plante', 640, 660, 105)],
+    v: [{ s: Q('karim_fache', 500, 670, 205), pts: [mp([790, 640])], type: 'ronde', amp: 35, portee: 330 }],
+    rumeur: ['Karim va chez le docteur.', 'Donc, Karim est malade.', 'Il a mal au cou à force de nous surveiller.', 'Le docteur lui interdit de tourner la tête.', 'Profitez-en, il ne voit plus derrière lui !'], fin: 'Karim : « J’apporte juste le repas de ma femme. »' },
+  { id: 'course', nom: 'Moussa court', fond: 'rue_large', depart: Q('ado_langue', 160, 480, 195), amis: [Q('tantie_crie', 560, 450, 195), Q('dame_chapeau', 1180, 480, 200), Q('surfeur', 1000, 750, 205), Q('guitariste', 330, 750, 205)], m: [Q('caisses', 420, 590, 100), Q('poubelle', 820, 520, 105), Q('pneus', 720, 720, 90)], o: [{ s: Q('roller', -140, 660, 195), x2: 1720, T: 7, cri: 'ATTENTIOOON !' }, { s: Q('saute', 1500, 560, 195), x2: -200, T: 10, d: 4, cri: 'AU SECOUUURS !' }],
+    v: [{ s: Q('moussa', 640, 600, 205), pts: [mp([1100, 600])], type: 'ronde', amp: 30, vit: 130, portee: 380 }],
+    rumeur: ['Moussa court dans la rue.', 'S’il court, c’est que quelqu’un le poursuit.', 'Et si Moussa a peur, c’est très gros.', 'Alors, toute la rue se met à courir.', 'Personne ne sait pourquoi, mais on court !'], fin: 'Moussa : « Il restait un seul beignet au goûter. »' },
+  { id: 'sardine', nom: 'La sardine en fuite', fond: 'colline', nuit: 1, depart: P('gardien_nuit', 620, 1240, 205), amis: [P('megaphone', 1250, 1400, 200), P('clown', 1880, 1010, 195), P('chef_rit', 1480, 810, 190), P('ninja', 700, 760, 180)], m: [P('caisses', 1500, 1130, 95), P('pneus', 1230, 900, 80)],
+    v: [{ s: P('chat_detective', 1000, 1170, 205), pts: [hd([1700, 1030]), hd([1300, 1020])], type: 'ronde', amp: 40, portee: 420 }],
+    rumeur: ['L’inspecteur Minou cherche quelqu’un dans le noir.', 'La nuit ? C’est donc quelqu’un de dangereux.', 'L’inspecteur dit qu’il sent le poisson.', 'Toute la police recherche une sardine.', 'La sardine a pris un avion ce matin !'], fin: 'L’inspecteur Minou : « J’avais faim, c’est tout. »' },
+  { id: 'port', nom: 'Le bateau en retard', fond: 'port', depart: Q('touriste_carte', 300, 620, 200), amis: [Q('surfeur', 620, 490, 190), Q('viking', 1050, 500, 195), Q('fille_clin', 1120, 740, 200), Q('cactus', 560, 750, 200)], m: [Q('caisses', 470, 590, 100), Q('pneus', 860, 660, 90)],
+    v: [{ s: Q('jumelles', 680, 620, 205), pts: [mp([980, 580])], type: 'ronde', amp: 50, portee: 400 }],
+    rumeur: ['Monsieur Henri attend un bateau.', 'Il attend depuis ce matin.', 'Donc, le bateau s’est perdu en mer.', 'Des pirates l’ont trouvé.', 'Les pirates nous invitent à danser samedi !'], fin: 'Monsieur Henri : « Ah, c’est un billet de train ? »' },
+  { id: 'gare', nom: 'Le train sans conducteur', fond: 'gare', depart: Q('dame_chapeau', 420, 510, 195), amis: [Q('voyant', 610, 500, 190), Q('ecolier', 960, 500, 190), Q('mariee', 1200, 520, 195), Q('peintre', 380, 750, 200)], m: [Q('caisses', 700, 600, 95), Q('barriere', 1000, 740, 85)], o: [{ s: Q('mamie_patins', -140, 665, 195), x2: 1720, T: 7, cri: 'TCHOU TCHOUUU !' }],
+    v: [{ s: Q('policier', 560, 610, 205), pts: [mp([1120, 600])], type: 'ronde', amp: 35, portee: 380 }],
+    rumeur: ['L’agent Félix regarde encore sa montre.', 'Donc, le train est en retard.', 'Le conducteur s’est sûrement endormi.', 'Alors, le train continue tout seul.', 'Il visite tout le pays sans nous !'], fin: 'L’agent Félix : « Ma montre est arrêtée depuis hier. »' },
+  { id: 'barbier', nom: 'Sous la casquette', fond: 'barbier', depart: Q('barbier', 220, 640, 200), amis: [Q('afro', 530, 620, 205), Q('ado_boude', 870, 620, 190), Q('veste_rouge', 1160, 660, 195), Q('fatou_choc', 700, 755, 200)], m: [],
+    v: [{ s: Q('karim', 420, 715, 210), pts: [mp([1000, 705])], type: 'ronde', amp: 30, portee: 350 }],
+    rumeur: ['Karim va enfin enlever sa casquette.', 'Personne ne l’a jamais vu sans.', 'Donc, il cache quelque chose dessous.', 'Un oiseau y a fait son nid.', 'Chut ! Il y a trois bébés qui dorment !'], fin: 'Karim : « Mais non ! Deux seulement. »' },
+  { id: 'boulangerie', nom: 'Six croissants disparus', fond: 'boulangerie', depart: Q('boulanger', 280, 590, 195), amis: [Q('tantie_fatiguee', 480, 680, 190), Q('livreur', 730, 670, 190), Q('rosalie_rit', 1160, 700, 200), Q('singe', 900, 755, 185)], m: [],
+    v: [{ s: Q('chien', 420, 740, 195), pts: [mp([1040, 700])], type: 'ronde', amp: 35, portee: 340 }],
+    rumeur: ['Le chien Biscuit attend à la boulangerie.', 'Il vient chaque jour, à la même heure.', 'Donc, il travaille ici.', 'C’est lui qui goûte les croissants.', 'Voilà pourquoi il en manque toujours six !'], fin: 'Le boulanger : « Six ? Il m’avait dit cinq ! »' },
+  { id: 'mangues', nom: 'Les mangues de Kiko', fond: 'manguiers', depart: Q('rusee', 380, 640, 200), amis: [Q('papi_danse', 560, 510, 185), Q('directrice', 900, 510, 190), Q('salopette', 1080, 690, 195), Q('moussa_fort', 480, 750, 200)], m: [Q('caisses', 700, 600, 100), Q('haie', 860, 740, 80)],
+    v: [{ s: Q('singe', 560, 640, 195), pts: [mp([860, 610])], type: 'ronde', amp: 45, portee: 400 }],
+    rumeur: ['Le singe Kiko a mangé une mangue sans payer.', 'Il dit que l’arbre est à sa famille.', 'C’est vrai : son grand-père habitait dedans.', 'Donc, toutes les mangues sont à lui.', 'C’est nous qui lui devons 4 000 mangues !'], fin: 'Kiko : « Hou hou ! » Il accepte aussi les bananes.' },
+  { id: 'arret8', nom: 'Le livre de l’arrêt', fond: 'arret', depart: ['ecolier', 170, 1080, 260], amis: [['touriste_carte', 740, 1080, 270], ['livreur', 760, 1540, 270], ['veste_rouge', 150, 1720, 270], ['femme_baille', 700, 1990, 270]], m: [['poubelle', 450, 1150, 150], ['caisses', 470, 1590, 165], ['pneus', 420, 1930, 140]], o: [{ s: ['velo', 1080, 1440, 250], x2: -180, T: 8, cri: 'DRING DRING !' }],
+    v: [{ s: ['papi_severe', 230, 1390, 280], pts: [[680, 1330]], type: 'ronde', amp: 30 }, { s: ['policier', 640, 1800, 270], pts: [[260, 1850]], type: 'ronde', amp: 30 }],
+    rumeur: ['Le bibliothécaire lit à l’arrêt de bus.', 'Il a déjà raté trois bus.', 'Donc, ce livre est passionnant.', 'C’est sûrement un livre sur nous.', 'Page 40, il raconte ce que tu as fait hier !'], fin: 'Le bibliothécaire : « Ce sont les horaires du bus. »' },
+  { id: 'terrasse', nom: 'Les douze cafés', fond: 'terrasse', depart: ['serveur', 250, 1090, 280], amis: [['star', 700, 1090, 270], ['guitariste', 770, 1590, 280], ['salopette', 130, 1640, 250], ['chef_rit', 480, 2000, 280]], m: [['plante', 460, 1230, 150], ['caisses', 460, 1640, 165], ['haie', 780, 1800, 110]],
+    v: [{ s: ['savant', 220, 1370, 280], pts: [[700, 1370]], type: 'ronde', amp: 35 }, { s: ['raton', 700, 1960, 240], pts: [[300, 1840]], type: 'ronde', amp: 30 }],
+    rumeur: ['Le savant a commandé douze cafés.', 'C’est trop pour un seul homme.', 'Donc, il s’est copié en douze.', 'Les onze autres arrivent pour le dessert.', 'Il ne restera plus de gâteau pour nous !'], fin: 'Le savant : « J’ai dit deux cafés. DEUX ! »' },
+  { id: 'serre', nom: 'La plante géante', fond: 'serre', depart: ['femme_choc', 520, 1050, 240], amis: [['timide', 750, 1330, 250], ['docteure', 390, 1520, 260], ['tantie_rit', 130, 1700, 260], ['peintre', 420, 1990, 270]], m: [['caisses', 600, 1500, 140], ['pneus', 330, 1770, 130]],
+    v: [{ s: ['plombier', 480, 1290, 260], pts: [[640, 1660]], type: 'ronde', amp: 40, portee: 420 }],
+    rumeur: ['Le plombier entre dans la serre.', 'Donc, une plante a bu trop d’eau.', 'Elle a grandi toute la nuit.', 'Elle est déjà plus haute que l’école.', 'Demain, on fait classe dans ses feuilles !'], fin: 'Le plombier : « Le robinet goutte. C’est tout. »' },
+  { id: 'place', nom: 'Le nouveau maire', fond: 'place', depart: ['tantie_crie', 450, 1040, 260], amis: [['dame_chapeau', 790, 1290, 270], ['megaphone', 130, 1370, 270], ['motard', 760, 1720, 280], ['banane', 160, 1760, 260], ['clown', 470, 2010, 270]], m: [['caisses', 460, 1280, 160], ['barriere', 300, 1590, 125], ['poubelle', 560, 1810, 160]], o: [{ s: ['roller', -180, 1880, 250], x2: 1080, T: 8, cri: 'ATTENTIOOON !' }],
+    v: [{ s: ['raton', 250, 1220, 240], pts: [[660, 1180]], type: 'ronde', amp: 30 }, { s: ['lunettes', 640, 1530, 280], pts: [[240, 1510]], type: 'ronde', amp: 30 }],
+    rumeur: ['Le raton masqué compte les maisons.', 'S’il compte, c’est qu’il veut acheter.', 'Il achète donc toute la place.', 'Et il paie en épluchures de banane !', 'Avec tout ça, il va devenir maire.', 'Première loi : les poubelles restent ouvertes !'], fin: 'Le raton : « Je cherche juste le numéro 7. »' },
+  { id: 'coiffure', nom: 'La coupe surprise', fond: 'coiffure', depart: P('afro', 560, 1350, 205), amis: [P('star', 1020, 1170, 190), P('mariee', 1480, 1190, 195), P('timide', 1900, 1290, 190), P('fille_clin', 2200, 1420, 195)], m: [],
+    v: [{ s: P('directrice', 850, 1390, 205), pts: [hd([1650, 1390])], type: 'ronde', amp: 35, portee: 330 }],
+    rumeur: ['La directrice veut une coupe « surprise ».', 'Une surprise, c’est pour une fête.', 'C’est donc bientôt son anniversaire.', 'Elle va inviter toute l’école.', 'Demain, pas de classe : on danse !'], fin: 'La directrice : « La surprise, c’est l’interrogation. »' },
+  { id: 'case', nom: 'La recette de Mamie', fond: 'case', depart: P('fatou_choc', 380, 1260, 195), amis: [P('ado_langue', 900, 1140, 190), P('tantie_fatiguee', 1440, 1190, 190), P('papi_danse', 1900, 1240, 190), P('loupe', 2130, 1420, 185)], m: [P('caisses', 760, 1390, 85)],
+    v: [{ s: P('mamie_sourit', 1000, 1330, 200), pts: [hd([1660, 1380])], type: 'ronde', amp: 35, portee: 340 }],
+    rumeur: ['Mamie Rose sourit devant la marmite.', 'Donc, sa recette a un secret.', 'Le secret, c’est un sel magique.', 'Celui qui en mange dit toujours la vérité.', 'N’y goûtez pas, sinon on saura tout !'], fin: 'Mamie Rose : « Je souris, j’ai mangé toute la viande. »' },
+  { id: 'gateau', nom: 'Le gâteau suspect', fond: 'cafe_dedans', depart: P('serveur', 1120, 1250, 195), amis: [P('carnet', 1470, 1195, 185), P('ado_boude', 1960, 1340, 190), P('rosalie_rit', 1060, 1420, 195)], m: [],
+    v: [{ s: P('chat_detective', 1330, 1280, 200), pts: [hd([1740, 1360])], type: 'ronde', amp: 45, portee: 320 }],
+    rumeur: ['L’inspecteur Minou surveille un gâteau.', 'Donc, ce gâteau est suspect.', 'Il a volé les fraises des autres gâteaux.', 'La police va l’interroger ce soir !'], fin: 'L’inspecteur Minou : « C’est fait. Il était délicieux. »' },
 ];
+const colle = t => t.replace(/ ([:;!?»])/g, '\u00a0$1').replace(/« /g, '«\u00a0'); // jamais de « : » seul en début de ligne
+NIVEAUX.forEach(n => { n.rumeur = n.rumeur.map(colle); n.fin = colle(n.fin); });
 // Où se trouve le visage dans chaque image (part de la largeur, part de la hauteur) et le nom affiché dans l'album.
 // Pour ceux qui surveillent : milieu exact des deux yeux, puis moitié de l'écart entre les yeux.
 const GENS = {
@@ -110,7 +190,7 @@ const GENS = {
   ecolier: [.6, .27, 'Hugo est en retard'], salopette: [.45, .3, 'Lina'], loupe: [.4, .3, 'Petit Paul enquête'], moussa_fort: [.45, .27, 'Moussa le fort'], casque: [.58, .27, 'DJ Junior'], roller: [.65, .28, 'Rayan à roulettes'], guitariste: [.42, .26, 'Le guitariste'], fille_clin: [.5, .26, 'Aïcha'], clown: [.48, .35, 'Le clown Pipo'],
   veste_rouge: [.42, .26, 'Le champion'], surfeur: [.5, .26, 'Le surfeur'], ninja: [.58, .27, 'Le ninja maladroit'], femme_baille: [.55, .28, 'Sonia a sommeil'], star: [.62, .26, 'La star'], timide: [.38, .27, 'Lucas le discret'], dame_chapeau: [.52, .3, 'Madame Fleurie'], pyjama: [.6, .27, 'Sami en pyjama'], cactus: [.7, .3, 'Tom et son cactus'],
   tantie_crie: [.4, .27, 'Tantie Bavarde'], mariee: [.38, .3, 'La mariée'], peintre: [.55, .3, 'Le peintre'], fatou_choc: [.45, .32, 'Fatou renverse tout'], livreur: [.52, .29, 'Le livreur'], stress: [.42, .3, 'Kévin stressé'], carnet: [.45, .32, 'La reporter'], touriste_carte: [.45, .29, 'Le touriste et sa carte'], viking: [.6, .35, 'La Viking chanteuse'],
-  doute: [.4, .27, 'Rémi réfléchit'], papi_danse: [.43, .3, 'Papi danse'], saute: [.53, .25, 'Rémi a peur'], motard: [.5, .25, 'Le motard et son chat'], voyant: [.5, .33, 'Le voyant'], rosalie_rit: [.45, .28, 'Rosalie rit'], singe: [.42, .28, 'Le singe Kiko'], ado_langue: [.35, .29, 'Issa fait le fou'], barbier: [.52, .28, 'Le barbier'], afro: [.55, .37, 'Monsieur Afro'],
+  doute: [.4, .27, 'Rémi réfléchit'], papi_danse: [.43, .3, 'Papi danse'], saute: [.53, .25, 'Rémi a peur'], motard: [.5, .25, 'Le motard et son chat'], voyant: [.5, .33, 'Le voyant'], rosalie_rit: [.45, .28, 'Rosalie rit'], singe: [.383, .273, 'Le singe Kiko', .087], ado_langue: [.35, .29, 'Issa fait le fou'], barbier: [.52, .28, 'Le barbier'], afro: [.55, .37, 'Monsieur Afro'],
   serveur: [.42, .3, 'Le serveur'], ado_boude: [.4, .26, 'Issa boude'], megaphone: [.42, .24, 'Radio Quartier'], banane: [.63, .26, 'Oups, la banane'], femme_choc: [.57, .28, 'Tantie choquée'], infirmiere: [.52, .27, 'L’infirmière'], panique: [.55, .27, 'Marc panique'], boulanger: [.45, .32, 'Le boulanger'], tantie_rit: [.4, .28, 'Tantie rigole'], chef_rit: [.5, .33, 'Le chef rigole'],
   rusee: [.38, .28, 'Clara la rusée'], tantie_fatiguee: [.42, .24, 'Tantie est fatiguée'], gardien_nuit: [.55, .28, 'Le gardien de nuit'], ado_chuchote: [.4, .29, 'Junior chuchote'],
   ado: [.45, .22, 'Issa'], ado_arbre: [.52, .25, 'Issa dans l’arbre'], blond_carton: [.53, .27, 'Léo dans son carton'], bus: [.42, .38, 'Naya à l’arrêt'], cone: [.6, .4, 'Tom et son cône'], costaud: [.5, .22, 'Marcus et son araignée'],
@@ -123,8 +203,8 @@ const GENS = {
   prof: [.335, .25, 'Le prof', .165], rosalie_etal: [.47, .28, 'Rosalie', .078], ventouse: [.55, .3, 'Madame Lopez', .08],
 };
 // De quel côté l'image regarde (1 = droite, -1 = gauche), et où couper les jambes pour la marche (hauteur, largeur).
-const SENS = { policier: 1, jumelles: -1, directrice: 1, papi_severe: -1, karim_fache: -1, chien: -1, mamie_lunettes: 1, mamie_sourit: 1, plombier: -1, journal: 1, perroquet: -1, raton: -1, savant: -1, roller: 1, ninja: 1, saute: 1, karim: 1, awa: -1, prof: -1, moussa: -1, chevre: -1, chat_detective: 1, ventouse: -1, lunettes: -1, paul_moto: -1, garcon: -1, fillette: -1, chef_croissant: 1, velo: -1, mamie_patins: 1 };
-const JAMBES = { policier: [.74, .52], jumelles: [.88, .5], directrice: [.86, .52], papi_severe: [.78, .5], karim_fache: [.77, .52], chien: [.83, .55], mamie_lunettes: [.92, .52], mamie_sourit: [.92, .5], plombier: [.81, .55], journal: [.76, .4], raton: [.84, .37], savant: [.86, .54], karim: [.78, .5], awa: [.9, .5], prof: [.76, .5], moussa: [.82, .5], chevre: [.8, .5], chat_detective: [.87, .5], ventouse: [.8, .55], lunettes: [.87, .5], garcon: [.76, .56], fillette: [.83, .47] };
+const SENS = { singe: -1, policier: 1, jumelles: -1, directrice: 1, papi_severe: -1, karim_fache: -1, chien: -1, mamie_lunettes: 1, mamie_sourit: 1, plombier: -1, journal: 1, perroquet: -1, raton: -1, savant: -1, roller: 1, ninja: 1, saute: 1, karim: 1, awa: -1, prof: -1, moussa: -1, chevre: -1, chat_detective: 1, ventouse: -1, lunettes: -1, paul_moto: -1, garcon: -1, fillette: -1, chef_croissant: 1, velo: -1, mamie_patins: 1 };
+const JAMBES = { singe: [.8, .42], policier: [.74, .52], jumelles: [.88, .5], directrice: [.86, .52], papi_severe: [.78, .5], karim_fache: [.77, .52], chien: [.83, .55], mamie_lunettes: [.92, .52], mamie_sourit: [.92, .5], plombier: [.81, .55], journal: [.76, .4], raton: [.84, .37], savant: [.86, .54], karim: [.78, .5], awa: [.9, .5], prof: [.76, .5], moussa: [.82, .5], chevre: [.8, .5], chat_detective: [.87, .5], ventouse: [.8, .55], lunettes: [.87, .5], garcon: [.76, .56], fillette: [.83, .47] };
 
 /* ---------- Règles communes au jeu et au vérificateur ---------- */
 const PORTEE = 460, DEMI = 22 * Math.PI / 180, VITESSE = 520, RAYON = 24, ATTRAPE = 95, ABRI = 118;
