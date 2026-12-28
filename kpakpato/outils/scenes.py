@@ -56,3 +56,5 @@ d = Image.open(src + '/decors_vides_2.jpg').convert('RGB')
 for n, (a, b) in {'arret': (0, 659), 'terrasse': (682, 1330), 'serre': (1357, 2006), 'place': (2034, 2686)}.items():
     d.crop((a, 0, b, 1512)).save(f'{img}/fond_{n}.webp', quality=86)
 Image.open(src + '/scene_quatre.jpg').convert('RGB').resize((1000, 562), Image.LANCZOS).save(img + '/scene_quatre.webp', quality=80)   # montrée dans l'aide
+for n in 'classe poste cuisine bain chambre'.split():   # scènes avec leurs personnages déjà dessinés
+    Image.open(f'{src}/scenes/{n}.jpg').convert('RGB').resize((1920, 1080), Image.LANCZOS).save(f'{img}/fond_{n}.webp', quality=82)

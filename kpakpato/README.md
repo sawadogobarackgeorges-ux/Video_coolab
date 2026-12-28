@@ -2,7 +2,7 @@
 
 Jeu original de Barack : un garçon marche sous le doigt et porte une rumeur de voisin en voisin, sans passer dans la lumière qui sort des yeux de ceux qui surveillent. La phrase grossit à chaque voisin, avec une logique (donc, alors…) et une chute.
 
-- `niveaux.js` : lieux (`LIEUX`, zones où l'on ne marche pas), 44 niveaux, position des yeux (`GENS`), sens et jambes pour la marche (`SENS`, `JAMBES`), règles communes.
+- `niveaux.js` : lieux (`LIEUX`, zones où l'on ne marche pas), 49 niveaux (dont 5 scènes `souffle` où c’est le mot qui voyage, sans marcheur), position des yeux (`GENS`), sens et jambes pour la marche (`SENS`, `JAMBES`), règles communes.
 - `jeu.js`, `style.css` : écrans des visuels de Barack et partie. La vue suit le garçon : les lieux sont plus grands que l'écran.
 - `img/` : images de Barack (Google Flow). `python3 -I outils/decouper.py dossier img [planche.jpg]` détoure les personnages, `python3 outils/scenes.py dossier` prépare les décors, `node outils/objets.cjs` dessine les petits obstacles. Ensuite toujours `python3 outils/tailles.py`.
 - `node outils/verifier.cjs chemins.json [id]` prouve que les niveaux sont faisables.

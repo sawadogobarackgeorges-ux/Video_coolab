@@ -4,9 +4,11 @@
 const HAUTL = 2040, E = .85, px = l => l.map(v => Math.round(v * E)); // l'image du village est mesurée en pixels
 const HD = 1560 / 2576, hd = l => l.map(v => Math.round(v * HD)); // les grands décors sont mesurés sur une largeur de 2576
 const large = (img, haut, ...haies) => ({ img: 'fond_' + img, L: 1560, H: 871, h: 200, sol: [hd([0, 0, 2576, haut])], haies: haies.map(hd) });
+const scene = img => ({ img: 'fond_' + img, L: 1560, H: 871, h: 120, sol: [], souffle: 1 }); // ici, c'est le mot qui voyage de bouche à oreille
 const mp = l => l.map(v => Math.round(v * 1560 / 1376)); // les autres décors sont mesurés sur une largeur de 1376
 const moyen = (img, haut, ...haies) => ({ img: 'fond_' + img, L: 1560, H: 871, h: 200, sol: [mp([0, 0, 1376, haut])], haies: haies.map(mp) });
 const LIEUX = {
+  classe: scene('classe'), poste: scene('poste'), cuisine: scene('cuisine'), bain: scene('bain'), chambre: scene('chambre'),
   toit: moyen('toit', 500, [0, 560, 160, 170], [210, 540, 100, 60], [740, 420, 130, 100], [820, 0, 230, 540], [1060, 0, 316, 670], [870, 670, 506, 98], [790, 690, 70, 78]),
   cafe: moyen('cafe', 460, [0, 400, 170, 180], [180, 460, 310, 190], [0, 590, 110, 178], [170, 700, 220, 68], [860, 330, 230, 145], [1010, 430, 280, 180], [1030, 660, 346, 108]),
   bureau: moyen('bureau', 430, [100, 430, 440, 260], [530, 590, 80, 90], [890, 430, 370, 270], [810, 590, 80, 90], [0, 0, 190, 560], [1200, 0, 176, 570]),
@@ -44,6 +46,7 @@ const LIEUX = {
   village: { img: 'fond_village', L: 1170, H: 653, h: 215, sol: [[0, 0, 1376, 262], [425, 420, 105, 88], [365, 700, 250, 68], [818, 330, 50, 80]].map(px), haies: [[0, 0, 665, 362], [0, 0, 462, 405], [0, 400, 292, 368], [866, 200, 510, 272], [1120, 200, 256, 440]].map(px) },
 };
 const gens = (nom, visage, but) => ({ nom, visage: px(visage), but: px(but) }); // personnages déjà dessinés dans l'image du village
+const la = (nom, x, y, haut) => ({ nom, visage: hd([x, haut]), but: [hd([x, y])[0], hd([x, y])[1] + 50] }); // bouche (x, y) et haut de la tête
 const P = (img, x, y, h) => [img, ...hd([x, y]), h];
 const Q = (img, x, y, h) => [img, ...mp([x, y]), h];
 const NIVEAUX = [
@@ -56,6 +59,9 @@ const NIVEAUX = [
   { id: 'karim', nom: 'L’ascenseur de Karim', fond: 'rue', depart: ['bus', 180, 1250, 280], amis: [['ado_arbre', 750, 1330, 330], ['taxi', 700, 1760, 240], ['roux_bain', 210, 2010, 280]], m: [['caisses', 480, 1450, 170], ['poubelle', 210, 1600, 160], ['barriere', 470, 1850, 130]],
     v: [{ s: ['karim_ascenseur', 450, 1040, 340], type: 'balaie', T: 6.5, a0: 90, amp: 65, portee: 620 }],
     rumeur: ['Karim est bloqué dans l’ascenseur.', 'Il est là depuis ce matin, sans manger.', 'Il a si faim qu’il a mangé les boutons.', 'Voilà pourquoi l’ascenseur ne marche plus !'], fin: 'Karim : « Je suis le réparateur ! »' },
+  { id: 'classe', nom: 'La craie disparue', fond: 'classe', depart: la('Le garçon en orange', 500, 1060, 900), amis: [la('La fille aux cheveux ronds', 400, 710, 560), la('Celui à la casquette', 710, 790, 660), la('Le garçon en vert', 960, 670, 560), la('La fille aux tresses', 1400, 830, 700), la('Le garçon au cartable', 2310, 1190, 1040)], m: [], caches: [[1070, 1060, 450, 130], [530, 980, 480, 130]], o: [{ s: P('perroquet', -240, 560, 150), x2: 1720, T: 9, cri: 'JE RÉPÈTE TOUT !' }],
+    v: [{ yeux: hd([2105, 428, 60]), nom: 'Le prof', s: ['prof'], type: 'balaie', T: 7, a0: 143, amp: 42, portee: 1050 }],
+    rumeur: ['Le prof n’a plus qu’un petit bout de craie.', 'Donc, quelqu’un a mangé le reste.', 'C’est une craie qui rend très savant.', 'Celui qui l’a mangée sait déjà tout.', 'Il a même les réponses du contrôle.', 'Demain, on croque tous le tableau !'], fin: 'Le prof : « J’ai écrit avec. C’est fait pour ça. »' },
   { id: 'awa', nom: 'La toux d’Awa', fond: 'parc', depart: ['fillette_panier', 180, 1990, 240], amis: [['docteure', 760, 1530, 270], ['blond_carton', 790, 1200, 230], ['indienne_balancoire', 720, 700, 320], ['foin', 170, 520, 240]], m: [['caisses', 520, 1600, 150], ['manguier', 200, 1650, 290]],
     v: [{ s: ['awa', 450, 640, 290], pts: [[430, 960], [600, 1330]], type: 'ronde', amp: 30 }],
     rumeur: ['Awa a toussé.', 'Donc, Awa a la grippe.', 'La grippe s’attrape : la voisine tousse aussi.', 'Bientôt, toute la rue va tousser.', 'Alors demain, il n’y a pas école !'], fin: 'Awa : « C’était une arête de poisson. » Les enfants : « Chut ! »' },
@@ -65,6 +71,9 @@ const NIVEAUX = [
   { id: 'toilettes', nom: 'La dame à la ventouse', fond: 'immeuble', depart: ['docteure', 170, 640, 260], amis: [['tuba', 420, 640, 270], ['costaud', 610, 640, 280], ['theiere', 330, 1960, 280], ['roux_bain', 570, 1985, 260], ['mamie_dj', 770, 1970, 250]], m: [['plante', 440, 1335, 130]], echelles: [[765, 1240, 610], [115, 1830, 560]],
     v: [{ s: ['ventouse', 240, 1290, 280], pts: [[620, 1290]], type: 'ronde', amp: 15, portee: 380 }, { s: ['lunettes', 260, 1800, 250], pts: [[690, 1800]], type: 'ronde', amp: 25, portee: 320 }],
     rumeur: ['Madame Lopez sort en pyjama avec une ventouse.', 'Donc, ses toilettes sont bouchées.', 'Alors, elle va chez les voisins.', 'Tout l’immeuble fait la queue.', 'Le voisin du bas vend des tickets.', 'Pour aller aux toilettes, il faut réserver !'], fin: 'Madame Lopez : « J’ai retrouvé mon canard en plastique. »' },
+  { id: 'poste', nom: 'Le colis qui éternue', fond: 'poste', depart: la('L’écolier', 2250, 690, 420), amis: [la('Celui à l’enveloppe', 1760, 670, 330), la('Tantie', 1300, 660, 330), la('Le facteur', 920, 640, 270), P('blond_carton', 760, 1440, 230)], m: [], caches: [[2150, 240, 100, 1000]],
+    v: [{ s: P('chat_detective', 1600, 1440, 250), type: 'balaie', T: 7, a0: -90, amp: 70, portee: 760 }],
+    rumeur: ['Un colis a éternué ce matin.', 'Donc, il y a quelqu’un dedans.', 'Il voyage sans payer son billet.', 'Il va à Paris au prix d’un timbre.', 'Demain, toute la famille part en enveloppe !'], fin: 'Léo : « Chut ! Il me manque encore un timbre. »' },
   { id: 'prof', nom: 'Le bus du prof', fond: 'rue', depart: ['bus', 180, 1200, 280], amis: [['ado', 800, 1180, 270], ['cone', 730, 1770, 270], ['fille_parapluie', 170, 1770, 270], ['tuba', 470, 2010, 280]], m: [['poubelle', 450, 1190, 160], ['caisses', 450, 1770, 170], ['pneus', 690, 1470, 130]], o: [{ s: ['velo', 1080, 1580, 250], x2: -180, T: 8, cri: 'DRING DRING !' }],
     v: [{ s: ['prof', 170, 1370, 290], pts: [[740, 1370]], type: 'ronde', amp: 35 }],
     rumeur: ['Le prof a raté le bus.', 'Alors, il a couru derrière le bus.', 'Il a couru plus vite que le bus.', 'Un entraîneur l’a vu passer.', 'Le prof part aux Jeux olympiques !'], fin: 'Le prof : « Le bus était garé. »' },
@@ -77,6 +86,9 @@ const NIVEAUX = [
   { id: 'rosalie', nom: 'La sauce de Rosalie', fond: 'marche', depart: ['cuisinier', 160, 1060, 300], amis: [['tantie', 410, 860, 260], ['costaud', 750, 1080, 280], ['indienne_balancoire', 750, 1570, 310], ['blond_carton', 740, 2000, 240], ['theiere', 440, 2010, 280], ['fillette_panier', 140, 2000, 230]], m: [['caisses', 160, 1500, 170], ['pneus', 590, 1720, 150], ['barriere', 300, 1740, 120]], o: [{ s: ['velo', 1080, 1830, 230], x2: -180, T: 9, cri: 'DRING DRING !' }],
     v: [{ s: ['rosalie_etal', 450, 1400, 330], type: 'tour', T: 8.5, a0: 0, portee: 440 }],
     rumeur: ['Rosalie a trop salé la sauce.', 'Ses clients ont bu toute l’eau du quartier.', 'Il n’y a plus d’eau au robinet.', 'Les pompiers apportent de l’eau.', 'Pour les remercier, on les invite à manger.', 'On leur a servi la sauce de Rosalie.', 'Maintenant, les pompiers cherchent de l’eau !'], fin: 'Rosalie : « J’ai confondu le sel et le sucre. »' },
+  { id: 'cuisine', nom: 'La soupe qui bouge', fond: 'cuisine', depart: la('Tantie', 740, 790, 480), amis: [la('Papi', 1190, 760, 440), P('perroquet', 1720, 970, 130), P('raton', 140, 870, 190), P('chien', 2000, 1440, 230)], m: [], caches: [[770, 1080, 440, 280], [930, 970, 970, 70]],
+    v: [{ yeux: hd([2283, 645, 58]), nom: 'Junior', s: ['garcon'], type: 'balaie', T: 6.5, a0: 162, amp: 40, portee: 1100 }],
+    rumeur: ['La soupe de Papi fait des bulles.', 'Donc, quelque chose nage dedans.', 'C’est sûrement un crocodile.', 'Un petit, sinon la marmite déborderait.', 'Ce soir, c’est la soupe qui nous mange !'], fin: 'Junior : « Moi, j’ai faim. C’est prêt quand ? »' },
   { id: 'moussa', nom: 'Le 12 de Moussa', fond: 'marche', depart: ['spaghetti', 160, 2000, 280], amis: [['blond_carton', 170, 1650, 230], ['tantie', 410, 850, 260], ['robot', 770, 1040, 260], ['touriste', 780, 2000, 280], ['papi', 470, 2010, 270]], m: [['maison_bleue', 420, 1360, 210], ['caisses', 420, 1700, 160], ['pneus', 780, 1560, 140]],
     v: [{ s: ['moussa_tonneau', 160, 1240, 290], type: 'balaie', T: 5.4, a0: 20, amp: 65 }, { s: ['prof', 620, 1190, 290], pts: [[620, 1760]], type: 'ronde', amp: 40 }],
     rumeur: ['Moussa a eu 12 en maths.', 'La dernière fois, il avait 4 : il a triplé !', 'La prochaine fois, il aura donc 36.', '36 sur 20, seul un génie peut le faire.', 'Le prof lui demande de corriger les copies.', 'Moussa a mis 20 à tous ses copains !'], fin: 'Le prof : « C’était 12 sur 40. »' },
@@ -89,6 +101,9 @@ const NIVEAUX = [
   { id: 'ecole', nom: 'Les clés de la directrice', fond: 'ecole', depart: P('ecolier', 640, 1220, 205), amis: [P('salopette', 900, 1010, 195), P('loupe', 1700, 1040, 190), P('moussa_fort', 2060, 1130, 200), P('casque', 1500, 1420, 210)], m: [P('caisses', 1330, 1230, 95)], o: [{ s: P('roller', -200, 1330, 190), x2: 1700, T: 8, cri: 'ATTENTIOOON !' }],
     v: [{ s: P('directrice', 1080, 1140, 215), pts: [hd([1640, 1140])], type: 'ronde', amp: 25, portee: 380 }],
     rumeur: ['La directrice a perdu ses clés.', 'Sans clés, l’école reste fermée.', 'École fermée, ça veut dire vacances.', 'Elle a déjà mis son maillot de bain.', 'Vacances pour tout le monde jusqu’en mars !'], fin: 'La directrice : « Les clés étaient dans ma main. »' },
+  { id: 'bain', nom: 'Le savon disparu', fond: 'bain', depart: la('Tonton au téléphone', 950, 650, 380), amis: [la('Tantie se brosse les dents', 1820, 590, 330), P('tuba', 2330, 1440, 260), P('roux_bain', 1130, 1440, 200)], m: [], caches: [[150, 860, 1190, 420]],
+    v: [{ s: P('perroquet', 1455, 325, 130), type: 'balaie', T: 6, a0: 90, amp: 72, portee: 720 }],
+    rumeur: ['Tonton a perdu son savon dans le bain.', 'Un savon ne part pas tout seul.', 'Donc, quelqu’un l’a mangé.', 'Celui qui parle avec des bulles, c’est lui !'], fin: 'Tantie : « Blub ! C’est le dentifrice ! »' },
   { id: 'stade', nom: 'Le but de Karim', fond: 'stade', depart: P('guitariste', 560, 1330, 210), amis: [P('fille_clin', 560, 700, 200), P('clown', 1290, 660, 200), P('veste_rouge', 2050, 720, 205), P('surfeur', 2300, 1300, 210)], m: [P('caisses', 900, 1000, 110), P('barriere', 1700, 980, 90), P('poubelle', 1300, 1340, 105)], o: [{ s: P('ninja', -260, 880, 190), x2: 1720, T: 8, cri: 'HAYAAA !' }],
     v: [{ s: P('karim_fache', 950, 1180, 215), pts: [hd([1900, 1180])], type: 'ronde', amp: 40, portee: 420 }],
     rumeur: ['Karim a marqué un but magnifique.', 'Mais dans son propre camp.', 'L’autre équipe lui a dit merci.', 'Elle veut même l’acheter.', 'Karim est le meilleur joueur des deux équipes !'], fin: 'Karim : « Je voulais juste rendre le ballon. »' },
@@ -101,6 +116,9 @@ const NIVEAUX = [
   { id: 'chantier', nom: 'Le trou du plombier', fond: 'chantier', depart: P('livreur', 600, 1200, 205), amis: [P('stress', 960, 900, 195), P('carnet', 1430, 900, 190), P('touriste_carte', 1000, 1410, 205), P('viking', 1740, 1240, 205)], m: [P('pneus', 1000, 1110, 85)],
     v: [{ s: P('plombier', 760, 1090, 210), pts: [hd([1100, 1190]), hd([1500, 1330])], type: 'ronde', amp: 35, portee: 360 }],
     rumeur: ['Le plombier a creusé un trou.', 'Un trou très, très profond.', 'Il est sorti de l’autre côté de la Terre.', 'Là-bas, c’est déjà demain.', 'Il est revenu avec le score du match de demain !'], fin: 'Le plombier : « Je plantais juste un clou. »' },
+  { id: 'chambre', nom: 'Le lit qui a faim', fond: 'chambre', depart: la('La petite sœur', 1050, 640, 430), amis: [la('Le grand frère', 1370, 630, 400), la('Celui à la porte', 2030, 590, 420), P('perroquet', 540, 640, 140), P('chien', 2290, 1440, 220)], m: [], caches: [[1880, 180, 70, 880]],
+    v: [{ s: P('mamie_lunettes', 1640, 1440, 280), type: 'balaie', T: 7, a0: -90, amp: 75, portee: 760 }],
+    rumeur: ['Cette nuit, le lit a grincé très fort.', 'Un lit qui grince, c’est qu’il a faim.', 'Il a déjà goûté les pantoufles.', 'Après les pantoufles, il mangera les pieds.', 'Ce soir, tout le monde dort debout !'], fin: 'Mamie Rose : « C’est moi, je faisais du trampoline. »' },
   { id: 'plage', nom: 'Le monstre de la plage', fond: 'plage', depart: P('surfeur', 1150, 850, 195), amis: [P('dame_chapeau', 1720, 830, 190), P('doute', 980, 1240, 200), P('star', 1500, 1410, 205), P('papi_danse', 2280, 1330, 205)], m: [P('caisses', 1400, 1010, 95), P('haie', 1300, 1240, 80)], o: [{ s: P('saute', 2700, 1330, 195), x2: -200, T: 9, cri: 'UN CRAAABE !' }],
     v: [{ s: P('jumelles', 1350, 1130, 205), pts: [hd([1950, 1060])], type: 'ronde', amp: 50, portee: 420 }],
     rumeur: ['Monsieur Henri regarde la mer avec des jumelles.', 'Donc, il a vu quelque chose.', 'C’est gros et ça nage vite.', 'C’est sûrement un requin.', 'Le requin a un chapeau : il est en vacances !'], fin: 'Monsieur Henri : « C’est ma femme qui nage ! »' },
@@ -185,6 +203,7 @@ NIVEAUX.forEach(n => { n.rumeur = n.rumeur.map(colle); n.fin = colle(n.fin); });
 // Où se trouve le visage dans chaque image (part de la largeur, part de la hauteur) et le nom affiché dans l'album.
 // Pour ceux qui surveillent : milieu exact des deux yeux, puis moitié de l'écart entre les yeux.
 const GENS = {
+  garcon: [.5, .25, 'Junior le curieux'],
   policier: [.445, .295, 'Agent Félix', .085], jumelles: [.26, .258, 'Monsieur Henri', .13], directrice: [.57, .318, 'La directrice', .1], papi_severe: [.34, .247, 'Le bibliothécaire', .17], karim_fache: [.44, .274, 'Karim, très fâché', .14], chien: [.395, .22, 'Le chien Biscuit', .125],
   mamie_lunettes: [.595, .3, 'Mamie Rose', .115], mamie_sourit: [.6, .285, 'Mamie Rose sourit', .13], plombier: [.58, .27, 'Le plombier', .105], journal: [.495, .225, 'Monsieur Albert', .08], perroquet: [.367, .215, 'Le perroquet détective', 0], raton: [.343, .268, 'Le raton masqué', .113], savant: [.483, .318, 'Le savant', .09],
   ecolier: [.6, .27, 'Hugo est en retard'], salopette: [.45, .3, 'Lina'], loupe: [.4, .3, 'Petit Paul enquête'], moussa_fort: [.45, .27, 'Moussa le fort'], casque: [.58, .27, 'DJ Junior'], roller: [.65, .28, 'Rayan à roulettes'], guitariste: [.42, .26, 'Le guitariste'], fille_clin: [.5, .26, 'Aïcha'], clown: [.48, .35, 'Le clown Pipo'],
@@ -214,7 +233,7 @@ const butDe = s => s.but || [s[1], s[2] + 4];
 const debutDe = s => { const [x, y] = butDe(s); return s.but ? [x + 30, y + 10] : [x + (x < 450 ? 78 : -78), y]; };
 function preparer(n) { // tout ce que le jeu et le vérificateur doivent savoir d'un niveau
   const f = LIEUX[n.fond], b = n.m.map(cadre), haies = f.haies || [];
-  return { ...f, corps: (f.h || 190) * .42, hh: f.h || 190, sol: [...f.sol, ...haies, ...b.map(([x, y, l, h]) => [x + l * .06, y + h * .5, l * .88, h * .5])], ombre: [...(n.fond === 'village' ? haies.slice(0, 3) : haies), ...b.map(([x, y, l, h]) => [x + l * .06, y + h * .1, l * .88, h * .88])] };
+  return { ...f, corps: (f.h || 190) * .42, hh: f.h || 190, sol: [...f.sol, ...haies, ...b.map(([x, y, l, h]) => [x + l * .06, y + h * .5, l * .88, h * .5])], ombre: [...(n.caches || []).map(hd), ...(n.fond === 'village' ? haies.slice(0, 3) : haies), ...b.map(([x, y, l, h]) => [x + l * .06, y + h * .1, l * .88, h * .88])] };
 }
 function pose(v, t) { // yeux (x, y), direction du regard (a), pieds (px, py), distance parcourue (pas)
   const r = Math.PI / 180, amp = (v.amp || 0) * r; let a, X = v.s[1], Y = v.s[2], pas = 0, va = 0;
@@ -252,3 +271,4 @@ function vu(p, x, y, n) { // x, y = pieds ; la lumière doit toucher le corps
 const heurte = (o, x, y) => o.la && x > o.r[0] && x < o.r[0] + o.r[2] && y > o.r[1] && y < o.r[1] + o.r[3];
 const dedans = (x, y, [a, b, l, h], m) => x > a - m && x < a + l + m && y > b - m && y < b + h + m;
 const mur = (x, y, n, m = RAYON) => x < m || y < m || x > n.L - m || y > n.H - m + 14 || n.sol.some(r => dedans(x, y, r, m)) || !!n.libre && !n.libre.some(r => dedans(x, y, r, -m));
+NIVEAUX.filter(n => LIEUX[n.fond].souffle).forEach(n => n.amis.forEach(s => { if (!s.but) { const [x, y] = visage(s); s.but = [x, y + 60]; } })); // dans ces scènes, le mot va à la tête, pas aux pieds
