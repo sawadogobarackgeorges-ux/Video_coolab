@@ -183,3 +183,16 @@ button.zone.coupe{background:linear-gradient(45deg,#0000 44%,#e0332c 45% 55%,#00
 .aveu{font:400 25px/1.15 var(--titre);color:var(--rouge);margin:4px 0;text-wrap:balance}
 @media(max-height:640px){.bravo .portrait{width:80px}}
 .vies .coeurs svg{width:7cqw}.pris .ecran.pris .coeurs svg{width:9cqw}
+
+/* séquences animées d'après les vidéos de Barack */
+.film{position:absolute;inset:0;z-index:5;background:radial-gradient(circle at 60% 40%,#8c1220,#1a0710 75%);display:grid;place-items:center;overflow:hidden}.film video{width:100%;height:min(70dvh,130vw);object-fit:cover;object-position:28% 50%;border-block:5px solid var(--encre)}.film small{position:absolute;bottom:5%;color:#fff;font-weight:900;opacity:.75}
+@media(orientation:landscape){.film video{width:auto;height:100dvh;object-fit:contain;border:0}}
+.toile.arrive{animation:approche .5s cubic-bezier(.2,.9,.3,1)}.toile.choc{animation:secoue .32s}
+.tampon{position:absolute;pointer-events:none;mix-blend-mode:multiply;animation:tampon .62s .12s cubic-bezier(.7,0,1,.6) both}
+.etincelles{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.part{animation:part .01s both}.saute-etoile{position:absolute;animation:etoile .5s both}
+@keyframes approche{from{transform:scale(2.6) translateY(4%)}}
+@keyframes secoue{20%{transform:translate(-9px,6px) rotate(-.8deg)}45%{transform:translate(8px,-5px) rotate(.7deg)}70%{transform:translate(-5px,3px)}}
+@keyframes tampon{0%{transform:scale(3);opacity:0}30%{opacity:.8}84%{transform:scale(1);opacity:1}100%{opacity:0}}
+@keyframes part{to{opacity:0}}
+@keyframes etoile{0%{transform:scale(0) rotate(-50deg)}60%{transform:scale(1.45) rotate(8deg);filter:brightness(1.4)}100%{transform:none}}

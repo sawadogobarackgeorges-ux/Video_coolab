@@ -173,16 +173,44 @@ function ecranPause({ objectifs, encore, quitter }) {
   plein(ecran(nom, `${c ? objectifs.map(([t, fait], i) => texte([416, 502 + i * 58, 300, 36], t, 24, 'color:#2a1722;justify-content:start') + (fait ? '' : terne(nom, [370, 502 + i * 58, 40, 38], 'none'))).join('') : ''}${zone('q-re', z.reprendre, 'Reprendre', 'v')}${zone('q-rec', z.recommencer, 'Recommencer', 'j')}${zone('q-acc', z.accueil, 'Quitter', 'r')}${zone('q-son', z.son, 'Son', 'rondz ' + (sauve.son ? '' : 'coupe'))}${zone('q-mus', z.musique, 'Musique', 'rondz ' + (sauve.musique ? '' : 'coupe'))}${z.par ? zone('q-par', z.par, 'Paramètres') : ''}`, 'pause'), '');
   lier('#q-re', fermer, voile); lier('#q-rec', encore, voile); lier('#q-acc', () => aller({ ecran: c ? quitter : 'accueil' }), voile); lier('#q-son', b => couperSon(b, 'son'), voile); lier('#q-mus', b => couperSon(b, 'musique'), voile); lier('#q-par', () => aller({ ecran: 'parametres', de: etat }), voile);
 }
-function ecranAttrape({ faits, total, temps, coeurs: vies, score, raison, re, retour, pause }) {
+function ecranAttrape({ faits, total, temps, coeurs: vies, score, raison, re, retour, pause, film }) {
   const z = Z('attrape'), st = sauve.style, q = Math.round(faits / total * 100), P = 'color:#4a2c1a;justify-content:start';
   plein(ecran(dessin('attrape'), `${st === 'a' ? texte([536, 886, 76, 38], q + '%', 32, 'background:#17656f;color:#ffb43a') + texte([246, 936, 354, 22], `<i style="width:${q}%"></i>`, 10, '', 'barrev') + texte([364, 1002, 96, 34], minutes(temps), 32, 'background:#17656f;color:#ffb43a') : st === 'b' ? texte([270, 961, 310, 26], `<i style="width:${q}%"></i>`, 10, '', 'barrev') + zone('p-son', z.son, 'Son', sauve.son ? '' : 'coupe') + zone('p-retour', z.retour, 'Retour') + zone('p-pause', z.pause, 'Pause') : texte([230, 1002, 320, 40], `RUMEURS : ${faits}/${total}`, 35, P) + texte([382, 1054, 180, 40], nb(score) + ' pts', 35, P) + texte([384, 1104, 120, 40], minutes(temps), 35, P)}
   <div class="retouche" style="${place(st === 'c' ? [584, 1040, 170, 60] : [270, 400, 228, 64])}">${coeurs(vies)}</div>${raison ? texte([134, st === 'a' ? 1084 : st === 'b' ? 1050 : 1168, 500, 30], raison, 21, 'color:#fff') : ''}${zone('p-re', z.reessayer, 'Réessayer', 'j')}${zone('p-acc', z.accueil, 'Accueil', 'b')}`), 'pris');
+  if (film) seance(tampon); else tampon();
   lier('#p-re', re, voile); lier('#p-acc', () => aller({ ecran: 'accueil' }), voile); lier('#p-retour', () => aller({ ecran: retour }), voile); lier('#p-pause', () => { const mort = !!raison; re(); if (!mort) pause(); }, voile); lier('#p-son', b => couperSon(b, 'son'), voile);
 }
+const CALME = matchMedia('(prefers-reduced-motion:reduce)').matches;
+function seance(apres) { // la vidéo de Barack : le projecteur rouge, puis l'écran « attrapé ». Un toucher la passe.
+  if (CALME) return apres(); const f = document.createElement('div'); f.className = 'film'; f.innerHTML = '<video src="video/attrape.mp4" playsinline preload="auto"></video><small>Toucher pour passer</small>'; const v = f.firstChild; let vu = false;
+  const fin = () => { if (vu) return; vu = true; v.pause(); const la = f.isConnected; f.remove(); if (la) apres(); }; v.muted = !sauve.son; v.onended = v.onerror = f.onclick = fin; setTimeout(fin, 3000); voile.append(f);
+  v.play()?.catch(() => { v.muted = true; v.play()?.catch(fin); });
+}
+function tampon() { // l'affiche arrive de tout près, puis le tampon tombe
+  const e = $('.toile', voile); if (!e || CALME) return; e.classList.add('arrive'); const c = styleDe('attrape') === 'c';
+  if (c) e.insertAdjacentHTML('beforeend', terne('ecran_c_attrape', [150, 652, 490, 236], 'polygon(1% 46%,93% 0,99% 58%,6% 100%)').replace('class="terne"', 'class="tampon"')); setTimeout(() => { if (!e.isConnected) return; son(95, 0, .28, 'square', .16, 45); vibre(60); e.classList.remove('arrive'); e.classList.add('choc'); etincelles(e, [[384, 640]], false); }, 520);
+}
+function etincelles(toile, coffres, feux) { // feux d'artifice, confettis étoilés et pièces qui sautent du coffre
+  if (CALME) return; const c = document.createElement('canvas'), x = c.getContext('2d'); c.className = 'etincelles'; c.width = 384; c.height = 688; toile.append(c); const P = [], COUL = ['#ffd23a', '#58b4ee', '#7be04c', '#ff7a5c', '#d77bff', '#fff3b0'], H = Math.random; let der = 0, t = 0, feu = .1, or = .7, vus = 0;
+  const jet = (a, b, n, v, genre, coul) => { for (let i = 0; i < n; i++) { const u = genre === 'piece' ? -Math.PI / 2 + (H() - .5) * 1.5 : H() * 6.283, w = v * (genre === 'feu' ? .85 + H() * .15 : .4 + H() * .6); P.push({ x: a / 2, y: b / 2, vx: Math.cos(u) * w, vy: Math.sin(u) * w, genre, coul: coul || COUL[H() * 6 | 0], vie: 0, dure: genre === 'feu' ? 1.1 + H() * .4 : 1.5 + H() * .6, r: H() * 6 }); } };
+  if (!feux) jet(...coffres[0], 46, 260, 'papier');
+  requestAnimationFrame(function tic(m) {
+    if (!c.isConnected) return; const dt = Math.min(.05, (m - der) / 1000 || 0); der = m; t += dt; x.clearRect(0, 0, 384, 688);
+    if (feux && t > feu) { feu = t + (vus++ < 7 ? .45 : 1.6); jet(...[[110, 420], [650, 430], [640, 640], [130, 620], [90, 300], [690, 300]][vus % 6].map(v => v + (H() - .5) * 60), 40, 170, 'feu', COUL[H() * 5 | 0]); }
+    if (feux && t > or && or < 3) { or += .75; jet(...coffres[0], 13, 330, 'piece', '#ffc21a'); [1320, 1760, 2090].forEach((f, i) => son(f, i * .06, .1, 'sine', .06)); }
+    for (let i = P.length; i--;) { const p = P[i], f = p.genre === 'feu'; p.vie += dt; if (p.vie > p.dure) { P.splice(i, 1); continue; } p.vy += (f ? 45 : 380) * dt; if (f) { p.vx *= .97; p.vy *= .97; } p.x += p.vx * dt; p.y += p.vy * dt; const a = 1 - p.vie / p.dure; x.globalAlpha = Math.min(1, a * 1.6);
+      if (f) { x.strokeStyle = p.coul; x.lineWidth = 2.2; x.lineCap = 'round'; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(p.x - p.vx * .09, p.y - p.vy * .09); x.stroke(); }
+      else if (p.genre === 'piece') { x.fillStyle = p.coul; x.strokeStyle = '#7a4300'; x.lineWidth = 1.5; x.beginPath(); x.ellipse(p.x, p.y, 7 * Math.abs(Math.cos(p.vie * 9 + p.r)) + 1.5, 7, 0, 0, 7); x.fill(); x.stroke(); }
+      else { x.save(); x.translate(p.x, p.y); x.rotate(p.r + p.vie * 7); x.fillStyle = p.coul; x.fillRect(-4, -2.5, 8, 5); x.restore(); } }
+    x.globalAlpha = 1; if (feux || P.length) requestAnimationFrame(tic); else c.remove();
+  });
+}
 function ecranVictoire({ n, titre, suite, dire, fin }) {
-  const z = Z('victoire'), nom = dessin('victoire'), [p, t] = etat.gain, st = sauve.style; fete();
-  plein(ecran(nom, `${z.etoiles.map((b, i) => i < n ? '' : terne(nom, b, FORME_ETOILE)).join('')}${st === 'a' ? texte([432, 840, 106, 44], '+' + p, 38, 'background:#07434a;color:#ffe9a8') + texte([440, 903, 88, 44], '+' + t, 38, 'background:#083f46;color:#ffe9a8') : st === 'b' ? texte([190, 116, 390, 46], titre, titre.length > 18 ? 28 : 34, 'background:#0a5a63;color:#fdf0d2') + texte([155, 964, 292, 82], `+${p}<small> pièces</small>`, 58, 'background:#fbeecb;color:#d9232e') : texte([116, 440, 0, 0], '', 1) + texte([122, 1040, 160, 58], `+${p}`, 44, 'color:#ffe36b', 'contour') + texte([110, 1134, 360, 40], titre, 28, '', 'contour')}
+  const z = Z('victoire'), nom = dessin('victoire'), [p, t] = etat.gain, st = sauve.style;
+  plein(ecran(nom, `${z.etoiles.map((b, i) => i < n ? (CALME ? '' : terne(nom, b, FORME_ETOILE).replace('class="terne" style="', `class="terne part" style="animation-delay:${.35 + i * .4}s;`) + terne(nom, b, FORME_ETOILE).replace('class="terne" style="', `class="saute-etoile" style="animation-delay:${.35 + i * .4}s;`)) : terne(nom, b, FORME_ETOILE)).join('')}${st === 'a' ? texte([432, 840, 106, 44], '+' + p, 38, 'background:#07434a;color:#ffe9a8') + texte([440, 903, 88, 44], '+' + t, 38, 'background:#083f46;color:#ffe9a8') : st === 'b' ? texte([190, 116, 390, 46], titre, titre.length > 18 ? 28 : 34, 'background:#0a5a63;color:#fdf0d2') + texte([155, 964, 292, 82], `+${p}<small> pièces</small>`, 58, 'background:#fbeecb;color:#d9232e') : texte([116, 440, 0, 0], '', 1) + texte([122, 1040, 160, 58], `+${p}`, 44, 'color:#ffe36b', 'contour') + texte([110, 1134, 360, 40], titre, 28, '', 'contour')}
   ${zone('v-suite', z.suivant, 'Continuer', 'r')}${z.accueil ? zone('v-acc', z.accueil, 'Accueil') : ''}${z.partager ? zone('v-pub', z.partager, 'Partager') : ''}${z.croix ? zone('v-croix', z.croix, 'Fermer') + zone('v-par', [630, 96, 66, 64], 'Paramètres') : ''}`, 'victoire'), '');
+  for (let i = 0; i < n; i++) { son(660 * 1.25 ** i, .4 + i * .4, .22, 'triangle', .16); son(1320 * 1.25 ** i, .46 + i * .4, .18, 'sine', .08); }
+  etincelles($('.toile', voile), [{ a: [518, 740], b: [545, 960], c: [592, 1010] }[st]], true);
   lier('#v-suite', () => aller(suite), voile); lier('#v-acc', () => aller({ ecran: 'accueil' }), voile); lier('#v-croix', () => aller({ ecran: fin }), voile); lier('#v-pub', dire, voile); lier('#v-par', () => aller({ ecran: 'parametres' }), voile);
 }
 
@@ -215,7 +243,7 @@ function enquete() {
     if (i === E.c) { etat.trouve = true; maj(); return trouve(); }
     if (!etat.faux.includes(i)) { etat.faux.push(i); etat.coeurs--; } son(180, 0, .3, 'sawtooth', .1, 80); vibre(120); parole(`<b>${q.nom}</b> Moi ? Jamais ! J’ai dit la vérité, <u>cherche encore.</u>`, q); maj(); if (etat.coeurs <= 0) perdu('Plus de cœurs : l’enquête recommence.');
   }
-  function perdu(raison) { ecranAttrape({ faits: etat.dits.length, total: gens.length, temps: DUREE - etat.reste, coeurs: etat.coeurs, score: 0, raison, re: encore, retour: 'enquetes' }); }
+  function perdu(raison) { ecranAttrape({ faits: etat.dits.length, total: gens.length, temps: DUREE - etat.reste, coeurs: etat.coeurs, score: 0, raison, re: encore, retour: 'enquetes', film: true }); }
   function trouve() {
     const n = Math.max(1, 3 - etat.faux.length - (etat.indices ? 1 : 0)), q = gens[E.c], suite = etat.n + 1 < ENQUETES.length; gagner('enquetes', E.id, n); [523, 659, 784, 1047].forEach((f, i) => son(f, i * .12, .26)); fete(); voile.className = ''; voile.hidden = false;
     voile.innerHTML = `<div class="panneau bravo" role="dialog" aria-label="Trouvé"><div class="etoiles">${[1, 2, 3].map(i => I.etoile(i <= n)).join('')}</div><h2>TROUVÉ !</h2>${portrait(S, q.visage)}<p class="texte">${q.nom} a menti. La rumeur vient de là :</p><p class="aveu">« ${E.rumeur} »</p><p class="fin">${q.nom} : « ${E.aveu} »</p><nav><button class="r">MES RÉCOMPENSES</button><button class="j">REJOUER</button><button>PARTAGER</button></nav></div>`;
@@ -331,7 +359,7 @@ function partie() {
     setTimeout(() => { if (etat.ecran === 'partie' && sc.isConnected) pris(i, o); }, 420);
   }
   const reprendre = () => { fermer(); r = [...abri]; mou = null; doute = 0; fige = 0; dire(); }, encore = () => aller({ ecran: 'partie', n: etat.n, defi: etat.defi });
-  function pris() { const mort = etat.coeurs <= 0; ecranAttrape({ faits: etat.sus.length, total: niv.amis.length, temps, coeurs: etat.coeurs, score: etat.sus.length * 250, raison: mort && 'Plus de cœurs : le niveau recommence.', re: mort ? encore : reprendre, retour: 'niveaux', pause }); }
+  function pris() { const mort = etat.coeurs <= 0; ecranAttrape({ faits: etat.sus.length, total: niv.amis.length, temps, coeurs: etat.coeurs, score: etat.sus.length * 250, raison: mort && 'Plus de cœurs : le niveau recommence.', re: mort ? encore : reprendre, retour: 'niveaux', pause, film: mort || etat.prises < 2 }); }
   function tic(m) {
     boucle = requestAnimationFrame(tic); const dt = Math.min(.05, (m - der) / 1000 || 0); der = m; if (!voile.hidden) return;
     if (!fige && !fini && !distrait) t += lent ? dt * .35 : dt; lent = Math.max(0, lent - dt); cache = Math.max(0, cache - dt); sc.classList.toggle('lent', lent > 0); touffe.hidden = !cache; if (distrait) distrait = Math.max(0, distrait - dt); if (temps && !fini) temps += dt; const ps = niv.v.map(v => pose(v, t)), os = passants.map(o => passe(o, t)); bouge = Math.max(0, bouge - dt);

@@ -21,3 +21,5 @@ Dans les scènes `souffle`, un fil relie ceux qui savent. Les ciseaux (`ciseaux`
 ## Les enquêtes
 
 `enquetes.js` : trois lieux (`SCENES`, traits de chaque personne) et 18 affaires (`ENQUETES`). Chacun dit la vérité, sauf le coupable. `outils/enquetes.cjs` vérifie qu'il n'y a qu'une seule réponse, `outils/test_enquetes.cjs` les joue toutes, avec le tableau et le vestiaire. `outils/logo.py` pose le même logo sur tous les écrans (à lancer après `ecrans.py`), puis `outils/vestiaire.py` prépare les accessoires, les habits de couleur et la loge.
+
+Les séquences « attrapé » (`video/attrape.mp4`, tirée de la vidéo de Barack, puis le tampon) et « victoire » (étoiles, feux d'artifice, pièces) sont dans `seance`, `tampon` et `etincelles` de `jeu.js`. Elles sont coupées si l'appareil demande moins d'animations.
