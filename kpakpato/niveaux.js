@@ -597,7 +597,7 @@ function preparer(n) { // tout ce que le jeu et le vérificateur doivent savoir 
 }
 // Le fil : noué au cou de chacun, il pend un peu, et des ciseaux peuvent le couper tant qu'il n'est pas noué.
 const mesure = (s, n) => { const [x, y] = visage(s); if (n.souffle && s.visage) return [x, y, Math.max(24, Math.min(75, butDe(s)[1] - 50 - y))]; return [x, y - n.hh * .2, n.hh * .2]; }; // milieu et haut de la tête, demi-hauteur
-const nouer = (s, n) => { const [x, y, d] = mesure(s, n); return [x, y + d * 1.9]; };
+const nouer = (s, n) => { const [x, y, d] = mesure(s, n); return [x, y + d * 2.4]; };
 const creux = ([a, b], [x, y]) => [(a + x) / 2, (b + y) / 2 + Math.min(110, Math.hypot(x - a, y - b) * .3)];
 const tenu = (r, n) => [r[0], r[1] - n.corps + 30]; // là où la bulle tient le fil
 const lame = (c, t) => [c.x, (c.y1 + c.y2) / 2 + (c.y2 - c.y1) / 2 * Math.sin((t + (c.d || 0)) / c.T * 2 * Math.PI)];
