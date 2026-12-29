@@ -17,13 +17,26 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Base64;
 import androidx.activity.result.ActivityResult;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
+import androidx.credentials.ClearCredentialStateRequest;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.ClearCredentialException;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -244,5 +257,59 @@ public class ParoliaPont extends Plugin {
         } catch (IOException | RuntimeException e) {
             call.reject("enregistrement impossible");
         }
+    }
+
+    /* ---------- « Continuer avec Google » : la fenêtre des comptes du téléphone ---------- */
+
+    @PluginMethod
+    public void google(PluginCall call) {
+        String client = call.getString("client"), nonce = call.getString("nonce");
+        if (client == null || nonce == null) {
+            call.reject("client");
+            return;
+        }
+        GetCredentialRequest demande = new GetCredentialRequest.Builder()
+            .addCredentialOption(new GetSignInWithGoogleOption.Builder(client).setNonce(nonce).build())
+            .build();
+        CredentialManager.create(getContext()).getCredentialAsync(getActivity(), demande, null, ContextCompat.getMainExecutor(getContext()),
+            new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                @Override
+                public void onResult(GetCredentialResponse reponse) {
+                    Credential c = reponse.getCredential();
+                    if (!(c instanceof CustomCredential) || !GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
+                        call.reject("type");
+                        return;
+                    }
+                    try {
+                        call.resolve(new JSObject().put("jeton", GoogleIdTokenCredential.createFrom(c.getData()).getIdToken()));
+                    } catch (RuntimeException e) {
+                        call.reject("jeton");
+                    }
+                }
+
+                @Override
+                public void onError(GetCredentialException e) {
+                    String detail = String.valueOf(e.getMessage());
+                    // Google signale aussi une clé de signature inconnue comme une annulation, avec le code [16]
+                    boolean annule = e instanceof GetCredentialCancellationException && !detail.contains("[16]");
+                    call.reject(annule ? "annule" : e.getType() + " : " + detail);
+                }
+            });
+    }
+
+    @PluginMethod
+    public void googleSortir(PluginCall call) {
+        CredentialManager.create(getContext()).clearCredentialStateAsync(new ClearCredentialStateRequest(), null, ContextCompat.getMainExecutor(getContext()),
+            new CredentialManagerCallback<Void, ClearCredentialException>() {
+                @Override
+                public void onResult(Void rien) {
+                    call.resolve();
+                }
+
+                @Override
+                public void onError(ClearCredentialException e) {
+                    call.reject(e.getType());
+                }
+            });
     }
 }
