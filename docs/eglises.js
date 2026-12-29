@@ -1,5 +1,6 @@
-/* Églises près de moi (v5.46). Données : OpenStreetMap (Overpass, Nominatim), licence ODbL.
-   La position n'est jamais gardée ni envoyée au serveur de Parolia : elle sert à la recherche, arrondie à 100 m environ. */
+/* Églises près de moi (v5.83). Données : OpenStreetMap (Overpass, Nominatim), licence ODbL.
+   La position n'est jamais gardée. Seule une position arrondie à 100 m environ est envoyée (OpenStreetMap et serveur de Parolia).
+   La position exacte reste dans le téléphone : c'est lui qui calcule les distances et classe les églises. */
 const EGL = { carte: null, points: null, rayon: 5000, ici: null };
 const CONFESSIONS = { catholic: 'Catholique', roman_catholic: 'Catholique', protestant: 'Protestante', evangelical: 'Évangélique', pentecostal: 'Pentecôtiste', assemblies_of_god: 'Assemblées de Dieu', baptist: 'Baptiste', adventist: 'Adventiste', seventh_day_adventist: 'Adventiste', methodist: 'Méthodiste', lutheran: 'Luthérienne', reformed: 'Réformée', presbyterian: 'Presbytérienne', anglican: 'Anglicane', orthodox: 'Orthodoxe', greek_orthodox: 'Orthodoxe', russian_orthodox: 'Orthodoxe', salvation_army: 'Armée du Salut', mennonite: 'Mennonite' };
 const distanceKm = (a, b) => {
@@ -16,7 +17,7 @@ async function eglisesAutour(p, rayon) {
   if (carte.status === 'rejected' && !(parolia.value || []).length) throw new Error('serveur');
   const ajoutees = parolia.value || [];
   const doublon = e => e.nom && ajoutees.some(x => x.nom.toLowerCase() === e.nom.toLowerCase() && distanceKm(x, e) < .3);
-  return [...ajoutees, ...(carte.value || []).filter(e => !doublon(e))].sort((x, y) => x.km - y.km);
+  return [...ajoutees, ...(carte.value || []).filter(e => !doublon(e))].sort((x, y) => x.km - y.km).slice(0, 150); // les plus proches d'abord, puis on coupe
 }
 // Églises ajoutées par les gens dans Parolia, après relecture
 async function eglisesParolia(p, rayon) {
@@ -25,7 +26,7 @@ async function eglisesParolia(p, rayon) {
 }
 async function eglisesCarte(p, rayon) {
   const a = `(around:${rayon},${p.lat.toFixed(3)},${p.lon.toFixed(3)})`;
-  const q = `[out:json][timeout:20];nwr["amenity"="place_of_worship"]["religion"="christian"]${a};out center 150;`;
+  const q = `[out:json][timeout:20];nwr["amenity"="place_of_worship"]["religion"="christian"]${a};out center 1000;`;
   let r;
   for (const s of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
     try { r = await interroger(s, { method: 'POST', body: new URLSearchParams({ data: q }) }); break; } catch (e) {}
@@ -39,6 +40,11 @@ async function eglisesCarte(p, rayon) {
 async function chargerCarte() {
   if (!window.L) await Promise.all([chargerFichier('link', { rel: 'stylesheet', href: 'lib/leaflet/leaflet.css?v=1.9.4' }), chargerFichier('script', { src: 'lib/leaflet/leaflet.js?v=1.9.4' })]);
 }
+// GPS précis d'abord ; s'il ne répond pas (dans un bâtiment), la position du réseau. e.code 1 = refus.
+const maPosition = () => new Promise((ok, non) => {
+  const lire = (options, rate) => navigator.geolocation.getCurrentPosition(g => ok({ lat: g.coords.latitude, lon: g.coords.longitude, precision: g.coords.accuracy }), rate, options);
+  lire({ enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 }, e => e.code === 1 ? non(e) : lire({ timeout: 15000, maximumAge: 300000 }, non));
+});
 async function chercherLieu(q) {
   const r = await interroger(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=${langueChoisie()}&q=${encodeURIComponent(q)}`);
   return r.length ? { lat: +r[0].lat, lon: +r[0].lon } : null;
@@ -48,19 +54,21 @@ function ouvrirEglises() {
   const etatZ = el('p', { class: 'petit eg-etat' }, 'Trouve une église où que tu sois. Ta position n\'est pas gardée.');
   const liste = el('div', { class: 'eg-liste' }), zoneCarte = el('div', { class: 'eg-carte cache', id: 'egCarte' });
   const ville = el('input', { type: 'search', class: 'r-champ', placeholder: 'Ou écris une ville, un quartier', enterkeyhint: 'search' });
+  const vague = el('p', { class: 'petit cache' }, 'Ta position est approximative. Pour trouver ton église plus facilement, choisis « Position exacte » dans les réglages du téléphone.');
   const plus = el('button', { class: 'btn large cache' }, 'Chercher plus loin');
   const fermer = () => { if (EGL.carte) { EGL.carte.remove(); EGL.carte = null; } f.remove(); };
   const moi = el('button', { class: 'btn principal large' }, '📍 Autour de moi');
   const form = el('form', { class: 'eg-ville' }, ville, el('button', { class: 'btn', type: 'submit' }, 'Chercher'));
   const f = el('div', { class: 'eg-page', role: 'dialog', 'aria-label': 'Églises près de moi' },
     el('header', { class: 'eg-haut' }, el('button', { class: 'eg-fermer', 'aria-label': 'Fermer', onclick: fermer }, '‹'), el('h2', {}, 'Églises près de moi')),
-    el('div', { class: 'eg-corps' }, moi, form, etatZ, zoneCarte, liste, plus,
+    el('div', { class: 'eg-corps' }, moi, form, etatZ, vague, zoneCarte, liste, plus,
       el('button', { class: 'btn large', onclick: () => ajouterEglise() }, '⛪ Ajouter mon église'),
       el('p', { class: 'petit' }, 'Données © les contributeurs d\'OpenStreetMap.')));
   f.fermer = fermer; document.body.append(f);
 
   const chercher = async (p, rayon = 5000) => {
     EGL.ici = p; EGL.rayon = rayon; moi.disabled = true; plus.classList.add('cache');
+    vague.classList.toggle('cache', !(p.precision > 1000));
     etatZ.textContent = 'Je cherche les églises…'; liste.replaceChildren();
     let l;
     try { l = await eglisesAutour(p, rayon); } catch (e) { etatZ.textContent = navigator.onLine === false ? 'Pas de connexion internet.' : 'La recherche ne répond pas. Réessaie dans une minute.'; moi.disabled = false; return; }
@@ -70,7 +78,7 @@ function ouvrirEglises() {
     plus.classList.toggle('cache', rayon >= 40000 || l.length >= 150);
     liste.replaceChildren(...l.map((e, i) => el('article', { class: 'eg-el', onclick: () => montrer(i) },
       el('span', { class: 'eg-ic' }, '⛪'),
-      el('div', {}, el('b', e.nom ? { 'data-brut': '' } : {}, e.nom || 'Église'), el('small', {}, el('span', { 'data-brut': '' }, kmTexte(e.km)), e.conf ? ' · ' : '', e.conf ? el('span', {}, e.conf) : ''), e.rue ? el('small', { 'data-brut': '' }, e.rue) : '', e.heures ? el('small', { 'data-brut': '' }, `🕒 ${e.heures}`) : ''),
+      el('div', {}, !i && p.precision <= 1000 ? el('small', { class: 'eg-proche' }, 'La plus proche de toi') : '', el('b', e.nom ? { 'data-brut': '' } : {}, e.nom || 'Église'), el('small', {}, el('span', { 'data-brut': '' }, kmTexte(e.km)), e.conf ? ' · ' : '', e.conf ? el('span', {}, e.conf) : ''), e.rue ? el('small', { 'data-brut': '' }, e.rue) : '', e.heures ? el('small', { 'data-brut': '' }, `🕒 ${e.heures}`) : ''),
       el('a', { class: 'btn', target: '_blank', rel: 'noopener', href: `https://www.google.com/maps/dir/?api=1&destination=${e.lat},${e.lon}`, onclick: x => x.stopPropagation() }, 'Y aller'))));
     dessiner(p, l).catch(() => zoneCarte.classList.add('cache')); // sans la carte, la liste suffit
   };
@@ -88,15 +96,20 @@ function ouvrirEglises() {
     EGL.points = L.featureGroup().addTo(EGL.carte);
     L.circleMarker([p.lat, p.lon], { radius: 9, color: '#fff', weight: 3, fillColor: '#1f4fd1', fillOpacity: 1 }).addTo(EGL.points);
     reperes = l.map(e => L.marker([e.lat, e.lon], { icon: L.divIcon({ className: 'eg-repere', html: '⛪', iconSize: [34, 34], iconAnchor: [17, 17] }) }).bindPopup(el('b', {}, e.nom || traduire('Église'))).addTo(EGL.points));
-    EGL.carte.invalidateSize(); EGL.carte.fitBounds(EGL.points.getBounds().pad(.1), { maxZoom: 15 });
+    EGL.carte.invalidateSize();
+    // avec la position exacte, la carte montre d'abord les églises les plus proches
+    const exacte = p.precision <= 1000;
+    const vue = L.latLngBounds([[p.lat, p.lon], ...(exacte ? l.slice(0, 8) : l).map(e => [e.lat, e.lon])]);
+    EGL.carte.fitBounds(vue.pad(.1), { maxZoom: exacte ? 17 : 15 });
+    if (p.precision > 30) L.circle([p.lat, p.lon], { radius: p.precision, color: '#1f4fd1', weight: 1, fillOpacity: .1, interactive: false }).addTo(EGL.points);
   };
   moi.onclick = () => {
     if (!navigator.geolocation) { etatZ.textContent = 'Ta position n\'est pas disponible ici. Écris ta ville juste au-dessus.'; ville.focus(); return; }
     etatZ.textContent = 'Je cherche ta position…'; moi.disabled = true;
-    navigator.geolocation.getCurrentPosition(g => chercher({ lat: g.coords.latitude, lon: g.coords.longitude }), e => {
+    maPosition().then(p => chercher(p), e => {
       moi.disabled = false;
       etatZ.textContent = e.code === 1 ? 'La position est refusée. Autorise-la dans les réglages, ou écris ta ville juste au-dessus.' : 'Ta position n\'est pas disponible ici. Écris ta ville juste au-dessus.';
-    }, { timeout: 15000, maximumAge: 300000 });
+    });
   };
   form.onsubmit = async e => {
     e.preventDefault(); const q = ville.value.trim(); if (q.length < 2) return; ville.blur();

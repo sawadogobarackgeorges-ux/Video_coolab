@@ -1762,7 +1762,7 @@ html[data-theme=or] #commuOnglets button[data-r].on{color:#1d160c}
 .eg-carte{height:min(46vh,420px);border-radius:20px;overflow:hidden;z-index:0;isolation:isolate}
 .eg-repere.eg-repere{display:grid;place-items:center;background:#fff;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.35);font-size:18px}
 .eg-liste{display:grid;gap:8px}.eg-el{display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:var(--surface2);cursor:pointer}
-.eg-el>div{flex:1;min-width:0}.eg-el b,.eg-el small{display:block;overflow-wrap:anywhere}.eg-el small{opacity:.75}.eg-ic{font-size:1.5rem}.eg-el .btn{flex:none;text-decoration:none}
+.eg-el>div{flex:1;min-width:0}.eg-el b,.eg-el small{display:block;overflow-wrap:anywhere}.eg-el small{opacity:.75}.eg-ic{font-size:1.5rem}.eg-el .eg-proche{opacity:1;font-weight:700;color:var(--accent,inherit)}.eg-el .btn{flex:none;text-decoration:none}
 /* Mots plus longs dans les autres langues */
 html:not([lang=fr]) :is(button,h2,h3,b,small,.btn,.menu-tuile,.ligne span){overflow-wrap:anywhere;min-width:0}
 @media (max-width:859px){html:not([lang=fr]) .menu-liens [data-vue] span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-align:center;line-height:1.1;max-width:100%;overflow-wrap:anywhere;font-size:min(.68rem,2.9vw)}}
