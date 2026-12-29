@@ -127,7 +127,8 @@ async function preparerVideo(v, fichier, debut, avancer, arret) {
 }
 
 const minutes = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-async function preparerPartage(fichier) {
+// message : { type } quand le fichier part dans un message de la Communauté (pieces.js)
+async function preparerPartage(fichier, message = null) {
   const photo = fichier.type.startsWith('image/');
   const lien = URL.createObjectURL(fichier), arret = { oui: false };
   const { boite, fermer, ouverte } = feuilleVideo(photo ? 'Partager ma photo' : 'Partager ma vidéo');
@@ -137,14 +138,15 @@ async function preparerPartage(fichier) {
   const curseur = el('input', { type: 'range', min: '0', step: '0.1', value: '0', 'aria-label': 'Début du passage' });
   const passage = el('b', {});
   const coupe = el('label', { class: 'vd-coupe cache' }, el('span', {}, 'Choisis ta minute', passage), curseur);
-  const titre = el('input', { type: 'text', class: 'vd-lien', maxlength: '100', placeholder: photo ? 'Titre de ta photo' : 'Titre de ta vidéo', 'aria-label': 'Titre' });
+  const titre = el('input', { type: 'text', class: 'vd-lien', maxlength: message ? '600' : '100', placeholder: message ? 'Ajoute un message (facultatif)' : photo ? 'Titre de ta photo' : 'Titre de ta vidéo', 'aria-label': message ? 'Message' : 'Titre' });
+  if (message) titre.value = message.texte || '';
   const avis = el('p', { class: 'vd-avis cache', role: 'status' });
   const barre = el('progress', { class: 'vd-barre cache', max: '1', value: '0' });
   const accord = el('input', { type: 'checkbox' });
   const envoyer = el('button', { class: 'btn principal large', type: 'button', disabled: '' }, photo ? 'Faire vérifier ma photo' : 'Faire vérifier ma vidéo');
   const dire = (texte, genre = '') => { avis.textContent = texte; avis.className = `vd-avis ${genre}${texte ? '' : ' cache'}`; };
   let pret = false, occupe = false, prepare = null;
-  const suivre = () => { envoyer.disabled = occupe || !pret || !accord.checked || titre.value.trim().length < 3; };
+  const suivre = () => { envoyer.disabled = occupe || !pret || !accord.checked || (!message && titre.value.trim().length < 3); };
   titre.addEventListener('input', suivre); accord.addEventListener('change', suivre);
   const figer = oui => { occupe = oui; titre.disabled = accord.disabled = curseur.disabled = oui || !!prepare; suivre(); };
   curseur.addEventListener('input', () => {
@@ -163,14 +165,15 @@ async function preparerPartage(fichier) {
       }
       barre.classList.add('cache'); cadre.classList.add('verifie');
       dire(photo ? 'Parolia regarde ta photo. Ça prend quelques secondes.' : 'J\'envoie ta vidéo, puis Parolia la regarde et l\'écoute. Ça peut prendre deux minutes.');
-      const r = await serveur('media_envoyer', { email: etat.email, prenom: etat.prenom, texte: titre.value.trim(), format: prepare.format, vignette: prepare.vignette, data: await enBase64(prepare.blob) });
+      const r = await serveur(message ? 'piece_envoyer' : 'media_envoyer', { email: etat.email, prenom: etat.prenom, ...(message ? { type: message.type, duree: photo ? 0 : Math.min(MEDIA.duree, vue.duration || 0) } : {}), texte: titre.value.trim(), format: prepare.format, vignette: prepare.vignette, data: await enBase64(prepare.blob) });
       if (r.ok) {
         garderVignette(r.id, prepare.vignette); LUS.set(r.id, prepare.blob);
         fermer(); toast(photo ? 'Ta photo est publiée 📷' : 'Ta vidéo est publiée 🎬'); mission('commu');
+        if (message) { message.fini(); return; }
         VIDEOS.genre = ''; chargerVideos(); return;
       }
       const texte = r.erreur === 'refuse' ? (photo ? 'Cette photo n\'est pas acceptée dans Parolia.' : 'Cette vidéo n\'est pas acceptée dans Parolia.')
-        : r.coupe && r.erreur !== 'reseau' ? 'La connexion a été coupée. Regarde dans une minute si c\'est publié.' : ERREURS_MEDIA[r.erreur] || ERREURS_MEDIA.serveur;
+        : r.coupe && r.erreur !== 'reseau' ? 'La connexion a été coupée. Regarde dans une minute si c\'est publié.' : (message && ERREURS_PIECE[r.erreur]) || ERREURS_MEDIA[r.erreur] || ERREURS_MEDIA.serveur;
       if (!ouverte()) { toast(texte); return; }
       dire(texte, 'non');
       if (r.erreur === 'refuse' && r.raison) avis.append(el('small', {}, r.raison));
@@ -209,12 +212,12 @@ function garderVignette(id, b64) {
 }
 // Les vignettes sont demandées par douze, en un seul appel
 let fileVignettes = [];
-function vignetteTel(id) {
+function vignetteTel(id, action = 'media_images') {
   const img = el('img', { alt: '', class: 'vd-attend' });
   const poser = b64 => { img.src = `data:image/jpeg;base64,${b64}`; img.classList.remove('vd-attend'); };
   if (VIGNETTES.has(id)) { poser(VIGNETTES.get(id)); return img; }
   if (!fileVignettes.length) setTimeout(chargerVignettes, 30);
-  fileVignettes.push({ id, poser });
+  fileVignettes.push({ id, poser, action });
   return img;
 }
 async function chargerVignettes() {
@@ -225,16 +228,19 @@ async function chargerVignettes() {
     const r = await copie?.match(cleVignette(v.id));
     if (r) { const b64 = await r.text(); VIGNETTES.set(v.id, b64); v.poser(b64); } else manque.push(v);
   }));
-  for (let i = 0; i < manque.length; i += 12) {
-    const lot = manque.slice(i, i + 12), r = await serveur('media_images', { ids: lot.map(v => v.id) });
-    lot.forEach(v => { const b64 = r.images?.[v.id]; if (b64) { garderVignette(v.id, b64); v.poser(b64); } });
+  for (const action of new Set(manque.map(v => v.action))) {
+    const liste = manque.filter(v => v.action === action);
+    for (let i = 0; i < liste.length; i += 12) {
+      const lot = liste.slice(i, i + 12), r = await serveur(action, { ids: lot.map(v => v.id) });
+      lot.forEach(v => { const b64 = r.images?.[v.id]; if (b64) { garderVignette(v.id, b64); v.poser(b64); } });
+    }
   }
 }
 async function telechargerMedia(v, avancer, continuer) {
   if (LUS.has(v.id)) return LUS.get(v.id);
   const parts = [];
   for (let n = 0; n < v.morceaux; n++) {
-    const r = await serveur('media_lire', { id: v.id, n });
+    const r = await serveur(v.piece ? 'piece_lire' : 'media_lire', { id: v.id, n });
     if (!continuer()) return null;
     if (!r.ok) throw new Error(r.erreur || 'serveur');
     parts.push(await (await fetch(`data:application/octet-stream;base64,${r.data}`)).blob());
@@ -247,7 +253,7 @@ async function telechargerMedia(v, avancer, continuer) {
 }
 function lecteurTel(v) {
   const barre = el('progress', { class: 'vd-barre', max: '1' });
-  const zone = el('div', { class: 'vd-tel' }, vignetteTel(v.id), barre);
+  const zone = el('div', { class: 'vd-tel' }, vignetteTel(v.id, v.piece ? 'piece_images_lire' : undefined), barre);
   const charger = async () => {
     try {
       const blob = await telechargerMedia(v, p => { barre.value = p; }, () => zone.isConnected);
