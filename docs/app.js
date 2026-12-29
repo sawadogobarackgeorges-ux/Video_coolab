@@ -1141,7 +1141,7 @@ async function demarrer() {
   $('#pSupprimerCompte').onclick = () => { location.href = 'supprimer-compte.html'; };
   $('#pDeconnexion').onclick = () => {
     if (!confirm('Se déconnecter de Parolia sur cet appareil ?')) return;
-    try { window.google && google.accounts && google.accounts.id.disableAutoSelect(); } catch (e) {}
+    try { window.google && google.accounts && google.accounts.id.disableAutoSelect(); if (pontSait('googleSortir')) PONT.googleSortir().catch(() => {}); } catch (e) {}
     etat.email = ''; etat.prenom = ''; etat.photo = ''; delete etat.photoPublique; etat.photoAEnvoyer = etat.photoARetirer = false; sauver();
     toast('Tu es déconnecté 👋'); setTimeout(() => location.reload(), 700);
   };
@@ -1644,49 +1644,61 @@ function lireJeton(j) {
   const o = Uint8Array.from(t, c => c.charCodeAt(0));
   return JSON.parse(new TextDecoder().decode(o));
 }
+// Une version de l'appli sans ce module ne sait pas ouvrir la connexion de Google
+const pontSait = nom => !!PONT && !!(window.Capacitor.PluginHeaders || []).find(x => x.name === 'ParoliaPont')?.methods?.some(m => m.name === nom);
 function connexionGoogle(etapes, entrerApp) {
-  // Google refuse sa connexion dans une appli qui affiche un site : on garde l'email
-  if (!GOOGLE_ID || !navigator.onLine || EST_APPLI) return;
+  if (!GOOGLE_ID || (EST_APPLI ? !pontSait('google') : !navigator.onLine)) return; // il reste l'email
+  const form = $('#bvForm');
+  const montrerEmail = () => { form.classList.remove('cache'); $('#bvOu').classList.remove('cache'); $('#bvParEmail').classList.add('cache'); };
+  $('#bvParEmail').onclick = () => { montrerEmail(); $(etat.prenom ? '#bvEmail' : '#bvPrenom').focus(); };
+  const proposer = () => {
+    $('#bvGoogleZone').classList.remove('cache');
+    // la personne a peut-être déjà commencé à écrire
+    if ($('#bvEmail').value || form.contains(document.activeElement)) montrerEmail(); else form.classList.add('cache');
+  };
+  const entrer = jeton => {
+    let p;
+    try { p = lireJeton(jeton); } catch (e) { return false; }
+    if (!p.email) return false;
+    etat.prenom = p.given_name || p.name || '';
+    etat.email = p.email.toLowerCase();
+    etat.photo = etat.photo || p.picture || '';
+    sauver(); vibrer(20);
+    serveur('inscription', { prenom: etat.prenom, email: etat.email, google: true, appareil: navigator.userAgent.slice(0, 80) });
+    toast('Bienvenue ' + etat.prenom + ' ✓');
+    if (etat.dejaVu) { $('#bienvenue').classList.add('cache'); entrerApp(); return true; }
+    $('#bvE1').classList.add('cache'); $('#bvE2').classList.remove('cache'); etapes[1].classList.add('on');
+    return true;
+  };
+  if (EST_APPLI) {
+    const b = $('#bvGoogleAppli'); b.classList.remove('cache'); proposer();
+    b.onclick = async () => {
+      if (b.disabled) return; b.disabled = true;
+      try {
+        const nonce = [...crypto.getRandomValues(new Uint8Array(24))].map(x => x.toString(16).padStart(2, '0')).join('');
+        const { jeton } = await PONT.google({ client: GOOGLE_ID, nonce });
+        if (lireJeton(jeton).nonce !== nonce || !entrer(jeton)) throw new Error('jeton');
+      } catch (e) {
+        console.warn('Google', e && e.message);
+        if (!e || e.message !== 'annule') { montrerEmail(); toast('Continuer avec ton email'); }
+      }
+      b.disabled = false;
+    };
+    return;
+  }
   const sc = document.createElement('script');
   sc.src = 'https://accounts.google.com/gsi/client';
   sc.async = true;
   sc.onload = () => {
     const g = window.google && google.accounts;
     if (!g) return;
-    g.id.initialize({
-      client_id: GOOGLE_ID,
-      callback: r => {
-        let p;
-        try { p = lireJeton(r.credential); }
-        catch (e) { return; }
-        if (!p.email) return;
-        etat.prenom = p.given_name || p.name || '';
-        etat.email = p.email.toLowerCase();
-        etat.photo = etat.photo || p.picture || '';
-        sauver(); vibrer(20);
-        serveur('inscription', {
-          prenom: etat.prenom, email: etat.email,
-          google: true,
-          appareil: navigator.userAgent.slice(0, 80)
-        });
-        toast('Bienvenue ' + etat.prenom + ' ✓');
-        if (etat.dejaVu) {
-          $('#bienvenue').classList.add('cache');
-          entrerApp(); return;
-        }
-        $('#bvE1').classList.add('cache');
-        $('#bvE2').classList.remove('cache');
-        etapes[1].classList.add('on');
-      }
-    });
+    g.id.initialize({ client_id: GOOGLE_ID, callback: r => entrer(r.credential) });
     const zone = $('#bvGoogle');
-    const larg = Math.min(360, zone.clientWidth || 320);
     g.id.renderButton(zone, {
-      theme: 'outline', size: 'large',
-      text: 'continue_with', shape: 'pill',
-      locale: 'fr', width: larg
+      theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill', logo_alignment: 'center',
+      locale: langueChoisie(), width: Math.min(360, $('#bvE1').clientWidth || innerWidth - 48)
     });
-    $('#bvGoogleZone').classList.remove('cache');
+    proposer();
   };
   document.head.appendChild(sc);
 }
@@ -2569,7 +2581,7 @@ function afficherMenu() {
 }
 // Prier ensemble, salle vocale, invitations : fichier chargé à la demande
 async function ensemble(page, ...args) {
-  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.78'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.79'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (window.ENSEMBLE) ENSEMBLE[page](...args); else toast('Pas de connexion internet.');
 }
 const monCode = () => { if (!etat.code) { etat.code = crypto.randomUUID(); sauver(); } return etat.code; };
@@ -2583,7 +2595,7 @@ function direInvitation() {
   rpc('invitation_arrivee', { p_ami: monCode(), p_par: etat.invitePar }).then(() => { etat.inviteDit = true; sauver(); }).catch(() => {});
 }
 async function eglises() {
-  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.78'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.79'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirEglises === 'function') ouvrirEglises(); else toast('Pas de connexion internet.');
 }
 let iaOccupe = false;
@@ -2996,7 +3008,7 @@ async function lancerReseau() {
     $('#commuOnglets').replaceChildren(...[['fil', 'Fil'], ['groupes', 'Groupes'], ['defis', 'Défis'], ['profil', 'Profil']].map(([k, t]) => el('button', { 'data-r': k, onclick: () => { if (R.moi || k === 'defis') allerR({ nom: k }); } }, t, k === 'defis' ? el('b', { id: 'defiBadge', class: 'cache' }) : null)));
     v.append(el('div', { id: 'reseau' }));
   }
-  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.78'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.79'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirReseau !== 'function') { $('#reseau').replaceChildren(el('div', { class: 'commu-vide' }, el('h3', {}, 'Pas de connexion'), el('p', {}, 'Vérifie ta connexion internet, puis réessaie.'), el('button', { class: 'btn principal', onclick: lancerReseau }, 'Réessayer'))); return; }
   ouvrirReseau();
 }
