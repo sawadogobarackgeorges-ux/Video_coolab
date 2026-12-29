@@ -2,7 +2,7 @@
    Textes originaux de Parolia (data/prieres.json). Rien ne part sur internet. */
 const PRIERES = (() => {
   let D;
-  const charger = () => D ? Promise.resolve(D) : fetch('data/prieres.json?v=5.84').then(r => { if (!r.ok) throw new Error('reseau'); return r.json(); }).then(x => D = x);
+  const charger = () => D ? Promise.resolve(D) : fetch('data/prieres.json?v=5.85').then(r => { if (!r.ok) throw new Error('reseau'); return r.json(); }).then(x => D = x);
   const gardees = () => etat.prGardees = etat.prGardees || [];
   const trouver = titre => { for (const t of D.t) for (const p of t[4]) if (p[0] === titre) return p; };
   const large = (img, titre, sous, clic) => el('button', { class: 'et-large', type: 'button', onclick: clic }, el('img', { src: img, alt: '' }), el('span', {}, el('b', {}, titre), el('small', {}, sous)), svgIc('i-chevron'));
