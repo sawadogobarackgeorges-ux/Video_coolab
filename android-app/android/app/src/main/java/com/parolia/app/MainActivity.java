@@ -1,15 +1,20 @@
 package com.parolia.app;
 
+import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
+import android.webkit.GeolocationPermissions;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebChromeClient;
 import java.util.ArrayList;
 
 public class MainActivity extends BridgeActivity {
@@ -22,6 +27,25 @@ public class MainActivity extends BridgeActivity {
     private static final String SITE = "https://sawadogobarackgeorges-ux.github.io/Video_coolab/";
 
     private ActivityResultLauncher<Intent> dictee;
+    private ActivityResultLauncher<String> position;
+    private String siteQuiDemande;
+    private GeolocationPermissions.Callback reponsePosition;
+
+    /** Position approximative seulement : le module d'origine exige aussi la position exacte avant Android 12. */
+    private class Navigateur extends BridgeWebChromeClient {
+        Navigateur(Bridge pont) { super(pont); }
+
+        @Override
+        public void onGeolocationPermissionsShowPrompt(String origine, GeolocationPermissions.Callback reponse) {
+            if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                reponse.invoke(origine, true, false);
+                return;
+            }
+            siteQuiDemande = origine;
+            reponsePosition = reponse;
+            position.launch(Manifest.permission.ACCESS_COARSE_LOCATION);
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -29,6 +53,11 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ParoliaAchat.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
+        position = registerForActivityResult(new ActivityResultContracts.RequestPermission(), accord -> {
+            if (reponsePosition != null) reponsePosition.invoke(siteQuiDemande, accord, false);
+            reponsePosition = null;
+        });
+        if (getBridge() != null) getBridge().getWebView().setWebChromeClient(new Navigateur(getBridge()));
         dictee = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), resultat -> {
             Intent data = resultat.getData();
             ArrayList<String> textes = data == null ? null : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
