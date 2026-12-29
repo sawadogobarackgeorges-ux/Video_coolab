@@ -652,7 +652,7 @@ html:has(.intro.debut:not(.fin)) body{overflow:hidden}
 .coquille.assemble{overflow:clip}
 
 .bv-google{margin:4px 0 6px}
-#bvGoogle{display:flex;justify-content:center;min-height:44px}
+#bvGoogle{display:flex;justify-content:center;min-height:44px;color-scheme:light}
 .bv-choix{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;max-width:360px;min-height:48px;margin:12px auto 0;padding:10px 18px;border-radius:999px;background:#fff;color:#1f1f1f;border:1px solid #747775;font-size:15.5px;font-weight:600;line-height:1.25}
 .bv-choix svg{width:20px;height:20px;flex:none}.bv-choix:disabled{opacity:.6}
 .bv-choix#bvParEmail{background:var(--surface);color:var(--texte);border-color:var(--bord)}
