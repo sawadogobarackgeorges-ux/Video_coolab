@@ -317,9 +317,10 @@ const COEUR = (() => {
   function accueil() {
     const z = $('#rappelsCoeur'); if (!z) return;
     const carte = (image, titre, texte, go) => el('button', { class: 'co-rappel', type: 'button', onclick: go }, el('img', { src: image, alt: '' }), el('span', {}, el('b', {}, titre), el('small', {}, texte)), svgIc('i-chevron'));
-    const n = aRevoir(), x = etat.jeune, b = saison() && bilan(anneeVue());
+    const n = aRevoir(), x = etat.jeune, b = saison() && bilan(anneeVue()), g = AGENDA.prochain();
     z.replaceChildren(...[
       x && carte('img/menu/jeune.webp', x.fin > Date.now() ? 'Ton jeûne continue' : 'Ton jeûne est terminé', leJeune(x.id)[2], jeune),
+      g && carte('img/menu/agenda.webp', g.titre, g.texte, () => AGENDA.page(g.cle)),
       n && carte('img/menu/parcoeur.webp', 'Tes versets par cœur', n > 1 ? `${n} versets à revoir` : '1 verset à revoir', parCoeur),
       b && b.lignes.length && carte('img/scenes/01.webp', 'Mon année avec Dieu', 'Ton bilan en image, à partager', annee),
     ].filter(Boolean));
