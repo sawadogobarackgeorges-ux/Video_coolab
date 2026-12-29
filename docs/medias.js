@@ -131,7 +131,7 @@ const minutes = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 async function preparerPartage(fichier, message = null) {
   const photo = fichier.type.startsWith('image/');
   const lien = URL.createObjectURL(fichier), arret = { oui: false };
-  const { boite, fermer, ouverte } = feuilleVideo(photo ? 'Partager ma photo' : 'Partager ma vidéo');
+  const prive = message?.envoi, { boite, fermer, ouverte } = feuilleVideo(prive ? 'Envoyer' : photo ? 'Partager ma photo' : 'Partager ma vidéo');
   const feuille = boite.parentElement;
   const vue = photo ? el('img', { src: lien, alt: '' }) : el('video', { src: lien, playsinline: '', controls: '', preload: 'auto' });
   const cadre = el('div', { class: 'vd-apercu vd-local' }, vue);
@@ -142,8 +142,8 @@ async function preparerPartage(fichier, message = null) {
   if (message) titre.value = message.texte || '';
   const avis = el('p', { class: 'vd-avis cache', role: 'status' });
   const barre = el('progress', { class: 'vd-barre cache', max: '1', value: '0' });
-  const accord = el('input', { type: 'checkbox' });
-  const envoyer = el('button', { class: 'btn principal large', type: 'button', disabled: '' }, photo ? 'Faire vérifier ma photo' : 'Faire vérifier ma vidéo');
+  const accord = el('input', { type: 'checkbox' }); accord.checked = !!prive;
+  const envoyer = el('button', { class: 'btn principal large', type: 'button', disabled: '' }, prive ? 'Envoyer' : photo ? 'Faire vérifier ma photo' : 'Faire vérifier ma vidéo');
   const dire = (texte, genre = '') => { avis.textContent = texte; avis.className = `vd-avis ${genre}${texte ? '' : ' cache'}`; };
   let pret = false, occupe = false, prepare = null;
   const suivre = () => { envoyer.disabled = occupe || !pret || !accord.checked || (!message && titre.value.trim().length < 3); };
@@ -164,15 +164,17 @@ async function preparerPartage(fichier, message = null) {
         prepare = photo ? await preparerPhoto(fichier) : await preparerVideo(vue, fichier, +curseur.value, p => { barre.value = p; }, arret);
       }
       barre.classList.add('cache'); cadre.classList.add('verifie');
-      dire(photo ? 'Parolia regarde ta photo. Ça prend quelques secondes.' : 'J\'envoie ta vidéo, puis Parolia la regarde et l\'écoute. Ça peut prendre deux minutes.');
-      const r = await serveur(message ? 'piece_envoyer' : 'media_envoyer', { email: etat.email, prenom: etat.prenom, ...(message ? { type: message.type, duree: photo ? 0 : Math.min(MEDIA.duree, vue.duration || 0) } : {}), texte: titre.value.trim(), format: prepare.format, vignette: prepare.vignette, data: await enBase64(prepare.blob) });
+      dire(prive ? 'J\'envoie…' : photo ? 'Parolia regarde ta photo. Ça prend quelques secondes.' : 'J\'envoie ta vidéo, puis Parolia la regarde et l\'écoute. Ça peut prendre deux minutes.');
+      const duree = photo ? 0 : Math.min(MEDIA.duree, vue.duration || 0);
+      const r = prive ? await prive({ genre: photo ? 'photo' : 'video', blob: prepare.blob, format: prepare.format, vignette: prepare.vignette, duree, texte: titre.value.trim() }) : await serveur(message ? 'piece_envoyer' : 'media_envoyer', { email: etat.email, prenom: etat.prenom, ...(message ? { type: message.type, duree } : {}), texte: titre.value.trim(), format: prepare.format, vignette: prepare.vignette, data: await enBase64(prepare.blob) });
+      if (r.ok && prive) { fermer(); message.fini(); return; }
       if (r.ok) {
         garderVignette(r.id, prepare.vignette); LUS.set(r.id, prepare.blob);
         fermer(); toast(photo ? 'Ta photo est publiée 📷' : 'Ta vidéo est publiée 🎬'); mission('commu');
         if (message) { message.fini(); return; }
         VIDEOS.genre = ''; chargerVideos(); return;
       }
-      const texte = r.erreur === 'refuse' ? (photo ? 'Cette photo n\'est pas acceptée dans Parolia.' : 'Cette vidéo n\'est pas acceptée dans Parolia.')
+      const texte = r.erreur === 'prive' ? r.texte : r.erreur === 'refuse' ? (photo ? 'Cette photo n\'est pas acceptée dans Parolia.' : 'Cette vidéo n\'est pas acceptée dans Parolia.')
         : r.coupe && r.erreur !== 'reseau' ? 'La connexion a été coupée. Regarde dans une minute si c\'est publié.' : (message && ERREURS_PIECE[r.erreur]) || ERREURS_MEDIA[r.erreur] || ERREURS_MEDIA.serveur;
       if (!ouverte()) { toast(texte); return; }
       dire(texte, 'non');
@@ -187,7 +189,7 @@ async function preparerPartage(fichier, message = null) {
     } finally { cadre.classList.remove('verifie'); barre.classList.add('cache'); }
   });
   boite.append(cadre, coupe, titre, barre, avis,
-    el('label', { class: 'vd-accord' }, accord, el('span', {}, 'C\'est chrétien, c\'est à moi, et les personnes visibles sont d\'accord. Rien de violent, de sexuel, de haineux, ni d\'arnaque.')),
+    prive ? el('p', { class: 'petit' }, 'Seule la personne de cette discussion le verra.') : el('label', { class: 'vd-accord' }, accord, el('span', {}, 'C\'est chrétien, c\'est à moi, et les personnes visibles sont d\'accord. Rien de violent, de sexuel, de haineux, ni d\'arnaque.')),
     envoyer, el('button', { class: 'al-stop', type: 'button', onclick: fermer }, 'Fermer'));
   try {
     if (photo) await vue.decode();
