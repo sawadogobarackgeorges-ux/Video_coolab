@@ -90,24 +90,37 @@ function ouvrirEglises() {
     reperes = l.map(e => L.marker([e.lat, e.lon], { icon: L.divIcon({ className: 'eg-repere', html: '⛪', iconSize: [34, 34], iconAnchor: [17, 17] }) }).bindPopup(el('b', {}, e.nom || traduire('Église'))).addTo(EGL.points));
     EGL.carte.invalidateSize(); EGL.carte.fitBounds(EGL.points.getBounds().pad(.1), { maxZoom: 15 });
   };
-  moi.onclick = () => {
-    if (!navigator.geolocation) { etatZ.textContent = 'Ta position n\'est pas disponible ici. Écris ta ville juste au-dessus.'; ville.focus(); return; }
-    etatZ.textContent = 'Je cherche ta position…'; moi.disabled = true;
-    navigator.geolocation.getCurrentPosition(g => chercher({ lat: g.coords.latitude, lon: g.coords.longitude }), e => {
-      moi.disabled = false;
-      etatZ.textContent = e.code === 1 ? 'La position est refusée. Autorise-la dans les réglages, ou écris ta ville juste au-dessus.' : 'Ta position n\'est pas disponible ici. Écris ta ville juste au-dessus.';
-    }, { timeout: 15000, maximumAge: 300000 });
+  // Sans position : la dernière ville écrite sert, sinon on explique quoi faire
+  const chrome = el('button', { class: 'btn large cache', type: 'button', onclick: () => { location.href = `${LIEN_APP}#eglises`.replace(/^https:/, 'http:'); } }, 'Ouvrir dans Chrome');
+  etatZ.after(chrome);
+  const sansPosition = (texte, auto) => {
+    moi.disabled = false;
+    if (auto && etat.egliseVille) { ville.value = etat.egliseVille; form.requestSubmit(); return; }
+    // L'appli du Play Store d'avant janvier 2027 ne peut pas demander la position (en http, sinon Android rouvre l'appli)
+    if (EST_APPLI && !pontSait('google')) { chrome.classList.remove('cache'); texte = 'Ici, la position arrive avec la prochaine mise à jour de l\'application. Ouvre cette page dans Chrome, ou écris ta ville.'; }
+    etatZ.textContent = texte;
   };
+  const localiser = (auto = false, precis = false) => {
+    if (!navigator.geolocation) { sansPosition('Ta position n\'est pas disponible ici. Écris ta ville juste au-dessus.', auto); return; }
+    etatZ.textContent = 'Je cherche ta position…'; moi.disabled = true;
+    navigator.geolocation.getCurrentPosition(g => { if (f.isConnected) chercher({ lat: g.coords.latitude, lon: g.coords.longitude }); }, e => {
+      if (!f.isConnected) return;
+      if (e.code !== 1 && !precis) { localiser(auto, true); return; } // le réseau ne sait pas : on essaie le GPS
+      sansPosition(e.code === 1 ? 'La position est refusée. Dans Chrome, touche l\'icône à gauche de l\'adresse, puis Autorisations › Position. Ou écris ta ville.' : 'Je ne trouve pas ta position. Allume la localisation de ton téléphone et réessaie, ou écris ta ville.', auto);
+    }, { timeout: precis ? 20000 : 10000, maximumAge: 300000, enableHighAccuracy: precis });
+  };
+  moi.onclick = () => localiser();
   form.onsubmit = async e => {
     e.preventDefault(); const q = ville.value.trim(); if (q.length < 2) return; ville.blur();
     etatZ.textContent = 'Je cherche cette ville…';
     try {
       const r = await chercherLieu(q);
       if (!r) { etatZ.textContent = 'Je ne trouve pas cet endroit. Ajoute le pays, par exemple « Koudougou, Burkina Faso ».'; return; }
-      chercher(r);
+      etat.egliseVille = q; sauver(); chercher(r);
     } catch (x) { etatZ.textContent = 'La recherche ne répond pas. Réessaie dans une minute.'; }
   };
   plus.onclick = () => chercher(EGL.ici, Math.min(40000, EGL.rayon * 3));
+  localiser(true); // dès l'ouverture, sans rien toucher
 }
 
 /* Ajouter une église : elle apparaît pour tout le monde après relecture (table « eglises » de Supabase) */
