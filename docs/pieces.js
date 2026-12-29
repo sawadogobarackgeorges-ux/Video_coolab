@@ -113,7 +113,7 @@ const PIECES = (() => {
     return { blob: new Blob(parts, { type: 'audio/mpeg' }), duree: long, onde };
   }
   function enregistrer(message) {
-    if (!etat.email) { toast(ERREURS_COM.compte); return; }
+    if (!etat.email && !message.envoi) { toast(ERREURS_COM.compte); return; }
     arreter();
     const { boite, fermer, ouverte } = feuilleVideo(message.parent ? `Répondre à ${message.prenom}` : 'Message audio');
     const feuille = boite.parentElement, zone = el('div', { class: 'piece-zone' }), avis = el('p', { class: 'vd-avis cache', role: 'status' });
@@ -154,17 +154,18 @@ const PIECES = (() => {
       const encore = el('button', { class: 'btn large', type: 'button', onclick: depart }, 'Recommencer');
       if (!m) { zone.replaceChildren(encore); return; }
       const envoyer = el('button', { class: 'btn principal large', type: 'button', onclick: async () => {
-        arreter(); envoyer.disabled = encore.disabled = true; dire('Parolia écoute ton message. Ça prend quelques secondes.');
-        const r = await serveur('piece_envoyer', { email: etat.email, prenom: etat.prenom, type: message.type, parent: message.parent || '', texte: message.texte || '', format: 'audio/mpeg', duree: Math.round(m.duree), onde: m.onde, data: await enBase64(m.blob) });
+        arreter(); envoyer.disabled = encore.disabled = true; dire(message.envoi ? 'J\'envoie ton audio…' : 'Parolia écoute ton message. Ça prend quelques secondes.');
+        const r = message.envoi ? await message.envoi({ genre: 'audio', blob: m.blob, format: 'audio/mpeg', duree: Math.round(m.duree), onde: m.onde }) : await serveur('piece_envoyer', { email: etat.email, prenom: etat.prenom, type: message.type, parent: message.parent || '', texte: message.texte || '', format: 'audio/mpeg', duree: Math.round(m.duree), onde: m.onde, data: await enBase64(m.blob) });
+        if (r.ok && message.envoi) { fermer(); message.fini(); return; }
         if (r.ok) { LUS.set(r.id, m.blob); fermer(); toast(message.parent ? 'Réponse publiée 💬' : 'Ton audio est publié 🎙️'); mission('commu'); message.fini(); return; }
-        const t = r.erreur === 'refuse' ? ERREURS_COM.refuse : r.coupe && r.erreur !== 'reseau' ? 'La connexion a été coupée. Regarde dans une minute si c\'est publié.' : ERREURS_PIECE[r.erreur] || ERREURS_PIECE.serveur;
+        const t = r.erreur === 'prive' ? r.texte : r.erreur === 'refuse' ? ERREURS_COM.refuse : r.coupe && r.erreur !== 'reseau' ? 'La connexion a été coupée. Regarde dans une minute si c\'est publié.' : ERREURS_PIECE[r.erreur] || ERREURS_PIECE.serveur;
         if (!ouverte()) { toast(t); return; }
         dire(t, 'non'); if (r.erreur === 'refuse' && r.raison) avis.append(el('small', {}, r.raison));
         encore.disabled = false; envoyer.disabled = r.erreur === 'refuse';
-      } }, 'Publier');
+      } }, message.envoi ? 'Envoyer' : 'Publier');
       zone.replaceChildren(lecteurAudio(async () => m.blob, Math.round(m.duree), m.onde), message.texte ? el('p', { class: 'commu-texte' }, message.texte) : '', el('div', { class: 'piece-choix' }, encore, envoyer));
     };
-    boite.append(zone, avis, el('p', { class: 'petit' }, 'Ta voix sera entendue par toute la communauté. Ne donne ni numéro, ni adresse.'), el('button', { class: 'al-stop', type: 'button', onclick: fermer }, 'Fermer'));
+    boite.append(zone, avis, el('p', { class: 'petit' }, message.envoi ? 'Seule la personne de cette discussion l\'entendra.' : 'Ta voix sera entendue par toute la communauté. Ne donne ni numéro, ni adresse.'), el('button', { class: 'al-stop', type: 'button', onclick: fermer }, 'Fermer'));
     depart();
   }
 
@@ -192,5 +193,5 @@ const PIECES = (() => {
     const choisir = () => { const vide = !champ.value.trim(); micro.classList.toggle('cache', !vide); fleche.classList.toggle('cache', vide); };
     champ.addEventListener('input', choisir); f.append(micro); choisir();
   }
-  return { chercher, texte, vue, brancher, microReponse, arreter };
+  return { chercher, texte, vue, brancher, microReponse, arreter, enregistrer, lecteurAudio };
 })();

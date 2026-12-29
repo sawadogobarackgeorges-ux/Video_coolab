@@ -1014,7 +1014,7 @@ async function demarrer() {
     }
   }
   partagerConfigAvecSW(); demarrerNatif(); noterInvitation();
-  addEventListener('hashchange', () => { const h = location.hash; if (h.startsWith('#v=') && !$('#coquille').classList.contains('cache')) { history.replaceState(history.state, '', location.pathname); OUTILS.ouvrirLien(h); } if (h.startsWith('#salle=') && !$('#coquille').classList.contains('cache')) { history.replaceState(history.state, '', location.pathname); ensemble('salle', h.slice(7)); } });
+  addEventListener('hashchange', () => { const h = location.hash; if (h.startsWith('#v=') && !$('#coquille').classList.contains('cache')) { history.replaceState(history.state, '', location.pathname); OUTILS.ouvrirLien(h); } if (h.startsWith('#salle=') && !$('#coquille').classList.contains('cache')) { history.replaceState(history.state, '', location.pathname); ensemble('salle', h.slice(7)); } if (h.startsWith('#ecrire=') && !$('#coquille').classList.contains('cache')) { history.replaceState(history.state, '', location.pathname); PRIVE.page(h.slice(8)); } });
 
   const intro = $('#intro');
   const entrerApp = () => {
@@ -1035,6 +1035,7 @@ async function demarrer() {
     else setTimeout(() => { if (!$('.tour:not(.cache),.fete,.gi-fond,#bienvenue:not(.cache)')) banniereInstallation(); }, 9000);
     if (h === '#eglises') setTimeout(eglises, 600);
     if (h.startsWith('#salle=')) setTimeout(() => ensemble('salle', h.slice(7)), 600);
+    if (h.startsWith('#ecrire=')) setTimeout(() => PRIVE.page(h.slice(8)), 600);
     setTimeout(direInvitation, 4000);
     if (h.startsWith('#defi=')) setTimeout(() => defiDepuisLien(h), 600);
     setTimeout(chargerDefis, 3000);
@@ -1144,9 +1145,9 @@ async function demarrer() {
     if (!confirm('Se déconnecter de Parolia sur cet appareil ?')) return;
     try { window.google && google.accounts && google.accounts.id.disableAutoSelect(); if (pontSait('googleSortir')) PONT.googleSortir().catch(() => {}); } catch (e) {}
     etat.email = ''; etat.prenom = ''; etat.photo = ''; delete etat.photoPublique; etat.photoAEnvoyer = etat.photoARetirer = false; sauver();
-    toast('Tu es déconnecté 👋'); setTimeout(() => location.reload(), 700);
+    toast('Tu es déconnecté 👋'); Promise.race([PRIVE.sortir(), new Promise(ok => setTimeout(ok, 3000))]).then(() => setTimeout(() => location.reload(), 700));
   };
-  $('#pEffacer').onclick = async () => { if (confirm('Effacer ton prénom, ta progression, tes favoris et tes réglages ?')) { await Promise.race([PORTRAITS.retirer(), new Promise(ok => setTimeout(ok, 4000))]); localStorage.removeItem(CLE); caches.delete('lumi-config'); location.reload(); } };
+  $('#pEffacer').onclick = async () => { if (confirm('Effacer ton prénom, ta progression, tes favoris et tes réglages ?')) { await Promise.race([Promise.all([PORTRAITS.retirer(), PRIVE.sortir()]), new Promise(ok => setTimeout(ok, 4000))]); localStorage.removeItem(CLE); caches.delete('lumi-config'); location.reload(); } };
 
   verifierRappels(); setInterval(verifierRappels, 60 * 1000);
   verifierAlarmes(); setInterval(verifierAlarmes, 15 * 1000);
@@ -2565,6 +2566,7 @@ const inviterAmis = () => partagerTexte(`📖 Je lis la Bible chaque jour avec P
 const tuile = (img, icone, titre, texte, go) => el('button', { class: 'mt', type: 'button', onclick: e => ouvrirEnGrand(e.currentTarget, go) },
   el('img', { src: `img/menu/${img}.webp`, alt: '' }), el('span', { class: 'mt-ic' }, svgIc(`i-${icone}`)), el('b', {}, titre), el('small', {}, texte));
 function cartesCommu() {
+  $('#commuPrive').replaceChildren(PRIVE.carte()); setTimeout(PRIVE.badge);
   $('#commuCartes').replaceChildren(
     tuile('ensemble', 'groupe', 'Prier ensemble', 'En même temps, ou en se parlant', () => ensemble('prier')),
     tuile('eglises', 'eglise', 'Églises près de moi', 'Sur la carte, avec le chemin', eglises),
@@ -2583,7 +2585,7 @@ function afficherMenu() {
 }
 // Prier ensemble, salle vocale, invitations : fichier chargé à la demande
 async function ensemble(page, ...args) {
-  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.87'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (!window.ENSEMBLE) await new Promise(ok => { const s = document.createElement('script'); s.src = 'ensemble.js?v=5.88'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (window.ENSEMBLE) ENSEMBLE[page](...args); else toast('Pas de connexion internet.');
 }
 const monCode = () => { if (!etat.code) { etat.code = crypto.randomUUID(); sauver(); } return etat.code; };
@@ -2597,7 +2599,7 @@ function direInvitation() {
   rpc('invitation_arrivee', { p_ami: monCode(), p_par: etat.invitePar }).then(() => { etat.inviteDit = true; sauver(); }).catch(() => {});
 }
 async function eglises() {
-  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.87'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirEglises !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'eglises.js?v=5.88'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirEglises === 'function') ouvrirEglises(); else toast('Pas de connexion internet.');
 }
 let iaOccupe = false;
@@ -3010,7 +3012,7 @@ async function lancerReseau() {
     $('#commuOnglets').replaceChildren(...[['fil', 'Fil'], ['groupes', 'Groupes'], ['defis', 'Défis'], ['profil', 'Profil']].map(([k, t]) => el('button', { 'data-r': k, onclick: () => { if (R.moi || k === 'defis') allerR({ nom: k }); } }, t, k === 'defis' ? el('b', { id: 'defiBadge', class: 'cache' }) : null)));
     v.append(el('div', { id: 'reseau' }));
   }
-  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.87'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
+  if (typeof ouvrirReseau !== 'function') await new Promise(ok => { const s = document.createElement('script'); s.src = 'reseau.js?v=5.88'; s.onload = ok; s.onerror = () => { s.remove(); ok(); }; document.head.append(s); });
   if (typeof ouvrirReseau !== 'function') { $('#reseau').replaceChildren(el('div', { class: 'commu-vide' }, el('h3', {}, 'Pas de connexion'), el('p', {}, 'Vérifie ta connexion internet, puis réessaie.'), el('button', { class: 'btn principal', onclick: lancerReseau }, 'Réessayer'))); return; }
   ouvrirReseau();
 }
