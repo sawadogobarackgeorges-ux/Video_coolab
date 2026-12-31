@@ -1,6 +1,6 @@
 Signature-Version: 1.0
 Created-By: 21.0.13.1 (Ubuntu)
-SHA-256-Digest-Manifest: q5KmBqpw5M4aejXDr8hOxb0x6T3dvCdgHXqk9w7Sb+0=
+SHA-256-Digest-Manifest: vPJ5gcW7R6n30asY+0TiIaS0amAKNT3qxB6pn+promc=
 SHA-256-Digest-Manifest-Main-Attributes: ULcgVTzfnc0f3yZVOg1JW6zmBCQBO4C
  umaG4zXEt0bg=
 
@@ -242,7 +242,7 @@ Name: base/assets/www/img/fond_camping.webp
 SHA-256-Digest: iRxFQK1iCWngJZF1fnHnb5TrHLoMQAz6lys+eyS3uww=
 
 Name: base/manifest/AndroidManifest.xml
-SHA-256-Digest: E7O193PxnQvxkgs3famL5AM+ElcqMlJFvBHbxwknIrk=
+SHA-256-Digest: bp20J14F8Fosli+6z70NGuzxJ3i+3zfrC6q0Gsfj+qA=
 
 Name: base/assets/www/img/fond_minuit.webp
 SHA-256-Digest: GelcRttGZhFGQy+ffzDucvJT+K4yt23S0r5I32mXyrQ=
@@ -467,7 +467,7 @@ Name: base/assets/www/img/fond_village.webp
 SHA-256-Digest: bPpf2gvZP/QG+cTEQeb94BVsZI8EcNlbC10CD5tQ/kA=
 
 Name: BUNDLE-METADATA/com.android.tools.build.profiles/baseline.prof
-SHA-256-Digest: ghBvHMhQ9AHb5BxqFD34wL2gYEUiM6o7iWc78CXtSs4=
+SHA-256-Digest: tkdv0yCQt4UyFGu5rCJ5c0CJ3hL3TFPFV6IXUKa9N8E=
 
 Name: base/assets/www/img/fond_serre.webp
 SHA-256-Digest: ecAjRwiGcqbJAISip8ZVPH7hrYTNGM9pcnUnQRCegs0=
@@ -753,7 +753,7 @@ Name: base/assets/www/img/tantie_rit.webp
 SHA-256-Digest: sMmeobHNRBqppb594AVSuNkn9qXJz9/pvWmlo9o43vk=
 
 Name: BUNDLE-METADATA/com.android.tools.build.profiles/baseline.profm
-SHA-256-Digest: JwSVc7ZvgvC5Tbzc5nkHxSeBJal/MgOOKbeDh18ptfo=
+SHA-256-Digest: P4wGLWz+txJPXk6G14OOdoHZUHNI50HTiyjVOyMwK2w=
 
 Name: base/assets/www/img/paul_moto.webp
 SHA-256-Digest: os3DvQhsGEzUkRahf7JeIf6nBN0Fdi8EzNaoWaiE+Ok=
@@ -894,7 +894,7 @@ Name: base/assets/www/img/fond_raisins.webp
 SHA-256-Digest: ynmIYu60cPgw8nVtaMsED5bJXqYQkK91Gj0DyVS9ls8=
 
 Name: BUNDLE-METADATA/com.android.tools/r8.json
-SHA-256-Digest: O69X+hD0nATExjBZrie/VX6VPY4xVKtasNv8U/tEAks=
+SHA-256-Digest: vyUfdf+PMyYL2dcAe5sJJiNl2DPgaXhhGjQD8NyTZCg=
 
 Name: base/assets/www/img/caisses.webp
 SHA-256-Digest: rMqdx7OcF8COCGN94Ty+6Kie0JLPBITbxNtHoKXqHJk=
@@ -1197,7 +1197,7 @@ Name: base/assets/www/img/bus.webp
 SHA-256-Digest: kCR87dTPwlq7MJhSw6ugyfmNayd9sVO2q0WFA5FgsNs=
 
 Name: BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map
-SHA-256-Digest: n57NBaEDPBE1h2yqSltgw295racP2EBOInDz4ieafdw=
+SHA-256-Digest: naaCED0lkw9UPe83WbNl5/Te/Cz8GWrFvtgwf26YnG8=
 
 Name: base/assets/www/img/plante.webp
 SHA-256-Digest: i1INgPtgeJe8bNrS9ponoPK5uaupcYU1wOVVSd1q0/8=
@@ -1254,7 +1254,7 @@ Name: base/assets/www/img/habit_papi_3.webp
 SHA-256-Digest: TyLeZNtVyl78W7XRhs0w75VnOoXV5sc2r0rtjofEMj4=
 
 Name: base/dex/classes.dex
-SHA-256-Digest: kBCPMDAMlDPe5x0DB/05evQwe81o8Ffd76SrC/T2YFE=
+SHA-256-Digest: decqbpGAUB7DOf2A8jkn0bfNLYMYiVlYd6USA88jVuU=
 
 Name: base/assets/www/img/fond_toilettage.webp
 SHA-256-Digest: VJTvnU9A0imVn2JFx3bV5SkmekddVLsxMFFtg6xEeQ4=

@@ -239,7 +239,7 @@ Name: base/assets/www/img/fond_camping.webp
 SHA-256-Digest: U59M562piChl9/vPOQoVGLEU+PUIDJNz14qcEHInVyw=
 
 Name: base/manifest/AndroidManifest.xml
-SHA-256-Digest: x6XWyjUEx8eXbgnn2XVmUapgKwWdElmGXoJJ2LTEA7U=
+SHA-256-Digest: JBp/77JGexqIvkWEPAiRMRfqPsFxEd9L+r+el0J3tqY=
 
 Name: base/assets/www/img/fond_minuit.webp
 SHA-256-Digest: quPd1KjcE5Y4p2SScMDdfHmhYfR6y+uFng57iTfhB6U=
@@ -464,7 +464,7 @@ Name: base/assets/www/img/fond_village.webp
 SHA-256-Digest: cXhGQu4iW43ALNRSI9zl11ocVxeMI6QAhq07CQPwOQw=
 
 Name: BUNDLE-METADATA/com.android.tools.build.profiles/baseline.prof
-SHA-256-Digest: +v+68KmKQZoUnYE8jNrz5kUY2+CTXyrVe3rBUe4R49w=
+SHA-256-Digest: /bMDe63An9NivxY4wAw8Rg/nUUwojBDtu/4WbH3MHCs=
 
 Name: base/assets/www/img/fond_serre.webp
 SHA-256-Digest: N6wmsjBxflNGRe++Ln8uLVR4P6AQQHomxxQZ19KTvBg=
@@ -750,7 +750,7 @@ Name: base/assets/www/img/tantie_rit.webp
 SHA-256-Digest: ZbAelmM67AKAJBmlRsP3m68snFrhHH+9/K+2C/mMDv0=
 
 Name: BUNDLE-METADATA/com.android.tools.build.profiles/baseline.profm
-SHA-256-Digest: UUGdZVDzDYv9FD+/6q92tUQ4h5Ou3OHwxeu6m8J0ZDE=
+SHA-256-Digest: 9jn1nZ4XJZ9Q5Y52FVi/JkLyDDPyasSLvUx5Cjly6+8=
 
 Name: base/assets/www/img/paul_moto.webp
 SHA-256-Digest: m2+LFY7o34a4sFp1Lh1naSW5I55jS1s6BAsbMjMr+SY=
@@ -891,7 +891,7 @@ Name: base/assets/www/img/fond_raisins.webp
 SHA-256-Digest: 6rFyz9kBK3qaO8GJjVJvLFZqSziI92tAA5W7Sm2O8VM=
 
 Name: BUNDLE-METADATA/com.android.tools/r8.json
-SHA-256-Digest: T8lj9Ay7YA4KMNZJnPzflU36gHKs4RWotzscPsAc7C8=
+SHA-256-Digest: sfZEab2HaYxjP6GQ5VuUJRuraSHFhrlez34LEBWQ4U0=
 
 Name: base/assets/www/img/caisses.webp
 SHA-256-Digest: L0BtkW1Bt5CLqTcU1JtSb24oCHTJMY0ai8w9qFwNN18=
@@ -1194,7 +1194,7 @@ Name: base/assets/www/img/bus.webp
 SHA-256-Digest: nC6jbQI9wen7HTPTH4gsbo3IimX2afrFA6LJepXzkd4=
 
 Name: BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map
-SHA-256-Digest: 2OHZ4s1Wu3YF4AJU0KuALJJLiPqtKn9vaPNwNPUayf0=
+SHA-256-Digest: dsKapEBGC0EUb6/V3Zi2dLuYporFAXSiAqDjCFmFjFY=
 
 Name: base/assets/www/img/plante.webp
 SHA-256-Digest: Jb/S9HFge2rufaH6MsvUGeML+zX4yIQ+8GX7rzdB4EI=
@@ -1251,7 +1251,7 @@ Name: base/assets/www/img/habit_papi_3.webp
 SHA-256-Digest: MLg7emParyFd/KxWzCiD0K2V6w1Xl73koet4EKoJKOE=
 
 Name: base/dex/classes.dex
-SHA-256-Digest: qIGnAWUIg3rY7cph23qoZKOKzqlfd6B3Uh/4dySfMto=
+SHA-256-Digest: gkEq7P0I2SgEjUPxKln3ZFpGFzBAvEq+VMcAh4xQYJI=
 
 Name: base/assets/www/img/fond_toilettage.webp
 SHA-256-Digest: JTKRuArRnF4P8NiogZoYlnAOWvIGRjE8KcGiCVPCU68=
