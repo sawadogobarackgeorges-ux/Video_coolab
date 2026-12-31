@@ -15,4 +15,4 @@ adb shell settings put system accelerometer_rotation 0; adb shell settings put s
 echo "== sans internet"; adb shell svc wifi disable; adb shell svc data disable; ouvrir 15; vue 6_sans_internet
 adb shell pidof $P && echo "ok : le jeu tourne" || echo "NON : le jeu est arrêté"
 exit 0
-# essai 4
+# essai 5
