@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="pOr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1c4"/><stop offset=".55" stop-color="#f3c562"/><stop offset="1" stop-color="#c98a2b"/></linearGradient>
+    <linearGradient id="pPage" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#f1e2c2"/></linearGradient>
+    <linearGradient id="pCouv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a2433"/><stop offset="1" stop-color="#4a1220"/></linearGradient>
+    <radialGradient id="pHalo" cx="50%" cy="46%" r="50%"><stop offset="0" stop-color="#ffe7a3" stop-opacity=".9"/><stop offset=".35" stop-color="#ffd27a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="pRayon" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff3c8" stop-opacity=".85"/><stop offset="1" stop-color="#fff3c8" stop-opacity="0"/></linearGradient>
+    <radialGradient id="pFlamme" cx="50%" cy="75%" r="65%"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#ffe9a8"/><stop offset="1" stop-color="#ffb347"/></radialGradient>
+  </defs>
+  <circle cx="120" cy="112" r="104" fill="url(#pHalo)" class="l-halo"/>
+  <g class="l-rayons" opacity=".9">
+    <path d="M120 128 L96 18 L108 16 Z" fill="url(#pRayon)"/><path d="M120 128 L132 16 L144 18 Z" fill="url(#pRayon)"/>
+    <path d="M120 128 L60 34 L70 28 Z" fill="url(#pRayon)" opacity=".7"/><path d="M120 128 L170 28 L180 34 Z" fill="url(#pRayon)" opacity=".7"/>
+    <path d="M120 128 L34 66 L40 56 Z" fill="url(#pRayon)" opacity=".5"/><path d="M120 128 L200 56 L206 66 Z" fill="url(#pRayon)" opacity=".5"/>
+  </g>
+  <g class="l-flamme">
+    <path d="M120 58 C131 74 136 86 131 98 C128 106 112 106 109 98 C104 86 109 74 120 58 Z" fill="url(#pFlamme)"/>
+  </g>
+  <!-- couverture -->
+  <path d="M26 132 C60 120 98 124 120 140 C142 124 180 120 214 132 L214 196 C180 184 142 188 120 204 C98 188 60 184 26 196 Z" fill="url(#pCouv)"/>
+  <!-- pages -->
+  <path d="M32 124 C64 112 100 116 118 132 L118 192 C100 178 64 176 32 186 Z" fill="url(#pPage)"/>
+  <path d="M208 124 C176 112 140 116 122 132 L122 192 C140 178 176 176 208 186 Z" fill="url(#pPage)"/>
+  <g stroke="#d8c39a" stroke-width="2" fill="none" stroke-linecap="round" opacity=".9">
+    <path d="M44 134 C68 126 92 128 108 138"/><path d="M44 146 C68 138 92 140 108 150"/><path d="M44 158 C68 150 92 152 108 162"/><path d="M44 170 C68 162 92 164 108 174"/>
+    <path d="M196 134 C172 126 148 128 132 138"/><path d="M196 146 C172 138 148 140 132 150"/><path d="M196 158 C172 150 148 152 132 162"/><path d="M196 170 C172 162 148 164 132 174"/>
+  </g>
+  <path d="M120 134 L120 200" stroke="#c9a76a" stroke-width="2"/>
+  <!-- signet -->
+  <path d="M150 186 L150 222 L158 214 L166 222 L166 184" fill="#c9302c"/>
+  <!-- liseré doré -->
+  <path d="M26 196 C60 184 98 188 120 204 C142 188 180 184 214 196" fill="none" stroke="url(#pOr)" stroke-width="4" stroke-linecap="round"/>
+</svg>

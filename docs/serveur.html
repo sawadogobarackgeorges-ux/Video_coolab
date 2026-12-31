@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Parolia · Code du serveur</title>
+<style>
+body { margin: 0; padding: 24px 18px 60px; font: 17px/1.55 system-ui, sans-serif; color: #17223b; background: #f6f8fd; }
+main { max-width: 680px; margin: auto; }
+h1 { font-size: 26px; line-height: 1.2; margin: 0 0 8px; }
+button { width: 100%; margin: 18px 0; padding: 18px; border: 0; border-radius: 14px; background: #1f4fd1; color: #fff; font: 600 19px system-ui, sans-serif; }
+button.ok { background: #17803d; }
+textarea { box-sizing: border-box; width: 100%; height: 240px; padding: 12px; border: 1px solid #c4cde0; border-radius: 12px; background: #fff; color: #17223b; font: 13px/1.45 monospace; }
+</style>
+</head>
+<body>
+<main>
+<h1>Code de la Communauté</h1>
+<p>Touche le bouton, puis colle dans le nouveau fichier <b>Zplus</b> de ton projet Apps Script.</p>
+<button id="copier">Copier le code</button>
+<textarea id="code" readonly spellcheck="false" aria-label="Code à copier">// Parolia : Communauté, défis et lectures
+// Nouveau fichier : ne remplace rien.
+var PAROLIA_PLUS = (function () {
+/* ---------- Communauté ---------- */
+const MESSAGES_PAR_JOUR = 15;
+const SIGNALEMENTS_MAX = 3;
+const TYPES = [
+&#x27;priere&#x27;, &#x27;temoignage&#x27;,
+&#x27;question&#x27;, &#x27;encouragement&#x27;,
+];
+function feuilleCommu() {
+const ss = feuille().getParent();
+let f = ss.getSheetByName(&#x27;Communauté&#x27;);
+if (!f) {
+f = ss.insertSheet(&#x27;Communauté&#x27;);
+f.appendRow([
+&#x27;Id&#x27;, &#x27;Date&#x27;, &#x27;Email&#x27;, &#x27;Prénom&#x27;,
+&#x27;Type&#x27;, &#x27;Texte&#x27;, &#x27;Prières&#x27;,
+&#x27;Statut&#x27;, &#x27;Signalements&#x27;, &#x27;Parent&#x27;,
+]);
+f.getRange(&#x27;A1:J1&#x27;)
+.setFontWeight(&#x27;bold&#x27;)
+.setBackground(&#x27;#1f4fd1&#x27;)
+.setFontColor(&#x27;#ffffff&#x27;);
+f.setFrozenRows(1);
+f.setColumnWidth(6, 420);
+}
+return f;
+}
+function lignesCommu(f) {
+const n = f.getLastRow();
+if (n &lt; 2) return [];
+return f.getRange(2, 1, n - 1, 10)
+.getValues();
+}
+function ligneDeId(f, id) {
+const ids = f.getRange(
+1, 1, Math.max(1, f.getLastRow()), 1,
+).getValues();
+for (let i = 1; i &lt; ids.length; i++)
+if (String(ids[i][0]) === String(id))
+return i + 1;
+return 0;
+}
+function commuLire(d) {
+const f = feuilleCommu();
+const moi = String(d.email || &#x27;&#x27;)
+.trim().toLowerCase();
+const toutes = lignesCommu(f)
+.filter((r) =&gt; r[7] === &#x27;ok&#x27;);
+const versObjet = (r) =&gt; ({
+id: String(r[0]),
+t: new Date(r[1]).getTime(),
+prenom: String(r[3] || &#x27;Anonyme&#x27;),
+type: String(r[4]),
+texte: String(r[5]),
+prieres: Number(r[6]) || 0,
+parent: String(r[9] || &#x27;&#x27;),
+moi: !!moi &amp;&amp;
+String(r[2]).toLowerCase() === moi,
+});
+const posts = toutes
+.filter((r) =&gt; !r[9])
+.slice(-80)
+.map(versObjet);
+const garde = {};
+posts.forEach((p) =&gt; (garde[p.id] = 1));
+const reponses = toutes
+.filter((r) =&gt; r[9] &amp;&amp; garde[r[9]])
+.slice(-300)
+.map(versObjet);
+return {
+ok: true,
+posts: posts.reverse(),
+reponses: reponses,
+};
+}
+function texteInterdit(t) {
+if (/https?:|www\.|\.(com|net|org|fr)\b/i
+.test(t)) return &#x27;lien&#x27;;
+if (/[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(t))
+return &#x27;contact&#x27;;
+if (/(\d[\s.\-]?){8,}/.test(t))
+return &#x27;contact&#x27;;
+return &#x27;&#x27;;
+}
+function cleOk() {
+try {
+return !!CLE_GEMINI &amp;&amp;
+CLE_GEMINI !== &#x27;COLLE_TA_CLE_ICI&#x27;;
+} catch (e) { return false; }
+}
+// &#x27;ok&#x27;, &#x27;refuse&#x27; ou &#x27;occupe&#x27;
+function moderer(texte) {
+if (!cleOk()) return &#x27;occupe&#x27;;
+const consigne =
+&#x27;Tu modères une communauté chrétienne &#x27; +
+&#x27;où il y a des enfants. Réponds &#x27; +
+&#x27;seulement OK ou REFUS. REFUS si le &#x27; +
+&#x27;message contient : insulte, haine, &#x27; +
+&#x27;moquerie, contenu sexuel, violence, &#x27; +
+&#x27;harcèlement, arnaque, publicité, &#x27; +
+&#x27;demande de rencontre ou de contact &#x27; +
+&#x27;privé, informations personnelles &#x27; +
+&#x27;(adresse, école, téléphone). &#x27; +
+&#x27;Sinon OK.&#x27;;
+const corps = {
+systemInstruction: {
+parts: [{ text: consigne }],
+},
+contents: [{
+role: &#x27;user&#x27;,
+parts: [{ text: texte }],
+}],
+generationConfig: {
+temperature: 0,
+maxOutputTokens: 400,
+thinkingConfig: { thinkingLevel: &#x27;low&#x27; },
+},
+};
+const modeles = [
+&#x27;gemini-3.1-flash-lite&#x27;,
+&#x27;gemini-3.5-flash-lite&#x27;,
+&#x27;gemini-flash-latest&#x27;,
+];
+for (const modele of modeles) {
+const r = UrlFetchApp.fetch(
+&#x27;https://generativelanguage&#x27; +
+&#x27;.googleapis.com/v1beta/models/&#x27; +
+modele + &#x27;:generateContent&#x27;,
+{
+method: &#x27;post&#x27;,
+contentType: &#x27;application/json&#x27;,
+muteHttpExceptions: true,
+headers: { &#x27;x-goog-api-key&#x27;: CLE_GEMINI },
+payload: JSON.stringify(corps),
+},
+);
+if (r.getResponseCode() !== 200) continue;
+const j = JSON.parse(r.getContentText());
+const parts = ((((j.candidates || [])[0]
+|| {}).content) || {}).parts || [];
+const rep = parts
+.filter((p) =&gt; !p.thought)
+.map((p) =&gt; p.text || &#x27;&#x27;)
+.join(&#x27;&#x27;).toUpperCase();
+if (rep.indexOf(&#x27;REFUS&#x27;) &gt;= 0)
+return &#x27;refuse&#x27;;
+if (rep.indexOf(&#x27;OK&#x27;) &gt;= 0) return &#x27;ok&#x27;;
+}
+return &#x27;occupe&#x27;;
+}
+function commuPoster(d) {
+const email = String(d.email || &#x27;&#x27;)
+.trim().toLowerCase();
+if (!emailValide(email))
+return { ok: false, erreur: &#x27;compte&#x27; };
+if (!trouverLigne(feuille(), email))
+return { ok: false, erreur: &#x27;compte&#x27; };
+const texte = String(d.texte || &#x27;&#x27;)
+.trim().slice(0, 600);
+if (texte.length &lt; 3)
+return { ok: false, erreur: &#x27;vide&#x27; };
+const type = TYPES.indexOf(d.type) &gt;= 0
+? d.type : &#x27;encouragement&#x27;;
+const interdit = texteInterdit(texte);
+if (interdit)
+return { ok: false, erreur: interdit };
+const cache = CacheService.getScriptCache();
+const cle = &#x27;c_&#x27; + Utilities.formatDate(
+new Date(), &#x27;GMT&#x27;, &#x27;yyyyMMdd&#x27;,
+) + &#x27;_&#x27; + email;
+const n = Number(cache.get(cle) || 0);
+if (n &gt;= MESSAGES_PAR_JOUR)
+return { ok: false, erreur: &#x27;limite&#x27; };
+const avis = moderer(texte);
+if (avis !== &#x27;ok&#x27;)
+return { ok: false, erreur: avis };
+cache.put(cle, String(n + 1), 21600);
+const lock = LockService.getScriptLock();
+lock.waitLock(10000);
+try {
+const f = feuilleCommu();
+const id = Utilities.getUuid().slice(0, 8);
+f.appendRow([
+id, new Date(), email,
+String(d.prenom || &#x27;Anonyme&#x27;)
+.slice(0, 30),
+type, texte, 0, &#x27;ok&#x27;, 0,
+String(d.parent || &#x27;&#x27;),
+]);
+return { ok: true, id: id };
+} finally {
+lock.releaseLock();
+}
+}
+function commuPrier(d) {
+const lock = LockService.getScriptLock();
+lock.waitLock(10000);
+try {
+const f = feuilleCommu();
+const l = ligneDeId(f, d.id);
+if (!l) return { ok: false };
+const c = f.getRange(l, 7);
+const n = (Number(c.getValue()) || 0) +
+(d.annuler ? -1 : 1);
+c.setValue(Math.max(0, n));
+return { ok: true, prieres: Math.max(0, n) };
+} finally {
+lock.releaseLock();
+}
+}
+function commuSignaler(d) {
+const f = feuilleCommu();
+const l = ligneDeId(f, d.id);
+if (!l) return { ok: false };
+const c = f.getRange(l, 9);
+const n = (Number(c.getValue()) || 0) + 1;
+c.setValue(n);
+if (n &gt;= SIGNALEMENTS_MAX)
+f.getRange(l, 8).setValue(&#x27;cache&#x27;);
+return { ok: true };
+}
+function commuSupprimer(d) {
+const email = String(d.email || &#x27;&#x27;)
+.trim().toLowerCase();
+const f = feuilleCommu();
+const l = ligneDeId(f, d.id);
+if (!l) return { ok: false };
+const auteur = String(
+f.getRange(l, 3).getValue(),
+).toLowerCase();
+if (!email || auteur !== email)
+return { ok: false, erreur: &#x27;pas-a-toi&#x27; };
+f.getRange(l, 8).setValue(&#x27;supprime&#x27;);
+return { ok: true };
+}
+/* ---------- Défis entre joueurs ---------- */
+const DEFIS_PAR_JOUR = 15;
+function sel() {
+const p = PropertiesService
+.getScriptProperties();
+let s = p.getProperty(&#x27;SEL&#x27;);
+if (!s) {
+s = Utilities.getUuid();
+p.setProperty(&#x27;SEL&#x27;, s);
+}
+return s;
+}
+function idDe(email) {
+const o = Utilities.computeDigest(
+Utilities.DigestAlgorithm.SHA_256,
+sel() + String(email).toLowerCase(),
+);
+return o.slice(0, 6).map(function (b) {
+return (&#x27;0&#x27; + (b &amp; 255).toString(16))
+.slice(-2);
+}).join(&#x27;&#x27;);
+}
+function moiDe(d) {
+return String(d.email || &#x27;&#x27;)
+.trim().toLowerCase();
+}
+function defiJoueurs(d) {
+const moi = moiDe(d);
+if (!emailValide(moi)) return { ok: false };
+const f = feuille(), n = f.getLastRow();
+if (n &lt; 2) return { ok: true, joueurs: [] };
+const lignes = f.getRange(2, 1, n - 1, 5)
+.getValues();
+const mois = Date.now() - 45 * 864e5;
+const j = lignes.filter(function (r) {
+const e = String(r[2]).toLowerCase();
+return e &amp;&amp; e !== moi &amp;&amp; r[1] &amp;&amp;
+new Date(r[3]).getTime() &gt; mois;
+});
+j.sort(function (a, b) {
+return new Date(b[3]) - new Date(a[3]);
+});
+return {
+ok: true,
+joueurs: j.slice(0, 150).map(function (r) {
+return {
+id: idDe(r[2]),
+prenom: String(r[1]).slice(0, 20),
+};
+}),
+};
+}
+function feuilleDefis() {
+const ss = feuille().getParent();
+let f = ss.getSheetByName(&#x27;Défis&#x27;);
+if (!f) {
+f = ss.insertSheet(&#x27;Défis&#x27;);
+f.appendRow([
+&#x27;Id&#x27;, &#x27;Date&#x27;, &#x27;De (email)&#x27;, &#x27;De&#x27;,
+&#x27;A (email)&#x27;, &#x27;A&#x27;, &#x27;Questions&#x27;,
+&#x27;Score de&#x27;, &#x27;Score a&#x27;, &#x27;Statut&#x27;,
+]);
+f.getRange(&#x27;A1:J1&#x27;)
+.setFontWeight(&#x27;bold&#x27;)
+.setBackground(&#x27;#e0a800&#x27;)
+.setFontColor(&#x27;#ffffff&#x27;);
+f.setFrozenRows(1);
+}
+return f;
+}
+function emailDeId(id) {
+const f = feuille(), n = f.getLastRow();
+if (n &lt; 2) return null;
+const l = f.getRange(2, 2, n - 1, 2)
+.getValues();
+for (let i = 0; i &lt; l.length; i++)
+if (idDe(l[i][1]) === id)
+return {
+email: String(l[i][1]).toLowerCase(),
+prenom: String(l[i][0]).slice(0, 20),
+};
+return null;
+}
+function defiEnvoyer(d) {
+const moi = moiDe(d);
+if (!emailValide(moi))
+return { ok: false, erreur: &#x27;email&#x27; };
+const q = (d.q || []).map(Number)
+.filter(function (x) {
+return x &gt;= 0 &amp;&amp; x &lt; 1000;
+}).slice(0, 10);
+if (q.length &lt; 3)
+return { ok: false, erreur: &#x27;questions&#x27; };
+const dest = emailDeId(String(d.a || &#x27;&#x27;));
+if (!dest || dest.email === moi)
+return { ok: false, erreur: &#x27;joueur&#x27; };
+const lock = LockService.getScriptLock();
+lock.waitLock(10000);
+try {
+const f = feuilleDefis(), n = f.getLastRow();
+const auj = new Date().toDateString();
+let deja = 0;
+if (n &gt; 1)
+f.getRange(2, 2, n - 1, 2).getValues()
+.forEach(function (r) {
+if (String(r[1]).toLowerCase() === moi &amp;&amp;
+new Date(r[0]).toDateString() === auj)
+deja++;
+});
+if (deja &gt;= DEFIS_PAR_JOUR)
+return { ok: false, erreur: &#x27;limite&#x27; };
+const id = Utilities.getUuid().slice(0, 8);
+f.appendRow([
+id, new Date(), moi,
+String(d.prenom || &#x27;&#x27;).slice(0, 20),
+dest.email, dest.prenom,
+q.join(&#x27;,&#x27;),
+Math.max(0, Math.min(10, +d.score || 0)),
+&#x27;&#x27;, &#x27;attente&#x27;,
+]);
+return { ok: true, id: id };
+} finally {
+lock.releaseLock();
+}
+}
+function defiLire(d) {
+const moi = moiDe(d);
+if (!emailValide(moi)) return { ok: false };
+const f = feuilleDefis(), n = f.getLastRow();
+if (n &lt; 2) return { ok: true, defis: [] };
+const l = f.getRange(2, 1, n - 1, 10)
+.getValues();
+const miens = l.filter(function (r) {
+return String(r[2]).toLowerCase() === moi ||
+String(r[4]).toLowerCase() === moi;
+}).slice(-60).reverse();
+return {
+ok: true,
+defis: miens.map(function (r) {
+const recu =
+String(r[4]).toLowerCase() === moi;
+return {
+id: String(r[0]),
+t: new Date(r[1]).getTime(),
+recu: recu,
+de: String(r[3] || &#x27;Un joueur&#x27;),
+a: String(r[5] || &#x27;Un joueur&#x27;),
+q: String(r[6]).split(&#x27;,&#x27;).map(Number),
+scoreDe: Number(r[7]) || 0,
+scoreA: r[8] === &#x27;&#x27; ? null : Number(r[8]),
+statut: String(r[9]),
+};
+}),
+};
+}
+function defiRepondre(d) {
+const moi = moiDe(d);
+const f = feuilleDefis();
+const l = ligneDeId(f, d.id);
+if (!l) return { ok: false };
+const r = f.getRange(l, 1, 1, 10)
+.getValues()[0];
+if (String(r[4]).toLowerCase() !== moi)
+return { ok: false };
+if (r[9] !== &#x27;attente&#x27;) return { ok: true };
+if (d.refuse) {
+f.getRange(l, 10).setValue(&#x27;refuse&#x27;);
+return { ok: true };
+}
+f.getRange(l, 9).setValue(
+Math.max(0, Math.min(10, +d.score || 0)),
+);
+f.getRange(l, 10).setValue(&#x27;fini&#x27;);
+return { ok: true };
+}
+const LECTURES_PAR_JOUR = 10;
+const DUREES_LEC = [7, 14, 21, 30, 40, 60, 90];
+const TYPES_LEC = [
+&#x27;jours&#x27;, &#x27;livre&#x27;, &#x27;chapitres&#x27;,
+&#x27;priere&#x27;, &#x27;quiz&#x27;,
+];
+const CIBLES_LEC = [10, 20, 30, 50, 100, 150];
+function feuilleLectures() {
+const ss = feuille().getParent();
+let f = ss.getSheetByName(&#x27;Lectures&#x27;);
+if (!f) {
+f = ss.insertSheet(&#x27;Lectures&#x27;);
+f.appendRow([
+&#x27;Id&#x27;, &#x27;Date&#x27;, &#x27;De (email)&#x27;, &#x27;De&#x27;,
+&#x27;A (email)&#x27;, &#x27;A&#x27;, &#x27;Type&#x27;, &#x27;Livre&#x27;,
+&#x27;Jours&#x27;, &#x27;Debut&#x27;, &#x27;Statut&#x27;,
+&#x27;Prog de&#x27;, &#x27;Prog a&#x27;,
+]);
+f.getRange(&#x27;A1:M1&#x27;)
+.setFontWeight(&#x27;bold&#x27;)
+.setBackground(&#x27;#1f4fd1&#x27;)
+.setFontColor(&#x27;#ffffff&#x27;);
+f.setFrozenRows(1);
+}
+return f;
+}
+function lecProposer(d) {
+const moi = moiDe(d);
+if (!emailValide(moi))
+return { ok: false, erreur: &#x27;email&#x27; };
+const type = TYPES_LEC.indexOf(d.type) &gt;= 0
+? d.type : &#x27;jours&#x27;;
+const jours = +d.jours;
+if (DUREES_LEC.indexOf(jours) &lt; 0)
+return { ok: false, erreur: &#x27;duree&#x27; };
+let liv = 0;
+if (type === &#x27;livre&#x27;) {
+liv = Math.round(+d.livre);
+if (!(liv &gt;= 1 &amp;&amp; liv &lt;= 66))
+return { ok: false, erreur: &#x27;livre&#x27; };
+}
+if (type === &#x27;chapitres&#x27;) {
+liv = Math.round(+d.livre);
+if (CIBLES_LEC.indexOf(liv) &lt; 0)
+return { ok: false, erreur: &#x27;cible&#x27; };
+}
+const dest = emailDeId(String(d.a || &#x27;&#x27;));
+if (!dest || dest.email === moi)
+return { ok: false, erreur: &#x27;joueur&#x27; };
+const lock = LockService.getScriptLock();
+lock.waitLock(10000);
+try {
+const f = feuilleLectures();
+const n = f.getLastRow();
+const auj = new Date().toDateString();
+let deja = 0;
+if (n &gt; 1)
+f.getRange(2, 2, n - 1, 2).getValues()
+.forEach(function (r) {
+if (String(r[1]).toLowerCase() === moi &amp;&amp;
+new Date(r[0]).toDateString() === auj)
+deja++;
+});
+if (deja &gt;= LECTURES_PAR_JOUR)
+return { ok: false, erreur: &#x27;limite&#x27; };
+const id = Utilities.getUuid().slice(0, 8);
+f.appendRow([
+id, new Date(), moi,
+String(d.prenom || &#x27;&#x27;).slice(0, 20),
+dest.email, dest.prenom,
+type, liv, jours, &#x27;&#x27;, &#x27;attente&#x27;, 0, 0,
+]);
+return { ok: true, id: id };
+} finally {
+lock.releaseLock();
+}
+}
+function lecLire(d) {
+const moi = moiDe(d);
+if (!emailValide(moi)) return { ok: false };
+const f = feuilleLectures(), n = f.getLastRow();
+if (n &lt; 2) return { ok: true, lectures: [] };
+const l = f.getRange(2, 1, n - 1, 13)
+.getValues();
+const miens = l.filter(function (r) {
+return String(r[2]).toLowerCase() === moi ||
+String(r[4]).toLowerCase() === moi;
+}).slice(-40).reverse();
+return {
+ok: true,
+lectures: miens.map(function (r) {
+const recu =
+String(r[4]).toLowerCase() === moi;
+return {
+id: String(r[0]),
+t: new Date(r[1]).getTime(),
+recu: recu,
+de: String(r[3] || &#x27;Un ami&#x27;),
+a: String(r[5] || &#x27;Un ami&#x27;),
+type: String(r[6]),
+livre: Number(r[7]) || 0,
+jours: Number(r[8]) || 30,
+debut: r[9] ? new Date(r[9]).getTime() : 0,
+statut: String(r[10]),
+progDe: Number(r[11]) || 0,
+progA: Number(r[12]) || 0,
+};
+}),
+};
+}
+function lecRepondre(d) {
+const moi = moiDe(d);
+const f = feuilleLectures();
+const l = ligneDeId(f, d.id);
+if (!l) return { ok: false };
+const r = f.getRange(l, 1, 1, 13)
+.getValues()[0];
+const de = String(r[2]).toLowerCase();
+const a = String(r[4]).toLowerCase();
+if (moi !== de &amp;&amp; moi !== a)
+return { ok: false };
+const st = String(r[10]);
+if (d.choix === &#x27;abandon&#x27;) {
+if (st === &#x27;encours&#x27; || st === &#x27;attente&#x27;)
+f.getRange(l, 11).setValue(&#x27;abandon&#x27;);
+return { ok: true };
+}
+if (moi !== a || st !== &#x27;attente&#x27;)
+return { ok: true };
+if (d.choix === &#x27;accepte&#x27;) {
+f.getRange(l, 10).setValue(new Date());
+f.getRange(l, 11).setValue(&#x27;encours&#x27;);
+} else f.getRange(l, 11).setValue(&#x27;refuse&#x27;);
+return { ok: true };
+}
+function lecProgres(d) {
+const moi = moiDe(d);
+const f = feuilleLectures();
+const l = ligneDeId(f, d.id);
+if (!l) return { ok: false };
+const r = f.getRange(l, 1, 1, 13)
+.getValues()[0];
+if (String(r[10]) !== &#x27;encours&#x27;)
+return { ok: true };
+const p = Math.max(0,
+Math.min(200, Math.round(+d.prog || 0)));
+if (String(r[2]).toLowerCase() === moi)
+f.getRange(l, 12).setValue(p);
+else if (String(r[4]).toLowerCase() === moi)
+f.getRange(l, 13).setValue(p);
+else return { ok: false };
+return { ok: true };
+}
+return {
+commu_lire: commuLire,
+commu_poster: commuPoster,
+commu_prier: commuPrier,
+commu_signaler: commuSignaler,
+commu_supprimer: commuSupprimer,
+defi_joueurs: defiJoueurs,
+defi_envoyer: defiEnvoyer,
+defi_lire: defiLire,
+defi_repondre: defiRepondre,
+lec_proposer: lecProposer,
+lec_lire: lecLire,
+lec_repondre: lecRepondre,
+lec_progres: lecProgres,
+};
+})();
+function doGet() {
+return reponse({
+ok: true, app: &#x27;Parolia&#x27;,
+communaute: true,
+});
+}
+function doPost(e) {
+try {
+const d = JSON.parse(
+e.postData.contents || &#x27;{}&#x27;);
+const a = String(d.action || &#x27;&#x27;);
+if (a === &#x27;inscription&#x27;)
+return reponse(inscrire(d));
+if (a === &#x27;visite&#x27;)
+return reponse(visiter(d));
+if (a === &#x27;ia&#x27;)
+return reponse(demanderIA(d));
+if (a === &#x27;voix&#x27; &amp;&amp;
+typeof voixChapitre === &#x27;function&#x27;)
+return reponse(voixChapitre(d));
+if (PAROLIA_PLUS.hasOwnProperty(a))
+return reponse(PAROLIA_PLUS[a](d));
+return reponse({
+ok: false, erreur: &#x27;action inconnue&#x27;,
+});
+} catch (err) {
+return reponse({
+ok: false, erreur: String(err),
+});
+}
+}
+// FIN : tout est bien collé
+</textarea>
+<p>Une fois collé, la dernière ligne doit être : <b>// FIN : tout est bien collé</b></p>
+</main>
+<script>
+const bouton = document.getElementById('copier'), zone = document.getElementById('code');
+bouton.onclick = async () => {
+  let ok = false;
+  try { await navigator.clipboard.writeText(zone.value); ok = true; } catch (e) {
+    zone.focus(); zone.select(); ok = document.execCommand('copy');
+  }
+  bouton.textContent = ok ? 'Copié ✓' : 'Sélectionne tout le texte, puis Copier';
+  bouton.classList.toggle('ok', ok);
+};
+</script>
+</body>
+</html>

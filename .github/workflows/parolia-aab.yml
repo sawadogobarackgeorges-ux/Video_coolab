@@ -1,0 +1,57 @@
+name: AAB Play Store Parolia
+
+# Construit le fichier .aab (non signé) de l'appli Android Parolia pour Google Play.
+# La signature se fait à part, avec la clé secrète, jamais dans le dépôt.
+on:
+  push:
+    branches: [claude/parolia-widget-ia, claude/project-thread-56ap5p]
+    paths: ['android-app/**', '.github/workflows/parolia-aab.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: android-app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - run: npm run sync
+      - name: Identifiant Play (com.parolia.bible)
+        working-directory: android-app/android/app
+        run: |
+          sed -i 's/applicationId "com.parolia.app"/applicationId "com.parolia.bible"/' build.gradle
+          sed -i 's/minifyEnabled true/minifyEnabled false/' build.gradle
+          grep -n "applicationId\|minifyEnabled" build.gradle
+      - name: Compiler le .aab
+        working-directory: android-app/android
+        run: ./gradlew bundleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parolia-aab
+          path: android-app/android/app/build/outputs/bundle/release/*.aab
+          retention-days: 30
+      - name: Déposer le .aab non signé (pour signature à part)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/bundle/release/*.aab parolia-nonsigne.aab
+          gh release delete aab-nonsigne --yes --cleanup-tag 2>/dev/null || true
+          gh release create aab-nonsigne parolia-nonsigne.aab --target "$GITHUB_SHA" --prerelease \
+            --title "Fichier Play Store non signé (interne)" \
+            --notes "Fichier technique, pas à installer. Il sera signé avec la clé secrète avant Google Play."

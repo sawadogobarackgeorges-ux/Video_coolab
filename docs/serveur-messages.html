@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="google" content="notranslate">
+<title>Parolia – Messages privés</title>
+<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px;line-height:1.5;color:#1b2233}button{width:100%;padding:16px;border:0;border-radius:14px;background:#1f4fd1;color:#fff;font:700 17px system-ui}button.ok{background:#2f9e5b}textarea{width:100%;height:120px;margin-top:10px;box-sizing:border-box;font:12px monospace}</style></head>
+<body><h1>Messages privés de Parolia</h1>
+<p>Dans le <b>SQL Editor</b> de Supabase (projet Parolia) : touche <b>Copier</b>, colle, touche <b>Run</b>, attends le message, efface tout, puis fais le bloc suivant.</p>
+<h2>Bloc A</h2><button data-n="1">Copier le bloc A</button><p>Message attendu : « <b>Bloc A installé</b> »</p><textarea id="t1" readonly>
+create table if not exists public.codes_amis (
+  qui uuid primary key references public.profils(id) on delete cascade,
+  code text not null unique
+);
+create table if not exists public.discussions (
+  id uuid primary key default gen_random_uuid(),
+  a uuid not null references public.profils(id) on delete cascade,
+  b uuid not null references public.profils(id) on delete cascade,
+  demandeur uuid not null,
+  statut text not null default &#x27;attente&#x27; check (statut in (&#x27;attente&#x27;,&#x27;ok&#x27;)),
+  vu_a timestamptz not null default now(),
+  vu_b timestamptz not null default now(),
+  cree timestamptz not null default now(),
+  unique (a, b), check (a &lt; b)
+);
+create index if not exists discussions_b on public.discussions (b);
+create table if not exists public.messages (
+  id uuid primary key default gen_random_uuid(),
+  discussion uuid not null references public.discussions(id) on delete cascade,
+  auteur uuid not null references public.profils(id) on delete cascade,
+  genre text not null default &#x27;texte&#x27; check (genre in (&#x27;texte&#x27;,&#x27;audio&#x27;,&#x27;photo&#x27;,&#x27;video&#x27;)),
+  texte text not null default &#x27;&#x27; check (char_length(texte) &lt;= 2000),
+  fichier text unique,
+  duree int not null default 0 check (duree between 0 and 200),
+  onde text not null default &#x27;&#x27; check (char_length(onde) &lt;= 60),
+  vignette text not null default &#x27;&#x27; check (char_length(vignette) &lt;= 70000),
+  cree timestamptz not null default now()
+);
+create index if not exists messages_fil on public.messages (discussion, cree desc);
+create index if not exists messages_auteur on public.messages (auteur, cree desc);
+create table if not exists public.messages_signales (
+  id bigint generated always as identity primary key,
+  qui uuid not null, auteur uuid not null, message uuid not null,
+  genre text not null, texte text not null, fichier text, vignette text not null default &#x27;&#x27;,
+  motif text not null check (char_length(motif) &lt;= 80),
+  traite boolean not null default false,
+  cree timestamptz not null default now(),
+  unique (qui, message)
+);
+create or replace function public.dans_discussion(d uuid) returns boolean
+language sql stable security definer set search_path = &#x27;&#x27; as $$
+  select exists (select 1 from public.discussions where id = d and auth.uid() in (a, b)) $$;
+create or replace function public.peut_ecrire(d uuid) returns boolean
+language sql stable security definer set search_path = &#x27;&#x27; as $$
+  select public.est_actif() and exists (select 1 from public.discussions x where x.id = d and x.statut = &#x27;ok&#x27; and auth.uid() in (x.a, x.b)
+    and not public.blocage_entre(case when x.a = auth.uid() then x.b else x.a end)) $$;
+alter table public.codes_amis enable row level security;
+alter table public.discussions enable row level security;
+alter table public.messages enable row level security;
+alter table public.messages_signales enable row level security;
+revoke all on public.codes_amis, public.discussions, public.messages, public.messages_signales from anon, authenticated;
+drop policy if exists lire on public.messages;
+create policy lire on public.messages for select to authenticated using (public.dans_discussion(discussion));
+grant select on public.messages to authenticated;
+create or replace function public.mon_code(p_neuf boolean default false) returns text
+language plpgsql security definer set search_path = &#x27;&#x27; as $$
+declare c text;
+begin
+  if not public.est_actif() then raise exception &#x27;compte_bloque&#x27;; end if;
+  if p_neuf then delete from public.codes_amis where qui = auth.uid(); end if;
+  select code into c from public.codes_amis where qui = auth.uid();
+  if c is null then
+    insert into public.codes_amis values (auth.uid(), upper(substr(replace(gen_random_uuid()::text, &#x27;-&#x27;, &#x27;&#x27;), 1, 10)))
+      on conflict (qui) do update set qui = excluded.qui returning code into c;
+  end if;
+  return c;
+end $$;
+create or replace function public.demander_discussion(p_code text) returns uuid
+language plpgsql security definer set search_path = &#x27;&#x27; as $$
+declare lui uuid; d uuid; moi uuid := auth.uid();
+begin
+  if not public.est_actif() then raise exception &#x27;compte_bloque&#x27;; end if;
+  perform pg_advisory_xact_lock(hashtext(&#x27;discussion&#x27; || moi::text));
+  select c.qui into lui from public.codes_amis c join public.profils p on p.id = c.qui
+    where c.code = upper(regexp_replace(coalesce(p_code, &#x27;&#x27;), &#x27;[^A-Za-z0-9]&#x27;, &#x27;&#x27;, &#x27;g&#x27;)) and not p.banni;
+  if lui is null or public.blocage_entre(lui) then raise exception &#x27;code_inconnu&#x27;; end if;
+  if lui = moi then raise exception &#x27;ton_code&#x27;; end if;
+  select id into d from public.discussions where a = least(moi, lui) and b = greatest(moi, lui);
+  if d is not null then
+    update public.discussions set statut = &#x27;ok&#x27; where id = d and demandeur &lt;&gt; moi;
+    return d;
+  end if;
+  if (select count(*) from public.discussions where demandeur = moi and cree &gt; now() - interval &#x27;1 day&#x27;) &gt;= 20 then raise exception &#x27;limite_jour&#x27;; end if;
+  insert into public.discussions (a, b, demandeur) values (least(moi, lui), greatest(moi, lui), moi) returning id into d;
+  return d;
+end $$;
+create or replace function public.repondre_discussion(p_id uuid, p_ok boolean) returns void
+language plpgsql security definer set search_path = &#x27;&#x27; as $$
+begin
+  if p_ok then
+    update public.discussions set statut = &#x27;ok&#x27; where id = p_id and auth.uid() in (a, b) and demandeur &lt;&gt; auth.uid();
+  else
+    delete from public.discussions where id = p_id and auth.uid() in (a, b);
+  end if;
+end $$;
+create or replace function public.mes_discussions()
+returns table (id uuid, autre uuid, nom text, photo text, statut text, a_moi boolean, genre text, texte text, cree timestamptz, dernier_de_moi boolean, non_lus int, vu_autre timestamptz)
+language sql stable security definer set search_path = &#x27;&#x27; as $$
+  select d.id, p.id, p.nom, case when p.photo_statut = &#x27;ok&#x27; then p.photo end, d.statut, d.demandeur = auth.uid(),
+    m.genre, left(m.texte, 120), coalesce(m.cree, d.cree), m.auteur = auth.uid(),
+    (select count(*)::int from (select 1 from public.messages x where x.discussion = d.id and x.auteur &lt;&gt; auth.uid()
+      and x.cree &gt; case when d.a = auth.uid() then d.vu_a else d.vu_b end limit 100) n),
+    case when d.a = auth.uid() then d.vu_b else d.vu_a end
+  from public.discussions d
+  join public.profils p on p.id = case when d.a = auth.uid() then d.b else d.a end
+  left join lateral (select * from public.messages x where x.discussion = d.id order by x.cree desc limit 1) m on true
+  where auth.uid() in (d.a, d.b) and not public.blocage_entre(p.id)
+  order by 9 desc limit 200 $$;
+create or replace function public.vu_discussion(p_id uuid) returns void
+language sql security definer set search_path = &#x27;&#x27; as $$
+  update public.discussions set vu_a = case when a = auth.uid() then now() else vu_a end, vu_b = case when b = auth.uid() then now() else vu_b end
+  where id = p_id and auth.uid() in (a, b) $$;
+select &#x27;Bloc A installé&#x27; as resultat;
+</textarea>
+<h2>Bloc B</h2><button data-n="2">Copier le bloc B</button><p>Message attendu : « <b>Bloc B installé</b> »</p><textarea id="t2" readonly>create or replace function public.envoyer_message(p_discussion uuid, p_texte text default &#x27;&#x27;, p_genre text default &#x27;texte&#x27;, p_fichier text default null,
+  p_duree int default 0, p_onde text default &#x27;&#x27;, p_vignette text default &#x27;&#x27;) returns uuid
+language plpgsql security definer set search_path = &#x27;&#x27; as $$
+declare i uuid; t text := btrim(coalesce(p_texte, &#x27;&#x27;)); moi uuid := auth.uid();
+begin
+  if not public.peut_ecrire(p_discussion) then raise exception &#x27;discussion_fermee&#x27;; end if;
+  if p_genre = &#x27;texte&#x27; then
+    if t = &#x27;&#x27; or p_fichier is not null then raise exception &#x27;vide&#x27;; end if;
+  elsif p_fichier is null or p_fichier not like p_discussion::text || &#x27;/&#x27; || moi::text || &#x27;/%&#x27;
+    or not exists (select 1 from storage.objects where bucket_id = &#x27;messages&#x27; and name = p_fichier) then raise exception &#x27;fichier_invalide&#x27;;
+  end if;
+  perform pg_advisory_xact_lock(hashtext(&#x27;message&#x27; || moi::text));
+  if (select count(*) from public.messages where auteur = moi and cree &gt; now() - interval &#x27;1 minute&#x27;) &gt;= 30
+    or (select count(*) from public.messages where auteur = moi and cree &gt; now() - interval &#x27;1 day&#x27;) &gt;= 1000
+    or (p_genre &lt;&gt; &#x27;texte&#x27; and (select count(*) from public.messages where auteur = moi and genre &lt;&gt; &#x27;texte&#x27; and cree &gt; now() - interval &#x27;1 day&#x27;) &gt;= 40)
+    then raise exception &#x27;limite_jour&#x27;; end if;
+  insert into public.messages (discussion, auteur, genre, texte, fichier, duree, onde, vignette)
+    values (p_discussion, moi, p_genre, t, p_fichier, least(greatest(coalesce(p_duree, 0), 0), 200), left(coalesce(p_onde, &#x27;&#x27;), 60), coalesce(p_vignette, &#x27;&#x27;)) returning id into i;
+  perform public.vu_discussion(p_discussion);
+  return i;
+end $$;
+create or replace function public.effacer_message(p_id uuid) returns text
+language sql security definer set search_path = &#x27;&#x27; as $$
+  delete from public.messages where id = p_id and auteur = auth.uid() returning coalesce(fichier, &#x27;&#x27;) $$;
+create or replace function public.signaler_message(p_id uuid, p_motif text) returns void
+language plpgsql security definer set search_path = &#x27;&#x27; as $$
+begin
+  insert into public.messages_signales (qui, auteur, message, genre, texte, fichier, vignette, motif)
+    select auth.uid(), m.auteur, m.id, m.genre, m.texte, m.fichier, m.vignette, left(coalesce(p_motif, &#x27;&#x27;), 80) from public.messages m
+    where m.id = p_id and m.auteur &lt;&gt; auth.uid() and public.dans_discussion(m.discussion) on conflict do nothing;
+end $$;
+create or replace function public.mes_fichiers(p_jours int default 30) returns setof text
+language sql stable security definer set search_path = &#x27;&#x27; as $$
+  select name from storage.objects where bucket_id = &#x27;messages&#x27; and (storage.foldername(name))[2] = auth.uid()::text
+    and created_at &lt; now() - make_interval(days =&gt; greatest(p_jours, 0)) limit 200 $$;
+create or replace function public.place_fichier() returns boolean
+language sql stable security definer set search_path = &#x27;&#x27; as $$
+  select count(*) &lt; 150 from storage.objects where bucket_id = &#x27;messages&#x27; and (storage.foldername(name))[2] = auth.uid()::text $$;
+create or replace function public.en_uuid(t text) returns uuid
+language plpgsql immutable set search_path = &#x27;&#x27; as $$ begin return t::uuid; exception when others then return null; end $$;
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure s from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = &#x27;public&#x27; and p.proname in (&#x27;dans_discussion&#x27;,&#x27;peut_ecrire&#x27;,&#x27;mon_code&#x27;,&#x27;demander_discussion&#x27;,&#x27;repondre_discussion&#x27;,&#x27;mes_discussions&#x27;,
+      &#x27;vu_discussion&#x27;,&#x27;envoyer_message&#x27;,&#x27;effacer_message&#x27;,&#x27;signaler_message&#x27;,&#x27;mes_fichiers&#x27;,&#x27;place_fichier&#x27;,&#x27;en_uuid&#x27;)
+  loop execute format(&#x27;revoke all on function %s from public, anon&#x27;, f.s); execute format(&#x27;grant execute on function %s to authenticated&#x27;, f.s); end loop;
+end $$;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values (&#x27;messages&#x27;, &#x27;messages&#x27;, false, 12582912, array[&#x27;image/jpeg&#x27;,&#x27;audio/mpeg&#x27;,&#x27;video/mp4&#x27;,&#x27;video/webm&#x27;])
+  on conflict (id) do update set public = false, file_size_limit = 12582912, allowed_mime_types = array[&#x27;image/jpeg&#x27;,&#x27;audio/mpeg&#x27;,&#x27;video/mp4&#x27;,&#x27;video/webm&#x27;];
+drop policy if exists parolia_messages_lire on storage.objects;
+create policy parolia_messages_lire on storage.objects for select to authenticated
+  using (bucket_id = &#x27;messages&#x27; and ((storage.foldername(name))[2] = auth.uid()::text or public.dans_discussion(public.en_uuid((storage.foldername(name))[1]))));
+drop policy if exists parolia_messages_ajouter on storage.objects;
+create policy parolia_messages_ajouter on storage.objects for insert to authenticated
+  with check (bucket_id = &#x27;messages&#x27; and (storage.foldername(name))[2] = auth.uid()::text
+    and public.peut_ecrire(public.en_uuid((storage.foldername(name))[1])) and public.place_fichier());
+drop policy if exists parolia_messages_effacer on storage.objects;
+create policy parolia_messages_effacer on storage.objects for delete to authenticated
+  using (bucket_id = &#x27;messages&#x27; and (storage.foldername(name))[2] = auth.uid()::text);
+do $$ begin alter publication supabase_realtime add table public.messages; exception when duplicate_object then null; when undefined_object then null; end $$;
+select &#x27;Bloc B installé&#x27; as resultat;
+</textarea>
+<script>document.querySelectorAll('button').forEach(b=>b.onclick=async()=>{const t=document.getElementById('t'+b.dataset.n);try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}b.className='ok';b.textContent='Bloc '+b.dataset.n+' copié ✓'})</script>
+</body></html>
