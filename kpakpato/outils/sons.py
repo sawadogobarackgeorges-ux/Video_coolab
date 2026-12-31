@@ -1,8 +1,8 @@
-"""Fabrique sons.js : la musique (jouée ici note par note) et les bruitages enregistrés (outils/sons, tous CC0).
+"""Fabrique sons.js : les bruitages enregistrés (outils/sons, tous CC0).
 Usage : python3 outils/sons.py [dossier où écrire aussi les fichiers à écouter]"""
 import base64, json, pathlib, subprocess, sys, tempfile
 import numpy as np
-from scipy.signal import butter, fftconvolve, sosfilt
+from scipy.signal import butter, sosfilt
 
 ICI = pathlib.Path(__file__).parent
 SR = 44100
@@ -25,64 +25,6 @@ def lame(m, duree=1.1):
     x += .05 * np.sin(2 * np.pi * f * 9.2 * t) * np.exp(-t * 60)
     coup = filtre(hasard.normal(size=len(t)), 'low', 1800) * np.exp(-t * 170) * .12
     return (x + coup) * np.minimum(1, t / .002)
-
-
-def corde(m, duree=.9):
-    """Corde pincée (Karplus-Strong) pour la basse à pas de loup."""
-    n, p = int(duree * SR), int(SR / hz(m))
-    tour = filtre(hasard.uniform(-1, 1, p * 3), 'low', 1400)[-p:]
-    x = np.empty(n)
-    for i in range(0, n, p):
-        x[i:i + p] = tour[:min(p, n - i)]
-        tour = .985 * (.5 * tour + .5 * np.roll(tour, 1))
-    x -= x.mean()
-    return x / abs(x).max() * np.exp(-np.arange(n) / SR * 3.5)
-
-
-def grelot(force):
-    n = int(.09 * SR)
-    t = np.arange(n) / SR
-    return filtre(hasard.normal(size=n), 'high', 5000) * np.minimum(1, t / .015) * np.exp(-t * 55) * force
-
-
-TEMPS = 60 / 104
-ACCORDS = [(48, 'M'), (45, 'm'), (53, 'M'), (55, 'M'), (48, 'M'), (45, 'm'), (50, 'm'), (55, 'M')] * 2
-# Mélodie en croches : un point est un silence. Seize mesures, question puis réponse.
-AIR = """
-67 . 72 . 76 74 72 .   69 . 72 . 76 . 72 .   69 . 72 . 77 76 74 72   71 . 74 . 67 . . .
-67 . 72 . 76 74 72 .   76 . 81 . 79 76 72 .  74 . 77 . 76 74 . 69   71 . 74 71 67 . . .
-79 . 76 . 72 . 76 .    . 76 79 . 81 . 76 .   77 . 74 . 72 . 69 .    . 71 74 . 79 . . .
-79 . 76 . 72 74 76 .   81 79 76 . 72 . 69 .  74 . 72 . 69 . 71 .    72 . . 67 72 . . .
-""".split()
-
-
-def musique():
-    long = int(len(ACCORDS) * 4 * TEMPS * SR)
-    x = np.zeros(long + 3 * SR)
-
-    def pose(son, temps, v):
-        d = int((temps * TEMPS + hasard.uniform(0, .008)) * SR)
-        x[d:d + len(son)] += son * v * hasard.uniform(.88, 1.05)
-    for i, n in enumerate(AIR):
-        if n != '.':
-            pose(lame(int(n)), i / 2 + (.06 if i % 2 else 0), .5)
-    for b, (r, genre) in enumerate(ACCORDS):
-        a = b * 4
-        tierce = r + (4 if genre == 'M' else 3)
-        for q, n, v in ((0, r - 12, .5), (1.5, r - 5, .3), (2, r - 5, .4), (3, r - 12, .38)):
-            pose(corde(n), a + q, v)
-        for q in (.5, 1.5, 2.5, 3.5):
-            for n in (tierce, r + 7):
-                pose(lame(n + 12, .5), a + q + .06, .13)
-        for q in range(8):
-            pose(grelot(1), a + q / 2 + (.06 if q % 2 else 0), .035 if q % 2 else .018)
-    n = int(.5 * SR)
-    piece = filtre(hasard.normal(size=n), 'low', 3000) * np.exp(-np.arange(n) / SR * 11)
-    x = x + .16 * fftconvolve(x, piece / np.sqrt((piece ** 2).sum()))[:len(x)]
-    boucle = x[:long].copy()
-    boucle[:len(x) - long] += x[long:]  # la fin résonne sur le début : la boucle ne s'entend pas
-    boucle = filtre(filtre(boucle, 'low', 7500), 'high', 55)
-    return np.concatenate([boucle[-SR // 10:], boucle, boucle[:SR // 5]]), long / SR
 
 
 def lire(nom):
@@ -124,7 +66,5 @@ for nom, (force, aigu, fin) in BRUITS.items():
     sons[nom] = mp3(adoucir(lire(nom), force, aigu, fin), '64k', sortie and sortie / f'{nom}.mp3')
 x = lame(72)
 sons['lame'] = mp3(x / abs(x).max() * .5, '64k', sortie and sortie / 'lame.mp3')
-x, duree = musique()
-sons['musique'] = mp3(x / abs(x).max() * .8, '72k', sortie and sortie / 'musique.mp3')
-(ICI.parent / 'sons.js').write_text(f'/* Fabriqué par outils/sons.py : ne pas modifier à la main. */\nconst BOUCLE = [.1, {.1 + duree:.5f}], SONS = {json.dumps(sons)};\n')
+(ICI.parent / 'sons.js').write_text(f'/* Fabriqué par outils/sons.py : ne pas modifier à la main. */\nconst SONS = {json.dumps(sons)};\n')
 print({k: len(v) // 1366 for k, v in sons.items()}, 'Ko')

@@ -19,7 +19,7 @@ const { chromium } = require('playwright'), path = require('path'), ici = path.j
           let m = null; for (let c = 0; c < s.n - 1; c++) if (!s.sus.includes(c)) { const d = sur(c); if (d !== false && (!m || d < m[0])) m = [d, c]; } if (m) s.envoyer(m[1]);
         } avance(16);
       }
-      if (i >= 6000) return 'bloqué'; const s = a.banc(); for (let k = 0; k < 70; k++) avance(16); return document.querySelector('.bravo') ? s.temps / s.sus.length : 'pas de bravo';
+      if (i >= 6000) return 'bloqué'; const s = a.banc(); for (let k = 0; k < 900 && !document.querySelector('.bravo'); k++) avance(16); return document.querySelector('.bravo') ? s.temps / s.sus.length : 'pas de bravo';
     }, sortie !== '-');
     if (r === 'photo') { await p.screenshot({ path: `${sortie}/${nom}_${nomN}.jpg`, type: 'jpeg', quality: 80 }); continue; } if (typeof r === 'number') durees.push(r); else { mal++; console.log('NON', nom, n + 1, nomN, r); }
   }

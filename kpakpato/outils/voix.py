@@ -28,7 +28,7 @@ VOIX = {
 paroles, sortie = json.load(open(sys.argv[1])), pathlib.Path(sys.argv[2])
 sortie.mkdir(parents=True, exist_ok=True)
 noms = sys.argv[4:] or list(paroles)
-ECRIT = {'Kpakpato !': 'Pakpato !'}  # écrit comme on le prononce
+ECRIT = {}  # au besoin : écrit autrement ce qui est mal prononcé
 
 
 def lire(t):

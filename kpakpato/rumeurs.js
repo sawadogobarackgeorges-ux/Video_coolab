@@ -4,8 +4,8 @@ const GENRES = { e: ['exagère'], m: ['entend mal'], a: ['voit l’amour partout
 const DEFORME = {
   velo: {
     qui: 'Raj', voix: 'raj', debut: 'Écoute ! Un vélo roule tout seul !',
-    n: ['Un vélo roule tout seul', 'Dix vélos roulent tout seuls', 'Un veau roule tout seul', 'Dix veaux roulent tout seuls'], a: [', par amour', ', par amour'], p: [', et il sort à minuit', ', et ils sortent à minuit'],
-    gens: { Moussa: ['e', 'Un vélo ? Moi, j’en ai vu dix !', 'garcon'], 'Papi et Tantie': ['m', 'Comment ? Un veau ? Un petit veau ?', 'papi'], Priya: ['a', 'Oh… C’est sûrement par amour !', 'douce'], 'La chèvre': ['p', 'Bêêê ! Attention, il sort à minuit !', 'chevre'] },
+    n: ['Un vélo roule tout seul', 'Dix vélos roulent tout seuls', 'Un gros veau roule tout seul', 'Dix gros veaux roulent tout seuls'], a: [', par amour', ', par amour'], p: [', et il sort à minuit', ', et ils sortent à minuit'],
+    gens: { Moussa: ['e', 'Un vélo ? Moi, j’en ai vu dix !', 'garcon'], 'Papi et Tantie': ['m', 'Un veau ? Tu as dit un gros veau ?', 'papi'], Priya: ['a', 'Oh… C’est sûrement par amour !', 'douce'], 'La chèvre': ['p', 'Bêêê ! Attention, il sort à minuit !', 'chevre'] },
     fins: { p: 'Mais non ! J’ai seulement oublié le frein.', a: 'Des veaux ? Moi, je ne descends plus de cette échelle !', m: 'Dix vélos ? Alors rendez-moi au moins le mien !', e: 'Un veau à vélo ? Et il a mis un casque, au moins ?' },
   },
   quai: {
@@ -33,7 +33,7 @@ const DEFORME = {
     fins: { p: 'Mes cheveux vont très bien. Ils sont en vacances !', a: 'Qui a parlé de mes cheveux ? Interrogation surprise !', m: 'La craie est dans ma main. Contrôle de maths !', e: 'Une raie ? Sur ma tête ? Montrez-moi où !' },
   },
 };
-const ANNONCES = { titre: ['Kpakpato !', 'crieuse'], perroquet: ['Je répète tout ! Je répète tout !', 'perroquet'], vu: ['Hé ! Qu’est-ce que vous racontez ?', 'gardien'], perdu: ['Oh non ! On nous a vus !', 'garcon'], secret: ['La fin secrète ! Bravo !', 'crieuse'] };
+const ANNONCES = { perroquet: ['Je répète tout ! Je répète tout !', 'perroquet'], vu: ['Hé ! Qu’est-ce que vous racontez ?', 'gardien'], perdu: ['Oh non ! On nous a vus !', 'garcon'], secret: ['La fin secrète ! Bravo !', 'crieuse'] };
 // La phrase du moment : s = les genres déjà passés
 const phrase = (d, s) => { const E = s.includes('e'), t = d.n[E + 2 * s.includes('m')] + (s.includes('a') ? d.a[+E] : '') + (s.includes('p') ? d.p[+E] : ''); return t + (s.length ? ' !' : '.'); };
 // Toutes les paroles à enregistrer : nom du fichier -> [texte, voix]

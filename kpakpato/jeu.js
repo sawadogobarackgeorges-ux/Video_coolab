@@ -38,7 +38,7 @@ const coeurs = n => `<div class="coeurs" role="img" aria-label="${n} cœurs sur 
 let ac, sortie, fond; const pistes = {};
 function reveiller() { // le navigateur n'autorise le son qu'après un toucher
   try {
-    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); sortie = ac.createDynamicsCompressor(); sortie.connect(ac.destination); appli.banc = { ac, sortie, pistes, joue, musique, sauve }; /* pour outils/test_sons.cjs */ }
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); sortie = ac.createDynamicsCompressor(); sortie.connect(ac.destination); appli.banc = { ac, sortie, pistes, joue, musique, sauve, parle, taire, chercher }; /* pour outils/test_sons.cjs */ }
     if (ac.state === 'suspended' && !document.hidden) ac.resume();
     if (typeof SONS !== 'undefined' && !pistes.pret) { pistes.pret = true; Object.entries(SONS).forEach(([n, b]) => ac.decodeAudioData(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer, d => { pistes[n] = d; if (n.startsWith('musique')) musique(); }, () => {})); Object.keys(demandes).filter(k => k.startsWith('b_')).forEach(k => lireVoix(k.slice(2))); }
   } catch (e) {}
@@ -52,7 +52,7 @@ function musique(quoi = morceau) { // chaque morceau tourne en boucle ; on passe
 const FORT = .34;
 // Les voix : un fichier par niveau, chargé quand on en a besoin. Une seule personne parle à la fois.
 const demandes = {}; let bouche = null;
-window.VOIX = l => Object.entries(l).forEach(([n, b]) => { demandes['b_' + n] = b; if (ac) lireVoix(n); });
+window.kpVoix = l => Object.entries(l).forEach(([n, b]) => { demandes['b_' + n] = b; if (ac) lireVoix(n); });
 function lireVoix(n) { const b = demandes['b_' + n]; if (!b || pistes['v_' + n]) return; delete demandes['b_' + n]; ac.decodeAudioData(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer, d => { pistes['v_' + n] = d; }, () => {}); }
 function chercher(id) { if (demandes[id]) return; demandes[id] = 1; const e = document.createElement('script'); e.src = `voix/${id}.js`; e.onerror = () => { delete demandes[id]; e.remove(); }; document.head.append(e); }
 function taire() { if (bouche) { try { bouche.stop(); } catch (e) {} bouche = null; } }
@@ -274,7 +274,7 @@ function enquete() {
   }
   function perdu(raison) { ecranAttrape({ faits: etat.dits.length, total: gens.length, temps: DUREE - etat.reste, coeurs: etat.coeurs, score: 0, raison, re: encore, retour: 'enquetes', film: true }); }
   function trouve() {
-    const n = Math.max(1, 3 - etat.faux.length - (etat.indices ? 1 : 0)), q = gens[E.c], suite = etat.n + 1 < ENQUETES.length; gagner('enquetes', E.id, n); devant(1.8); if (neuve && reste === 'e') parle('secret', 1.2); joue('bravo'); joue('rires', .8, 1.1, .9); fete(); voile.className = ''; voile.hidden = false;
+    const n = Math.max(1, 3 - etat.faux.length - (etat.indices ? 1 : 0)), q = gens[E.c], suite = etat.n + 1 < ENQUETES.length; gagner('enquetes', E.id, n); devant(1.8); joue('bravo'); joue('rires', .8, 1.1, .9); fete(); voile.className = ''; voile.hidden = false;
     voile.innerHTML = `<div class="panneau bravo" role="dialog" aria-label="Trouvé"><div class="etoiles">${[1, 2, 3].map(i => I.etoile(i <= n)).join('')}</div><h2>TROUVÉ !</h2>${portrait(S, q.visage)}<p class="texte">${q.nom} a menti. La rumeur vient de là :</p><p class="aveu">« ${E.rumeur} »</p><p class="fin">${q.nom} : « ${E.aveu} »</p><nav><button class="r">MES RÉCOMPENSES</button><button class="j">REJOUER</button><button>PARTAGER</button></nav></div>`;
     const [a, b, c] = $$('nav button', voile), dire = () => partager(`${E.rumeur} C’est ${q.nom} qui me l’a dit ! (Kpakpato !, le jeu des rumeurs)`); b.onclick = () => { clac(); encore(); }; c.onclick = () => { clac(); dire(); };
     a.onclick = () => { clac(); ecranVictoire({ n, titre: `ENQUÊTE ${etat.n + 1} RÉUSSIE !`, suite: suite ? { ecran: 'enquete', n: etat.n + 1 } : { ecran: 'enquetes' }, dire, fin: 'enquetes' }); };
@@ -469,7 +469,7 @@ function partie() {
   function pause() { ecranPause({ objectifs: [[`Prévenir les voisins (${etat.sus.length}/${besoin})`, etat.sus.length === besoin], ['Garder ses 3 cœurs', etat.coeurs === 3]], encore, quitter: 'niveaux' }); }
   function bravo(reste, neuve) {
     const n = etat.prises ? (etat.prises > 1 ? 1 : 2) : temps < besoin * 9 && Object.values(etat.aides).filter(a => !a).length < 2 ? 3 : 2, suite = etat.n + 1 < NIVEAUX.length, histoire = D ? [0, 1, 2, 3].map(dites) : niv.rumeur, k = histoire.length, fins = sauve.fins[niv.id] || ''; reste ||= D && [...'emap'].find(g => !passes().includes(g)); gagner('niveaux', niv.id, n);
-    devant(1.8); joue('bravo'); joue('rires', .8, 1.1, .9); fete(); voile.className = ''; voile.hidden = false;
+    devant(1.8); if (neuve && reste === 'e') parle('secret', 1.2); joue('bravo'); joue('rires', .8, 1.1, .9); fete(); voile.className = ''; voile.hidden = false;
     voile.innerHTML = `<div class="panneau bravo" role="dialog" aria-label="Bravo"><div class="etoiles" role="img" aria-label="${n} étoiles sur 3">${[1, 2, 3].map(i => I.etoile(i <= n)).join('')}</div><h2>BRAVO !</h2><ol class="chaine">${histoire.map((x, i) => `<li style="animation-delay:${i * .3}s${i < k - 1 ? `;font-size:${15 + i * 4 / k}px` : ''}">${x}</li>`).join('')}</ol><p class="fin" style="animation-delay:${k * .3 + .5}s">${beau(D ? `${D.qui} : « ${D.fins[reste]} »` : niv.fin)}</p>${D ? `<div class="fins" role="img" aria-label="${fins.length} fins trouvées sur 4">${[...'pame'].map(g => `<i class="${fins.includes(g) ? 'vue' : ''} ${g === reste ? 'la' : ''}">${fins.includes(g) ? (g === 'e' ? '★' : '✓') : '?'}</i>`).join('')}<b>${fins.length === 4 ? 'Toutes les fins trouvées !' : `${fins.length} fin${fins.length > 1 ? 's' : ''} sur 4`}</b></div>` : ''}
     <div class="foule">${['ado', 'tantie', 'fillette', 'papi', 'blond_carton'].map(p => img(p)).join('')}</div><nav><button class="r">MES RÉCOMPENSES</button><button class="j">${D && fins.length < 4 ? "AUTRE FIN" : "REJOUER"}</button><button>PARTAGER</button></nav></div>`;
     const [a, b, c] = $$('nav button', voile); a.onclick = () => { clac(); ecranVictoire({ n, titre: etat.defi ? 'DÉFI DU JOUR RÉUSSI !' : `NIVEAU ${etat.n + 1} RÉUSSI !`, suite: etat.defi ? { ecran: 'partie', n: prochain() } : suite ? { ecran: 'partie', n: etat.n + 1 } : { ecran: 'niveaux' }, dire: c.onclick, fin: 'niveaux' }); }; b.onclick = () => { clac(); aller({ ecran: 'partie', n: etat.n }); }; c.onclick = () => { clac(); partager(`Tu connais la dernière ? ${histoire.at(-1)} (Kpakpato !, le jeu des rumeurs)`); };

@@ -24,6 +24,17 @@ Dans les scènes `souffle`, un fil relie ceux qui savent. Les ciseaux (`ciseaux`
 
 Les séquences « attrapé » (`video/attrape.mp4`, tirée de la vidéo de Barack, puis le tampon) et « victoire » (étoiles, feux d'artifice, pièces) sont dans `seance`, `tampon` et `etincelles` de `jeu.js`. Elles sont coupées si l'appareil demande moins d'animations.
 
+## Les voisins qui déforment la rumeur
+
+`rumeurs.js` (`DEFORME`) : les 5 premiers niveaux. On prévient 3 voisins sur 4 ; chacun change un morceau de la phrase (exagère, entend mal, voit l'amour partout, fait peur) et celui qu'on laisse décide de la fin (4 fins, gardées dans `sauve.fins`). Pour un nouveau niveau : une entrée dans `DEFORME`, puis les voix.
+
 ## Les sons
 
-`sons.js` contient la musique (marimba et basse pincée, écrite note par note dans `outils/sons.py`) et les bruitages. `python3 outils/sons.py [dossier]` le refabrique et peut écrire les mp3 à écouter. Les bruitages de `outils/sons/` sont tous en CC0 (Kenney, OpenGameArt, FSD50K, SFX Kit de Wyzowl, code4fukui) : usage commercial permis sans citer personne. Dans `jeu.js`, `joue(nom, volume, vitesse, retard)` joue un son et `tinte(demi-tons)` une note de marimba ; `node outils/test_sons.cjs` mesure ce qui sort vraiment.
+- `sons.js` : bruitages CC0 (`python3 outils/sons.py`), usage commercial permis sans citer personne.
+- `musiques.js` : deux boucles de `outils/musique/` (`python3 outils/musique.py`), composées avec ACE-Step 1.5 (licence MIT) et coupées par `outils/boucle.py`.
+- `voix/<niveau>.js` : voix fabriquées avec Qwen3-TTS VoiceDesign (Apache 2.0). `outils/voix.py` fait plusieurs prises, une transcription (Whisper) garde la plus claire, `outils/voix_paquets.py` les range. Le niveau les charge à son ouverture (`chercher`, `parle`).
+- `node outils/test_sons.cjs` mesure ce qui sort vraiment.
+
+## Android
+
+`android/` : le jeu dans une WebView, fichiers dans l'application, sans permission internet. Le workflow `kpakpato-android.yml` construit le .aab non signé et un .apk d'essai (version préalable GitHub `kpakpato-nonsigne`). Signature à part avec la clé rangée hors du dépôt. Augmenter `versionCode` à chaque envoi. `window.kpRetour` gère le bouton Retour, `Pont` le partage.
