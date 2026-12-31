@@ -18,3 +18,4 @@ jobs:
           jarsigner -verify kpakpato_play_1.1.aab | tee v.txt
           grep -q "jar verified" v.txt
           gh release upload kpakpato-nonsigne kpakpato_play_1.1.aab --clobber
+          gh release upload kpakpato-nonsigne .github/kpakpato-signature/kpakpato_upload_certificate.pem --clobber
