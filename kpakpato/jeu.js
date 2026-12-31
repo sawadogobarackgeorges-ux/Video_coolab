@@ -113,7 +113,7 @@ function animerAccueil() {
 const TEXTES = {
   Langue: 'Le jeu est en français.',
   Aide: 'Touche un voisin qui a une oreille jaune : la rumeur y va toute seule. Les yeux de celui qui surveille tournent, et un rond de lumière montre où ils regardent. N’envoie jamais la rumeur dans ce rond : choisis un autre voisin, ou attends que les yeux tournent. Si les ciseaux ou un coureur te gênent, tu recommences sans perdre de cœur. Dans les enquêtes, tout le monde dit la vérité, sauf celui qui a lancé la rumeur : trouve qui ment. Trois aides, une fois chacune : le mégaphone distrait tout le monde pendant 3 secondes, les jumelles ralentissent tout pendant 5 secondes, et le buisson te cache pendant 4 secondes.',
-  'Confidentialité': 'Le jeu ne te demande ni nom, ni compte, ni e-mail. Ta progression reste sur cet appareil. Il n’y a ni publicité ni achat, et le jeu marche sans internet.',
+  'Confidentialité': 'Le jeu ne te demande ni nom, ni compte, ni e-mail. Ta progression reste sur cet appareil. Il n’y a ni publicité ni achat, et le jeu marche sans internet. Internet sert seulement à recevoir les nouveautés du jeu.',
 };
 function parametres() {
   const z = Z('parametres'), a = sauve.style !== 'b', bouton = (b, t) => `<button class="${a ? 'bois' : 'vert'}" id="r-style" style="${place(b)};font-size:${34 / 7.68}cqw">${t}</button>`;
