@@ -3,7 +3,7 @@ const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [..
 const appli = $('#appli'), voile = $('#voile'), CLE = 'kpakpato-1';
 
 /* ---------- Sauvegarde sur l'appareil ---------- */
-let sauve = { niveaux: {}, son: true, musique: true, vibration: true, style: 'c', heros: 'garcon', amis: [], pieces: 0, trophees: 0, enquetes: {}, tenue: {}, placard: [] };
+let sauve = { niveaux: {}, son: true, musique: true, vibration: true, style: 'c', heros: 'garcon', amis: [], pieces: 0, trophees: 0, enquetes: {}, tenue: {}, placard: [], fins: {} };
 try {
   const s = JSON.parse(localStorage.getItem(CLE) || '{}'); sauve = { ...sauve, ...s };
   if (s.niveaux && s.pieces === undefined) sauve.pieces = Object.values(s.niveaux).reduce((a, b) => a + b, 0) * 80; // ceux qui jouaient avant les pièces
@@ -40,18 +40,30 @@ function reveiller() { // le navigateur n'autorise le son qu'après un toucher
   try {
     if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); sortie = ac.createDynamicsCompressor(); sortie.connect(ac.destination); appli.banc = { ac, sortie, pistes, joue, musique, sauve }; /* pour outils/test_sons.cjs */ }
     if (ac.state === 'suspended' && !document.hidden) ac.resume();
-    if (typeof SONS !== 'undefined' && !pistes.pret) { pistes.pret = true; Object.entries(SONS).forEach(([n, b]) => ac.decodeAudioData(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer, d => { pistes[n] = d; if (n === 'musique') musique(); }, () => {})); }
+    if (typeof SONS !== 'undefined' && !pistes.pret) { pistes.pret = true; Object.entries(SONS).forEach(([n, b]) => ac.decodeAudioData(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer, d => { pistes[n] = d; if (n.startsWith('musique')) musique(); }, () => {})); Object.keys(demandes).filter(k => k.startsWith('b_')).forEach(k => lireVoix(k.slice(2))); }
   } catch (e) {}
 }
-function musique() { // la boucle tourne toujours, son volume suit le réglage
-  if (!pistes.musique) return;
-  if (!fond) { fond = ac.createGain(); fond.gain.value = 0; fond.connect(sortie); const s = ac.createBufferSource(); s.buffer = pistes.musique; s.loop = true; [s.loopStart, s.loopEnd] = BOUCLE; s.connect(fond); s.start(0, BOUCLE[0]); }
-  fond.gain.cancelScheduledValues(ac.currentTime); fond.gain.setTargetAtTime(sauve.musique ? .3 : 0, ac.currentTime, .25);
+let morceau = '';
+function musique(quoi = morceau) { // chaque morceau tourne en boucle ; on passe de l'un à l'autre en fondu
+  morceau = quoi || 'accueil'; if (!ac || !pistes.pret) return; const b = pistes['musique_' + morceau], a = ac.currentTime;
+  if (fond?.quoi !== morceau && b) { if (fond) { const v = fond; v.gain.cancelScheduledValues(a); v.gain.setTargetAtTime(0, a, .3); v.source.stop(a + 2); } fond = ac.createGain(); fond.quoi = morceau; fond.gain.value = 0; fond.connect(sortie); const q = fond.source = ac.createBufferSource(); q.buffer = b; q.loop = true; [q.loopStart, q.loopEnd] = BOUCLES[morceau]; q.connect(fond); q.start(0, q.loopStart); }
+  if (fond) { fond.gain.cancelScheduledValues(a); fond.gain.setTargetAtTime(sauve.musique ? FORT : 0, a, .25); }
+}
+const FORT = .34;
+// Les voix : un fichier par niveau, chargé quand on en a besoin. Une seule personne parle à la fois.
+const demandes = {}; let bouche = null;
+window.VOIX = l => Object.entries(l).forEach(([n, b]) => { demandes['b_' + n] = b; if (ac) lireVoix(n); });
+function lireVoix(n) { const b = demandes['b_' + n]; if (!b || pistes['v_' + n]) return; delete demandes['b_' + n]; ac.decodeAudioData(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer, d => { pistes['v_' + n] = d; }, () => {}); }
+function chercher(id) { if (demandes[id]) return; demandes[id] = 1; const e = document.createElement('script'); e.src = `voix/${id}.js`; e.onerror = () => { delete demandes[id]; e.remove(); }; document.head.append(e); }
+function taire() { if (bouche) { try { bouche.stop(); } catch (e) {} bouche = null; } }
+function parle(n, retard = 0) { // renvoie la durée de la phrase, même si le son est coupé
+  taire(); const d = pistes['v_' + n]; if (!d) return 0; if (!sauve.son || ac.state !== 'running') return d.duration + retard;
+  const q = bouche = ac.createBufferSource(), g = ac.createGain(); q.buffer = d; g.gain.value = 1; q.connect(g).connect(sortie); q.start(ac.currentTime + retard); devant(d.duration + retard); return d.duration + retard;
 }
 function joue(nom, v = 1, r = 1, t = 0) {
   if (!sauve.son || !pistes[nom] || ac.state !== 'running') return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = pistes[nom]; s.playbackRate.value = r; g.gain.value = v; s.connect(g).connect(sortie); s.start(ac.currentTime + t);
 }
-function devant(d) { if (fond && sauve.son && sauve.musique) { const a = ac.currentTime; fond.gain.cancelScheduledValues(a); fond.gain.setTargetAtTime(.07, a, .05); fond.gain.setTargetAtTime(.3, a + d, .5); } } // la musique baisse pour laisser passer un air
+function devant(d) { if (fond && sauve.son && sauve.musique) { const a = ac.currentTime; fond.gain.cancelScheduledValues(a); fond.gain.setTargetAtTime(.1, a, .05); fond.gain.setTargetAtTime(FORT, a + d, .5); } } // la musique baisse pour laisser passer un air
 const tinte = (demi, v = .6, t = 0) => joue('lame', v, 2 ** (demi / 12), t), clac = () => joue('clic'), vibre = m => sauve.vibration && navigator.vibrate?.(m);
 const MONTEE = [0, 2, 4, 7, 9, 12, 14, 16, 19]; // chaque voisin fait monter la rumeur d'une note, un sur deux pouffe
 const rire = n => { const k = Math.min(n, 8); tinte(MONTEE[k - 1]); tinte(MONTEE[k], .6, .11); if (n % 2 === 0) joue('rire', .7, .92 + Math.random() * .2, .2); };
@@ -62,9 +74,9 @@ document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? 
 let etat, boucle, obs, minut, vie = null;
 function mot(t) { const m = $('#mot'); m.textContent = t; m.classList.add('oui'); clearTimeout(minut); minut = setTimeout(() => m.classList.remove('oui'), 2300); }
 function fermer() { voile.hidden = true; voile.className = ''; voile.innerHTML = ''; }
-function aller(e) { $('#mot').classList.remove('oui'); cancelAnimationFrame(boucle); obs?.disconnect(); vie?.finir(); vie = null; fermer(); etat = e; ({ accueil, parametres, niveaux, personnages, partie, tableau, vestiaire, enquetes, enquete })[e.ecran](); }
+function aller(e) { $('#mot').classList.remove('oui'); cancelAnimationFrame(boucle); obs?.disconnect(); vie?.finir(); vie = null; taire(); fermer(); etat = e; musique(['partie', 'enquete'].includes(e.ecran) ? 'jeu' : 'accueil'); ({ accueil, parametres, niveaux, personnages, partie, tableau, vestiaire, enquetes, enquete })[e.ecran](); }
 const lier = (s, f, e = appli) => $$(s, e).forEach(b => b.onclick = v => { clac(); f(b, v); });
-async function partager(t) { try { await navigator.clipboard.writeText(t); mot('Rumeur copiée ! Colle-la dans WhatsApp.'); } catch (e) { mot(t); } }
+async function partager(t) { if (window.Pont) return Pont.partager(t); try { await navigator.clipboard.writeText(t); mot('Rumeur copiée ! Colle-la dans WhatsApp.'); } catch (e) { mot(t); } }
 
 const styleDe = n => ZONES[sauve.style][n] ? sauve.style : 'a', dessin = n => `ecran_${styleDe(n)}_${n}`, Z = n => ZONES[styleDe(n)][n], nb = n => n.toLocaleString('fr-FR'), somme = () => Object.values(sauve.niveaux).reduce((a, b) => a + b, 0);
 const jour = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }, duJour = () => Math.imul(jour(), 2654435761) % NIVEAUX.length;
@@ -101,7 +113,7 @@ function animerAccueil() {
 const TEXTES = {
   Langue: 'Le jeu est en français.',
   Aide: 'Touche un voisin qui a une oreille jaune : la rumeur y va toute seule. Les yeux de celui qui surveille tournent, et un rond de lumière montre où ils regardent. N’envoie jamais la rumeur dans ce rond : choisis un autre voisin, ou attends que les yeux tournent. Si les ciseaux ou un coureur te gênent, tu recommences sans perdre de cœur. Dans les enquêtes, tout le monde dit la vérité, sauf celui qui a lancé la rumeur : trouve qui ment. Trois aides, une fois chacune : le mégaphone distrait tout le monde pendant 3 secondes, les jumelles ralentissent tout pendant 5 secondes, et le buisson te cache pendant 4 secondes.',
-  'Confidentialité': 'Le jeu ne te demande ni nom, ni compte, ni e-mail. Ta progression reste sur cet appareil.',
+  'Confidentialité': 'Le jeu ne te demande ni nom, ni compte, ni e-mail. Ta progression reste sur cet appareil. Il n’y a ni publicité ni achat, et le jeu marche sans internet.',
 };
 function parametres() {
   const z = Z('parametres'), a = sauve.style !== 'b', bouton = (b, t) => `<button class="${a ? 'bois' : 'vert'}" id="r-style" style="${place(b)};font-size:${34 / 7.68}cqw">${t}</button>`;
@@ -262,7 +274,7 @@ function enquete() {
   }
   function perdu(raison) { ecranAttrape({ faits: etat.dits.length, total: gens.length, temps: DUREE - etat.reste, coeurs: etat.coeurs, score: 0, raison, re: encore, retour: 'enquetes', film: true }); }
   function trouve() {
-    const n = Math.max(1, 3 - etat.faux.length - (etat.indices ? 1 : 0)), q = gens[E.c], suite = etat.n + 1 < ENQUETES.length; gagner('enquetes', E.id, n); devant(1.8); joue('bravo'); joue('rires', .8, 1.1, .9); fete(); voile.className = ''; voile.hidden = false;
+    const n = Math.max(1, 3 - etat.faux.length - (etat.indices ? 1 : 0)), q = gens[E.c], suite = etat.n + 1 < ENQUETES.length; gagner('enquetes', E.id, n); devant(1.8); if (neuve && reste === 'e') parle('secret', 1.2); joue('bravo'); joue('rires', .8, 1.1, .9); fete(); voile.className = ''; voile.hidden = false;
     voile.innerHTML = `<div class="panneau bravo" role="dialog" aria-label="Trouvé"><div class="etoiles">${[1, 2, 3].map(i => I.etoile(i <= n)).join('')}</div><h2>TROUVÉ !</h2>${portrait(S, q.visage)}<p class="texte">${q.nom} a menti. La rumeur vient de là :</p><p class="aveu">« ${E.rumeur} »</p><p class="fin">${q.nom} : « ${E.aveu} »</p><nav><button class="r">MES RÉCOMPENSES</button><button class="j">REJOUER</button><button>PARTAGER</button></nav></div>`;
     const [a, b, c] = $$('nav button', voile), dire = () => partager(`${E.rumeur} C’est ${q.nom} qui me l’a dit ! (Kpakpato !, le jeu des rumeurs)`); b.onclick = () => { clac(); encore(); }; c.onclick = () => { clac(); dire(); };
     a.onclick = () => { clac(); ecranVictoire({ n, titre: `ENQUÊTE ${etat.n + 1} RÉUSSIE !`, suite: suite ? { ecran: 'enquete', n: etat.n + 1 } : { ecran: 'enquetes' }, dire, fin: 'enquetes' }); };
@@ -286,9 +298,12 @@ function enquete() {
 /* ---------- Partie ---------- */
 // On touche un voisin : la rumeur y va toute seule. Les yeux du surveillant tournent ; il ne faut pas passer dans le rond de lumière, là où ils se posent.
 const OEIL = `<svg viewBox="-46 -30 92 60">${[-21, 21].map(x => `<g transform="translate(${x})"><ellipse rx="20" ry="24" fill="#fff" stroke="#2a1722" stroke-width="4.500"/><g class="pupille"><circle r="9.500" fill="#2a1722"/><circle cx="3" cy="-3.500" r="3" fill="#fff"/></g></g>`).join('')}</svg>`;
+const beau = t => t.replace(/ ([?!:»])/g, '\u00a0$1').replace(/« /g, '«\u00a0'); // la ponctuation ne passe pas seule à la ligne
+const souligner = (t, avant) => { const a = avant.toLowerCase().match(/[^\s,.!]+/g) || []; return beau(avant ? t.replace(/[^\s,.!]+/g, m => a.includes(m.toLowerCase()) ? m : `<em>${m}</em>`).replace(/<\/em> <em>/g, ' ') : t); }; // les mots qui viennent de changer
+const GENRE = { e: '<b class="g">×10</b>', m: '<b class="g">?!</b>', a: ic('<path d="M12 21C4 15 2 11 2 7.500A5 5 0 0 1 12 6a5 5 0 0 1 10 1.500C22 11 20 15 12 21z" fill="#fff" stroke="#2a1722" stroke-width="1.800"/>'), p: ic('<path d="M4 21V11a8 8 0 0 1 16 0v10l-3-2-2.500 2L12 19l-2.500 2L7 19z" fill="#fff" stroke="#2a1722" stroke-width="1.800"/><circle cx="9" cy="11" r="1.700" fill="#2a1722"/><circle cx="15" cy="11" r="1.700" fill="#2a1722"/>') };
 const nomDe = s => s.nom || (GENS[s[0]] || [])[2] || '';
 function partie() {
-  const niv = NIVEAUX[etat.n], n = preparer(niv), { L, H } = n, nuit = niv.nuit, tous = [niv.depart, ...niv.amis], tetes = tous.map(visage), buts = tous.map(butDe), passants = niv.o || [], present = [...tous.map(s => s[0]), ...niv.v.map(v => v.s[0]), ...passants.map(o => o.s[0])], heros = present.includes(sauve.heros) ? niv.heros || 'garcon' : sauve.heros, ciseaux = niv.ciseaux || [], regards = niv.v.map((_, i) => veille(etat.n, i, tous.length));
+  const niv = NIVEAUX[etat.n], D = DEFORME[niv.id], besoin = D ? 3 : niv.amis.length, genre = i => D.gens[niv.amis[i].nom][0], passes = () => etat.sus.map(genre), dites = k => D ? phrase(D, passes().slice(0, k ?? 9)) : niv.rumeur[etat.sus.length], n = preparer(niv), { L, H } = n, nuit = niv.nuit, tous = [niv.depart, ...niv.amis], tetes = tous.map(visage), buts = tous.map(butDe), passants = niv.o || [], present = [...tous.map(s => s[0]), ...niv.v.map(v => v.s[0]), ...passants.map(o => o.s[0])], heros = present.includes(sauve.heros) ? niv.heros || 'garcon' : sauve.heros, ciseaux = niv.ciseaux || [], regards = niv.v.map((_, i) => veille(etat.n, i, tous.length));
   Object.assign(etat, { sus: [], coeurs: 3, prises: 0, aides: { amp: 1, obs: 1, cac: 1 }, ...etat }); // sus = voisins prévenus, dans l'ordre
   const boite = (s, c = '', d = '', dans = '') => { const [x, y, l, h] = cadre(s); return `<div class="perso ${c}" ${d} style="left:${x / L * 100}%;top:${y / H * 100}%;width:${l / L * 100}%;height:${h / H * 100}%;z-index:${Math.round(s[2])}">${dans || img(s[0])}</div>`; };
   const marcheur = (p, t = {}) => { const [y, x] = JAMBES[p].map(v => v * 100); const v = habit(p, t); return `<i class="ombre"></i>${img(v, `class="jambe" style="clip-path:inset(${y - 5}% ${100 - x}% 0 0)"`)}${img(v, `class="jambe" style="clip-path:inset(${y - 5}% 0 0 ${x}%)"`)}${img(v, `class="corps" style="clip-path:inset(0 0 ${100 - y}% 0)"`)}<div class="corps habille">${t.tete || t.visage || t.objet ? accessoires(p, t) : ''}</div>`; };
@@ -319,11 +334,11 @@ function partie() {
     const k = 27 / d; b.innerHTML = img(im, `style="width:${lg * k}cqh;left:calc(50cqw - ${x * k}cqh);top:calc(52cqh - ${y * k}cqh)"`);
   }
   function dire(saut) {
-    const b = $('.bulle'); $('span', b).textContent = niv.rumeur[etat.sus.length]; $('.coeurs', b).outerHTML = coeurs(etat.coeurs); if (saut) { b.classList.remove('saute'); void b.offsetWidth; b.classList.add('saute'); }
+    const b = $('.bulle'); $('span', b).innerHTML = D ? souligner(dites(), etat.sus.length ? dites(etat.sus.length - 1) : dites()) : dites(); $('.coeurs', b).outerHTML = coeurs(etat.coeurs); if (saut) { b.classList.remove('saute'); void b.offsetWidth; b.classList.add('saute'); }
     $$('.ami').forEach(a => a.classList.toggle('su', a.dataset.i === '0' || etat.sus.includes(a.dataset.i - 1)));
     points.slice(0, tous.length).forEach((p, i) => { const su = !i || etat.sus.includes(i - 1), d = mesures[i][2]; p.dy = -d * (su ? .16 : .06); p.w = su ? 5 + i * .3 : 1.6 + i * .23; });
-    $('#badges').innerHTML = niv.amis.map((a, i) => { const su = etat.sus.includes(i), p = oreilles[i + 1]; return `<div class="badge ${su ? 'ok' : i === cible ? 'vise' : ''}" style="width:${taille(mesures[i + 1][2]) / L * 100}%;left:${p[0] / L * 100}%;top:${p[1] / H * 100}%">${su ? I.ok : I.oreille}</div>`; }).join('');
-    for (const k of ['amp', 'obs', 'cac']) $('#' + k).disabled = !etat.aides[k]; const q = Math.round(etat.sus.length / niv.amis.length * 100); $('.jauge i').style.width = q + '%'; $('.jauge b').textContent = `RUMEUR : ${q} %`;
+    $('#badges').innerHTML = niv.amis.map((a, i) => { const su = etat.sus.includes(i), p = oreilles[i + 1]; return `<div class="badge ${D ? 'g' + genre(i) : ''} ${su ? 'ok' : i === cible ? 'vise' : ''}" style="width:${taille(mesures[i + 1][2]) / L * 100}%;left:${p[0] / L * 100}%;top:${p[1] / H * 100}%">${su ? I.ok : D ? GENRE[genre(i)] : I.oreille}</div>`; }).join('');
+    for (const k of ['amp', 'obs', 'cac']) $('#' + k).disabled = !etat.aides[k]; const q = Math.round(etat.sus.length / besoin * 100); $('.jauge i').style.width = q + '%'; $('.jauge b').textContent = `RUMEUR : ${q} %`;
   }
   function surveiller(ps) { // où va chaque regard ; les pupilles tournent vers lui ; en gros plan, celui qui surveille et celui qu'il regarde
     const L_ = regards.map((f, i) => { const { de, vers, k } = f(t), m = (a, b) => a + (b - a) * k; return { i, vers, k, x: m(lieux[de][0], lieux[vers][0]), y: m(lieux[de][1], lieux[vers][1]), r: m(ronds[de], ronds[vers]) }; });
@@ -333,7 +348,7 @@ function partie() {
     return L_;
   }
   function montrer(q, p) {
-    const v = niv.v[q.i], s = tous[q.vers], [x, y, d] = mesures[q.vers]; portrait($('.qui'), s, [x, y + d, d]); $('.qui figcaption').textContent = nomDe(s);
+    const v = niv.v[q.i], s = tous[q.vers], [x, y, d] = mesures[q.vers]; portrait($('.qui'), s, [x, y + d, d]); $('.qui figcaption').textContent = nomDe(s) + (D && q.vers ? ' ' + GENRES[genre(q.vers - 1)][0] : '');
     if (!vics[q.i]) portrait($('.garde'), v, [p.x, p.y, Math.max(26, p.e * 2.3)]); else { const w = [v.s[0], p.px, p.py, v.s[3]], [a, b, l, h] = cadre(w), f = GENS[v.s[0]]; portrait($('.garde'), w, [a + l * f[0], b + h * f[1], h * .2]); }
   }
   function fil() { // un fil de laine noué de bouche en bouche, qui pend un peu
@@ -388,12 +403,12 @@ function partie() {
     if (cache) { touffe.style.width = n.hh * (n.souffle ? 1.5 : 1.6) / L * 100 + '%'; touffe.style.left = (n.souffle ? bx : hx) / L * 100 + '%'; touffe.style.top = (n.souffle ? by + 6 : hy + 14) / H * 100 + '%'; }
   }
   function attrape(i) { // vu : on revient chez le dernier voisin et on continue tout de suite ; l'écran « attrapé » ne vient que sans cœurs
-    etat.coeurs--; etat.prises++; envol = false; vu = i; fige = 1; vibre([40, 40, 40]); [4, 0, -5].forEach((d, k) => tinte(d, .5, k * .14)); aire.dataset.humeur = 2; dire();
+    etat.coeurs--; etat.prises++; envol = false; vu = i; fige = 1; vibre([40, 40, 40]); [4, 0, -5].forEach((d, k) => tinte(d, .5, k * .14)); if (D) parle(etat.coeurs ? 'vu' : 'perdu', .1); aire.dataset.humeur = 2; dire();
     if (etat.coeurs > 0) dit('Oh non, les yeux ont vu la rumeur ! Envoie-la quand ils regardent ailleurs.', 2600);
     setTimeout(() => { if (etat.ecran !== 'partie' || !sc.isConnected) return; delete aire.dataset.humeur; if (etat.coeurs > 0) { revenir(); dire(); } else pris(); }, 900);
   }
   const revenir = () => { r = [...abri]; mou = null; route = null; cible = null; envol = false; }, encore = () => aller({ ecran: 'partie', n: etat.n, defi: etat.defi });
-  function pris() { ecranAttrape({ faits: etat.sus.length, total: niv.amis.length, temps, coeurs: 0, score: etat.sus.length * 250, raison: 'Plus de cœurs : le niveau recommence.', re: encore, retour: 'niveaux', pause, film: true }); }
+  function pris() { ecranAttrape({ faits: etat.sus.length, total: besoin, temps, coeurs: 0, score: etat.sus.length * 250, raison: 'Plus de cœurs : le niveau recommence.', re: encore, retour: 'niveaux', pause, film: true }); }
   const vuPar = c => distrait || cache ? undefined : regards.findIndex(f => { const q = f(t); return q.vers === c + 1 && q.k > .6; }); // seul compte le voisin à qui on l'envoie, au moment où il écoute
   function avancer(dt) { // vers l'anneau s'il y en a un, sinon vers le voisin choisi ; renvoie vrai si on a bougé
     const an = anneau(), c = cible; const cle = an ? 'a' + etat.enfiles : c, but = an ? [an.x, an.y + n.corps - 30] : buts[c + 1]; if (route?.cle !== cle) route = { cle, pts: n.souffle ? [but] : trajet(r, but, n) };
@@ -403,10 +418,25 @@ function partie() {
     if (!route.pts.length) {
       route = null; if (an) { etat.enfiles++; etat.noeuds.push([an.x, an.y]); mou = null; joue('anneau'); vibre(20); }
       else if (vuPar(c) >= 0) return attrape(vuPar(c));
-      else { etat.sus.push(c); cible = null; etat.noeuds.push(cous[c + 1]); etat.foyer = buts[c + 1]; abri = [...r]; envol = false; $('.conseil')?.remove(); mou = null; rire(etat.sus.length); vibre(25); if (etat.sus.length === niv.amis.length) { fini = true; setTimeout(() => { if (sc.isConnected) bravo(); }, 900); } }
+      else { etat.sus.push(c); cible = null; etat.noeuds.push(cous[c + 1]); etat.foyer = buts[c + 1]; abri = [...r]; envol = false; $('.conseil')?.remove(); mou = null; rire(etat.sus.length); vibre(25); const der = etat.sus.length === besoin; if (der) fini = true; if (D) reagir(c, der); else { eclats(c + 1); if (der) setTimeout(() => { if (sc.isConnected) bravo(); }, 900); } }
       dire(!an);
     }
     return true;
+  }
+  // Les sensations : une onde sous le doigt, des étoiles et un petit sursaut de l'image quand un voisin apprend la nouvelle.
+  function onde(x, y) { const e = document.createElement('i'); e.className = 'onde'; e.style.cssText = `left:${x / L * 100}%;top:${y / H * 100}%`; $('.dessus').append(e); setTimeout(() => e.remove(), 500); }
+  function eclats(i) { if (CALME) return; const [x, y, d] = mesures[i]; for (let k = 0; k < 9; k++) { const e = document.createElement('i'), a = k / 9 * 6.283, q = 70 + Math.random() * 60; e.className = 'eclat'; e.style.cssText = `left:${x / L * 100}%;top:${(y + d) / H * 100}%;--x:${Math.cos(a) * q}px;--y:${Math.sin(a) * q}px;background:${['#ffc21a', '#ff5a4d', '#fff'][k % 3]}`; $('.dessus').append(e); setTimeout(() => e.remove(), 700); } sc.classList.remove('sursaut'); void sc.offsetWidth; sc.classList.add('sursaut'); }
+  function reagir(c, der) { // le voisin répète à sa façon : sa voix, sa bulle, puis la phrase change en haut
+    const g = genre(c), [x, y, d] = mesures[c + 1], long = Math.max(1.5, parle(`${niv.id}_${g}`, .25)), e = document.createElement('div'), haut = y > H * .3; $$('.replique').forEach(q => q.remove()); eclats(c + 1);
+    e.className = `replique ${haut ? '' : 'sous'}`; e.innerHTML = `<b>${beau(D.gens[niv.amis[c].nom][1])}</b>`; e.style.cssText = `left:${Math.max(21, Math.min(79, x / L * 100))}%;top:${(haut ? y - 8 : y + d * 2.3) / H * 100}%`; $('.dessus').append(e);
+    setTimeout(() => e.remove(), long * 1000 + 250); if (der) setTimeout(() => { if (sc.isConnected) finale(); }, long * 1000 + 350);
+  }
+  function finale() { // la rumeur arrive chez celui dont on parle, puis il répond
+    const reste = [...'emap'].find(g => !passes().includes(g)), deja = sauve.fins[niv.id] || '', neuve = !deja.includes(reste), p = pose(niv.v[0], t), v = niv.v[0], k = D.qui; if (neuve) { sauve.fins[niv.id] = deja + reste; garder(); }
+    const e = document.createElement('div'); e.className = 'finale'; e.innerHTML = `<p class="dite">${souligner(dites(), '')}</p><div class="tete"><div></div></div><p class="reponse" hidden><small>${k}</small>${beau(D.fins[reste])}</p><small class="passer">Toucher pour passer</small>`; aire.append(e);
+    const cote = Math.max(26, p.e * 2.3), z = 30 / cote; $('.tete>div', e).innerHTML = img(n.img, `style="width:${L * z}cqh;left:calc(50cqw - ${p.x * z}cqh);top:calc(50cqh - ${p.y * z}cqh)"`);
+    let etape = 0, min; const suite = () => { clearTimeout(min); if (!e.isConnected) return; etape++; if (etape === 1) { $('.reponse', e).hidden = false; e.classList.add('repond'); joue('non', .35); vibre([30, 60, 30]); min = setTimeout(suite, Math.max(2.4, parle(`${niv.id}_f${reste}`, .3) + .8) * 1000); } else { taire(); e.remove(); bravo(reste, neuve); } };
+    min = setTimeout(suite, Math.max(2.6, parle(`${niv.id}_r${reste}`, .2) + .5) * 1000); e.onpointerdown = q => { q.stopPropagation(); suite(); };
   }
   function tic(m) {
     boucle = requestAnimationFrame(tic); const dt = Math.min(.05, (m - der) / 1000 || 0); der = m; if (!voile.hidden) return;
@@ -416,7 +446,7 @@ function partie() {
     if (envol && !fige && !fini) {
       avancer(dt); const q = tenu(r, n), loin = Math.hypot(r[0] - abri[0], r[1] - abri[1]) > 40;
       if (envol && !fini) {
-        if (loin && os.some(o => heurte(o, ...r))) { revenir(); joue('non', .6); dit('Aïe, ça roule ! Laisse passer et recommence.'); dire(); } // pas de cœur perdu
+        if (!D && loin && os.some(o => heurte(o, ...r))) { revenir(); joue('non', .6); dit('Aïe, ça roule ! Laisse passer et recommence.'); dire(); } // pas de cœur perdu
         else if (loin && ciseaux.some(c => { const [a, b] = lame(c, t); return Math.hypot(q[0] - a, q[1] - b) < 46; })) {
           chute = { p: etat.noeuds.at(-1), q, m: creux(etat.noeuds.at(-1), q), t: 0 }; while (etat.enfiles && anneauAvant()) { etat.enfiles--; etat.noeuds.pop(); } joue('ciseaux', .7); revenir(); dit('Clac ! Les ciseaux ont coupé le fil. Recommence.'); dire();
         }
@@ -428,27 +458,36 @@ function partie() {
   function envoyer(i) { if (fini || fige || etat.sus.includes(i) || i === cible) return; cible = i; route = null; envol = true; temps ||= .001; $('.conseil')?.remove(); clac(); dire(); }
   aire.onpointerdown = e => {
     if (fini || !cam) return; const b = sc.getBoundingClientRect(), x = (e.clientX - b.left) / ech + cam[0], y = (e.clientY - b.top) / ech + cam[1];
-    let m = null; mesures.slice(1).forEach(([a, h, d], i) => { if (etat.sus.includes(i)) return; const [u, v] = oreilles[i + 1], c = lieux[i + 1], k = Math.min(Math.hypot(a - x, h + d - y), Math.hypot(u - x, v - y), Math.hypot(c[0] - x, c[1] - y)); if (k < Math.max(150, 85 / ech) && (!m || k < m[0])) m = [k, i]; }); if (m) envoyer(m[1]); else if (!envol) dit('Touche un voisin qui a une oreille jaune.');
+    const o = D && passants.findIndex((o, i) => { const [a, h, l, k] = cadre(passe(o, t).la ? [o.s[0], passe(o, t).x, o.s[2], o.s[3]] : [o.s[0], -9999, 0, 9]); return x > a - 40 && x < a + l + 40 && y > h - 40 && y < h + k + 40; });
+    if (o >= 0 && D && !distrait) { distrait = 4; parle('perroquet'); vibre([15, 30, 15]); mot('Le perroquet répète tout : le prof ne regarde que lui !'); onde(x, y); return; }
+    onde(x, y); let m = null; mesures.slice(1).forEach(([a, h, d], i) => { if (etat.sus.includes(i)) return; const [u, v] = oreilles[i + 1], c = lieux[i + 1], k = Math.min(Math.hypot(a - x, h + d - y), Math.hypot(u - x, v - y), Math.hypot(c[0] - x, c[1] - y)); if (k < Math.max(150, 85 / ech) && (!m || k < m[0])) m = [k, i]; }); if (m) envoyer(m[1]); else if (!envol) dit(D ? 'Touche un voisin pour lui raconter la rumeur.' : 'Touche un voisin qui a une oreille jaune.');
   };
   aire.oncontextmenu = e => e.preventDefault();
   lier('#ret', () => aller({ ecran: 'niveaux' })); lier('#pau', () => pause());
   const aide = (k, f) => lier('#' + k, () => { if (!etat.aides[k] || fini || fige) return; etat.aides[k]--; f(); dire(); });
   aide('amp', () => { distrait = 3; mot('« Regardez là-bas ! » Personne ne te voit pendant 3 secondes.'); }); aide('obs', () => { lent = 5; mot('Tu observes : tout ralentit pendant 5 secondes.'); }); aide('cac', () => { cache = 4; mot('Caché dans le buisson pendant 4 secondes !'); });
-  function pause() { ecranPause({ objectifs: [[`Prévenir les voisins (${etat.sus.length}/${niv.amis.length})`, etat.sus.length === niv.amis.length], ['Garder ses 3 cœurs', etat.coeurs === 3]], encore, quitter: 'niveaux' }); }
-  function bravo() {
-    const n = etat.prises ? (etat.prises > 1 ? 1 : 2) : temps < niv.amis.length * 9 && Object.values(etat.aides).filter(a => !a).length < 2 ? 3 : 2, suite = etat.n + 1 < NIVEAUX.length, k = niv.rumeur.length; gagner('niveaux', niv.id, n);
+  function pause() { ecranPause({ objectifs: [[`Prévenir les voisins (${etat.sus.length}/${besoin})`, etat.sus.length === besoin], ['Garder ses 3 cœurs', etat.coeurs === 3]], encore, quitter: 'niveaux' }); }
+  function bravo(reste, neuve) {
+    const n = etat.prises ? (etat.prises > 1 ? 1 : 2) : temps < besoin * 9 && Object.values(etat.aides).filter(a => !a).length < 2 ? 3 : 2, suite = etat.n + 1 < NIVEAUX.length, histoire = D ? [0, 1, 2, 3].map(dites) : niv.rumeur, k = histoire.length, fins = sauve.fins[niv.id] || ''; reste ||= D && [...'emap'].find(g => !passes().includes(g)); gagner('niveaux', niv.id, n);
     devant(1.8); joue('bravo'); joue('rires', .8, 1.1, .9); fete(); voile.className = ''; voile.hidden = false;
-    voile.innerHTML = `<div class="panneau bravo" role="dialog" aria-label="Bravo"><div class="etoiles" role="img" aria-label="${n} étoiles sur 3">${[1, 2, 3].map(i => I.etoile(i <= n)).join('')}</div><h2>BRAVO !</h2><ol class="chaine">${niv.rumeur.map((x, i) => `<li style="animation-delay:${i * .3}s${i < k - 1 ? `;font-size:${15 + i * 4 / k}px` : ''}">${x}</li>`).join('')}</ol><p class="fin" style="animation-delay:${k * .3 + .5}s">${niv.fin}</p>
-    <div class="foule">${['ado', 'tantie', 'fillette', 'papi', 'blond_carton'].map(p => img(p)).join('')}</div><nav><button class="r">MES RÉCOMPENSES</button><button class="j">REJOUER</button><button>PARTAGER</button></nav></div>`;
-    const [a, b, c] = $$('nav button', voile); a.onclick = () => { clac(); ecranVictoire({ n, titre: etat.defi ? 'DÉFI DU JOUR RÉUSSI !' : `NIVEAU ${etat.n + 1} RÉUSSI !`, suite: etat.defi ? { ecran: 'partie', n: prochain() } : suite ? { ecran: 'partie', n: etat.n + 1 } : { ecran: 'niveaux' }, dire: c.onclick, fin: 'niveaux' }); }; b.onclick = () => { clac(); aller({ ecran: 'partie', n: etat.n }); }; c.onclick = () => { clac(); partager(`Tu connais la dernière ? ${niv.rumeur.at(-1)} (Kpakpato !, le jeu des rumeurs)`); };
+    voile.innerHTML = `<div class="panneau bravo" role="dialog" aria-label="Bravo"><div class="etoiles" role="img" aria-label="${n} étoiles sur 3">${[1, 2, 3].map(i => I.etoile(i <= n)).join('')}</div><h2>BRAVO !</h2><ol class="chaine">${histoire.map((x, i) => `<li style="animation-delay:${i * .3}s${i < k - 1 ? `;font-size:${15 + i * 4 / k}px` : ''}">${x}</li>`).join('')}</ol><p class="fin" style="animation-delay:${k * .3 + .5}s">${beau(D ? `${D.qui} : « ${D.fins[reste]} »` : niv.fin)}</p>${D ? `<div class="fins" role="img" aria-label="${fins.length} fins trouvées sur 4">${[...'pame'].map(g => `<i class="${fins.includes(g) ? 'vue' : ''} ${g === reste ? 'la' : ''}">${fins.includes(g) ? (g === 'e' ? '★' : '✓') : '?'}</i>`).join('')}<b>${fins.length === 4 ? 'Toutes les fins trouvées !' : `${fins.length} fin${fins.length > 1 ? 's' : ''} sur 4`}</b></div>` : ''}
+    <div class="foule">${['ado', 'tantie', 'fillette', 'papi', 'blond_carton'].map(p => img(p)).join('')}</div><nav><button class="r">MES RÉCOMPENSES</button><button class="j">${D && fins.length < 4 ? "AUTRE FIN" : "REJOUER"}</button><button>PARTAGER</button></nav></div>`;
+    const [a, b, c] = $$('nav button', voile); a.onclick = () => { clac(); ecranVictoire({ n, titre: etat.defi ? 'DÉFI DU JOUR RÉUSSI !' : `NIVEAU ${etat.n + 1} RÉUSSI !`, suite: etat.defi ? { ecran: 'partie', n: prochain() } : suite ? { ecran: 'partie', n: etat.n + 1 } : { ecran: 'niveaux' }, dire: c.onclick, fin: 'niveaux' }); }; b.onclick = () => { clac(); aller({ ecran: 'partie', n: etat.n }); }; c.onclick = () => { clac(); partager(`Tu connais la dernière ? ${histoire.at(-1)} (Kpakpato !, le jeu des rumeurs)`); };
   }
   aire.banc = () => ({ envoyer, envol, fini, temps, fige, sus: etat.sus, n: tous.length, coeurs: etat.coeurs, essai: (i, d) => { const f = t + d; return { regards: regards.map((g, j) => { const { de, vers, k } = g(f); return [lieux[de][0] + (lieux[vers][0] - lieux[de][0]) * k, lieux[de][1] + (lieux[vers][1] - lieux[de][1]) * k, Math.max(ronds[de], ronds[vers]), vers, k]; }), os: passants.map(o => passe(o, f)), ciseaux: ciseaux.map(c => lame(c, f)) }; }, r, corps: n.souffle ? 50 : n.hh * .5, but: i => { const a = anneau(); return [...(a ? [[a.x, a.y + n.corps - 30]] : []), ...(n.souffle ? [buts[i + 1]] : trajet(r, buts[i + 1], n))]; }, vit: VITESSE[n.souffle ? 'mot' : 'marche'], tenu: p => tenu(p, n) }); // pour outils/joue_tout.cjs
-  caler(); obs = new ResizeObserver(caler); obs.observe(aire); if (!Object.keys(sauve.niveaux).length || etat.n < 2 && !sauve.niveaux[niv.id]) dit('Les yeux tournent. Touche un voisin qu’ils ne regardent pas !', 0); else if (ciseaux.length && !sauve.niveaux[niv.id]) dit('Attends que les ciseaux soient loin, puis touche un voisin !', 3500);
+  if (D) { chercher('communs'); chercher(niv.id); if (!etat.sus.length) { const d = Date.now(), dire0 = () => { if (!sc.isConnected || etat.sus.length || cible !== null || Date.now() - d > 4000) return; if (!pistes[`v_${niv.id}_0`]) return setTimeout(dire0, 150); parle(niv.id + '_0'); }; setTimeout(dire0, 350); } }
+  caler(); obs = new ResizeObserver(caler); obs.observe(aire); if (!Object.keys(sauve.niveaux).length || etat.n < 2 && !sauve.niveaux[niv.id]) dit(D ? 'Raconte la rumeur à 3 voisins. Attends que les yeux regardent ailleurs !' : 'Les yeux tournent. Touche un voisin qu’ils ne regardent pas !', 0); else if (ciseaux.length && !sauve.niveaux[niv.id]) dit('Attends que les ciseaux soient loin, puis touche un voisin !', 3500);
   boucle = requestAnimationFrame(tic);
-  if (etat.sus.length === niv.amis.length) { fini = true; bravo(); } else if (etat.coeurs <= 0) pris();
+  if (etat.sus.length === besoin) { fini = true; bravo(); } else if (etat.coeurs <= 0) pris();
 }
 function fete() { for (let i = 0; i < 44; i++) { const d = document.createElement('i'); d.className = 'confetti'; d.style.cssText = `left:${Math.random() * 100}%;background:${['#e0332c', '#ffc21a', '#58b947', '#58b4ee', '#ff8a3c', '#fff'][i % 6]};animation-duration:${1.8 + Math.random() * 1.8}s;animation-delay:${Math.random() * .5}s`; document.body.append(d); setTimeout(() => d.remove(), 4300); } }
 
+// Le bouton Retour d'Android : pause pendant une partie, sinon l'écran d'avant, et on quitte depuis l'accueil.
+window.kpRetour = () => {
+  if (!voile.hidden) { if ($('#q-re', voile)) $('#q-re', voile).click(); else aller({ ecran: etat.ecran === 'partie' ? 'niveaux' : 'accueil' }); return 'ok'; }
+  if (etat.ecran === 'partie') { $('.finale')?.remove(); $('#pau').click(); return 'ok'; } if (etat.ecran === 'accueil') return 'quitter';
+  aller(etat.de || { ecran: 'accueil' }); return 'ok';
+};
 document.addEventListener('contextmenu', e => e.preventDefault());
 const chaud = window.claude?.hot; chaud?.snapshot?.(() => etat);
 const demarrer = d => aller(d?.ecran && !(d.n >= (d.ecran === 'enquete' ? ENQUETES : NIVEAUX).length) ? d : { ecran: 'accueil' });

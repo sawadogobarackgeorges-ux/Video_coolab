@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nom">Kpakpato !</string>
+    <string name="partager">Faire passer la rumeur</string>
+    <color name="fond">#0b4a53</color>
+    <style name="Jeu" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fond</item>
+    </style>
+    <style name="Depart" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#f08a35</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/icone_devant</item>
+        <item name="postSplashScreenTheme">@style/Jeu</item>
+    </style>
+</resources>

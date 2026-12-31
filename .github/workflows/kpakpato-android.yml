@@ -1,0 +1,39 @@
+name: Kpakpato Android
+
+# Construit le jeu : un .aab non signé pour Google Play (signé ensuite à part, la clé n'est jamais dans le dépôt)
+# et un .apk d'essai à installer sur un téléphone.
+on:
+  push:
+    branches: [claude/project-thread-c10351]
+    paths: ['kpakpato/**', '.github/workflows/kpakpato-android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: kpakpato/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - run: gradle lintRelease bundleRelease assembleDebug --no-daemon
+      - name: Déposer les fichiers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/bundle/release/*.aab kpakpato-nonsigne.aab
+          cp app/build/outputs/apk/debug/*.apk kpakpato-essai.apk
+          gh release delete kpakpato-nonsigne --yes --cleanup-tag 2>/dev/null || true
+          gh release create kpakpato-nonsigne kpakpato-nonsigne.aab kpakpato-essai.apk --target "$GITHUB_SHA" --prerelease \
+            --title "Kpakpato (fichiers techniques)" --notes "Fichier Play Store non signé et version d'essai."

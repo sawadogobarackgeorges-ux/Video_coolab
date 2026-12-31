@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+
+// Le jeu web (le dossier kpakpato) est copié dans l'application : elle marche sans internet.
+def jeu = layout.buildDirectory.dir('jeu')
+tasks.register('copierJeu', Sync) {
+    from('../..') { include '*.js', '*.css', 'index.html', 'img/**', 'video/**', 'voix/**', 'polices/**' }
+    into jeu.map { it.dir('www') }
+}
+
+android {
+    namespace 'com.kpakpato.jeu'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.kpakpato.jeu'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+        resourceConfigurations += ['fr', 'en', 'es', 'pt', 'de', 'it', 'ar']
+    }
+    sourceSets.main.assets.srcDir(jeu)
+    buildTypes {
+        debug { applicationIdSuffix '.essai' } // s'installe à côté de la version du Play Store
+        release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'regles.pro' }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    androidResources { noCompress += ['webp', 'mp4', 'woff2'] }
+    bundle { language { enableSplit = false } }
+}
+tasks.named('preBuild') { dependsOn 'copierJeu' }
+
+dependencies {
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation 'androidx.webkit:webkit:1.13.0'
+    implementation 'androidx.core:core-splashscreen:1.0.1'
+}

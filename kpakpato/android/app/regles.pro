@@ -1,0 +1,1 @@
+-keepclassmembers class com.kpakpato.jeu.MainActivity$Pont { @android.webkit.JavascriptInterface <methods>; }
