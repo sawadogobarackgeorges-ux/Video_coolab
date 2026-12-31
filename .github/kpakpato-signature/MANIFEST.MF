@@ -1,0 +1,1297 @@
+Manifest-Version: 1.0
+Created-By: 21.0.13.1 (Ubuntu)
+
+Name: base/assets/www/img/ecran_b_accueil.webp
+SHA-256-Digest: Yy4GVjCMQ8MLU4QgFEOq7Rsr8e3VPw9iGG9lnFKlyNY=
+
+Name: base/assets/www/img/loupe.webp
+SHA-256-Digest: nOMtyRwnKDFHbWjsei3NVIu/a/7Pb7R0HHXi3MU3lPs=
+
+Name: base/root/META-INF/androidx.savedstate_savedstate.version
+SHA-256-Digest: bPTghLR/M8mwLveSedFXgzho+PcFFBaadovjU+4yj+o=
+
+Name: base/assets/www/img/fond_soleil.webp
+SHA-256-Digest: zkqC/8YrBeLilOhjQ7HDTuOYwHcIW627z2qpvWU+4yk=
+
+Name: base/assets/www/img/fond_pot.webp
+SHA-256-Digest: CnX42C/sRlR1GK4uX1QnLu0z90mOMLmvFmu25hGdHWY=
+
+Name: base/assets/www/img/pouvoir_observer.webp
+SHA-256-Digest: oWdTtMDP0+qFKRfWciz2kGrFU5Lh0+/pfteCdmzdTt8=
+
+Name: base/assets/www/img/fond_cinema.webp
+SHA-256-Digest: gYNTbD6Z01KTnYhxU9OEIXYD1qvcbT1JIefwz8cbH/Y=
+
+Name: base/assets/www/img/indienne_balancoire.webp
+SHA-256-Digest: 6KaDURCRLaLppKOQAJ9V3SRxGlfshFkS1+KCTKpejRE=
+
+Name: base/assets/www/voix/velo.js
+SHA-256-Digest: 3bbPIEUHPWOD363RMDtkBve5i6CBBg2HKdKTe/utE+w=
+
+Name: base/root/META-INF/androidx.annotation_annotation-experimental.ver
+ sion
+SHA-256-Digest: fQcrSFJrAjlQ5MSNsB6MJzVUpkARGfVpHnWJupvGXZ0=
+
+Name: base/assets/www/img/habit_karim_2.webp
+SHA-256-Digest: 2qNOkJxTGDcXL/+iF1Iq40MS0whpvaTk0ar2so7Dd38=
+
+Name: base/assets/www/img/fond_ticket.webp
+SHA-256-Digest: ES+0EP99UztfCE2bLjSjyaC3ntBM8/Ths4RQgrrEj9k=
+
+Name: base/assets/www/img/papi_danse.webp
+SHA-256-Digest: XnfGkYJpgO5gkrX1p8TS72vRIA3W2xqVM6dONIXS+OY=
+
+Name: base/assets/www/img/barbier.webp
+SHA-256-Digest: 08vIFNptn5LhAxc2dTMMbHi0LOQg/QPfL+IKVhS/kZc=
+
+Name: base/assets/www/vivant.js
+SHA-256-Digest: pdKR21Y1880ODJDy4/1oyGUWYZ9xJg1k5DCbFq2fxS4=
+
+Name: base/assets/www/img/fond_chambre.webp
+SHA-256-Digest: D0ekZxfosSlvYV6GhSX4XzgeQPtxYD/lTtO+xCY5PZw=
+
+Name: base/assets/www/img/fond_aquarium.webp
+SHA-256-Digest: XLNx+cNemx3lvPuj3dSbCxCn9bH7kbp95pAkiUsSBg0=
+
+Name: base/assets/www/img/pouvoir_megaphone.webp
+SHA-256-Digest: eB+VMEyiffvtDedD/4qHtE2F97ABL4Icmsvi0wmziTk=
+
+Name: base/res/mipmap-xxhdpi-v4/icone_fond.png
+SHA-256-Digest: 645bDNx5xuTOA/TwrKyCGpk/E2k6j4Bf6QbGoinvppk=
+
+Name: base/assets/www/img/plombier.webp
+SHA-256-Digest: XzqfR9MuiASg6t0lzNAAhblQGTkvbqceHJF/tj3a6dw=
+
+Name: base/assets/www/img/fond_mariage.webp
+SHA-256-Digest: zbstbpGXQNHH/O+cnWXNfGEBqv++rUDKovANUkQDACU=
+
+Name: base/assets/www/img/fond_parc.webp
+SHA-256-Digest: wJ962FbeYY77GtUTfoL3UngPujUaZGV+vPmgVGX8ohc=
+
+Name: base/assets/www/img/awa.webp
+SHA-256-Digest: B7/wWfvyWHDRG3KKq7rbOg4KtPw6D/rm6vnyD8qIBEg=
+
+Name: base/assets/www/img/journal.webp
+SHA-256-Digest: nTNzFCafSXMogPdx8WNhStDbD5wYzuD5zwOc7cuOuhQ=
+
+Name: base/assets/www/img/habit_prof_1.webp
+SHA-256-Digest: 5154C1LVW1o6mjaJTrUYL7dl7DEcYmTJmlTFs5H90rk=
+
+Name: base/assets/www/polices/nunito.woff2
+SHA-256-Digest: ujREUeqyWyF6FlNjsZggSKXlgwoNrzZXeXOVWgTKx5M=
+
+Name: base/assets/www/index.html
+SHA-256-Digest: /uhqc76Kn58WiuEq1DQ3y6yXSNsjUXIUwegLCwGSkno=
+
+Name: base/res/mipmap-xhdpi-v4/icone_devant.png
+SHA-256-Digest: z3dAVxRUgJshc6UJAOjH+4CovaW2P68Pa5bywBNEukQ=
+
+Name: base/assets/www/img/habit_garcon_2.webp
+SHA-256-Digest: 6fIDHV7rb44D0StaarlvgvAhtCcecfT/0M4dhqYNII4=
+
+Name: base/root/DebugProbesKt.bin
+SHA-256-Digest: rooILdYJMTg1upPD70eaOvmQOXfXvcgd9Fu9IJ7H0No=
+
+Name: base/assets/www/img/mariee.webp
+SHA-256-Digest: payclAykU2KZJcI52eBCl0SPo9Cnm9TBmmD+uRCL7FU=
+
+Name: base/assets/www/img/fond_danse.webp
+SHA-256-Digest: YIzLxVVQvg/6IUC564oenAuygfKHVetkTQHx4BmSG2o=
+
+Name: base/assets/www/img/mamie_fenetre.webp
+SHA-256-Digest: E8MvPFsh6qJ5mGpiNpoUAJuxpWanXiqrDtmzvJ3//IE=
+
+Name: base/assets/www/polices/lilita.woff2
+SHA-256-Digest: 0lddT6NjJYCq/LzfaXiztX4US5DPW9nCyYGU8ouGlwQ=
+
+Name: base/assets/www/img/timide.webp
+SHA-256-Digest: be/Lh5gj/6zv5kslTjI6JIg/EWUmzyv9Jxbpfn/e+Rw=
+
+Name: base/assets/www/img/ado_arbre.webp
+SHA-256-Digest: ABT128HFsF1KilItcUSEhGqbHKlSXlYFwX80Pb9cTEY=
+
+Name: base/assets/www/img/tantie_crie.webp
+SHA-256-Digest: 9UbGjQH5r3Ijrbtth3FevsNnY3hamL7eaVcfCI94eSU=
+
+Name: base/assets/www/img/fond_coiffeur.webp
+SHA-256-Digest: 4KgDIvoU+Drd8US7WF7I59F5t7bgd4x2DIrvy2TZxGg=
+
+Name: base/assets/www/img/megaphone.webp
+SHA-256-Digest: +Zd7KK68Z92Fl1lARSvxZK78CweDvzVNizoPYzgiv24=
+
+Name: base/res/drawable-v23/compat_splash_screen_no_icon_background.xml
+SHA-256-Digest: niclDGioSzVze9nXhlcEBLX/6+QbySeOkbnuNf39DW4=
+
+Name: BUNDLE-METADATA/com.android.tools.build.gradle/app-metadata.proper
+ ties
+SHA-256-Digest: AB6WLe0qSIO1fHu2EoLw+m2YINSGee6xkXQkWPjnsDc=
+
+Name: base/assets/www/img/fond_panier.webp
+SHA-256-Digest: bxWBeB8wejxYIYjJoG6hvEjGFLyMnb4x6R33WO/syos=
+
+Name: base/assets/www/img/ecran_c_pause.webp
+SHA-256-Digest: /YPpF1P2ZVGGILJ44x2HFwtAZsPZSHjHU/vbhUS9T90=
+
+Name: base/assets/www/img/fond_the.webp
+SHA-256-Digest: koExW4V5FKn/mNUSrQR4DkT7F3MpQe9CQEsaWahy+mI=
+
+Name: base/assets/www/img/fond_aeroport.webp
+SHA-256-Digest: 3n3TMe4ht/jkN6D5LrFV6AjUhfvVfhf4Ma7HScFzz8U=
+
+Name: base/assets/www/img/fond_cine_toit.webp
+SHA-256-Digest: BPpk+M2ChbIumikb+bNp2I5+cHuvewaDk1IwXeU8ILk=
+
+Name: base/assets/www/img/fond_arcade.webp
+SHA-256-Digest: HO/6B09D7WWxJU+17oGKKjOTXEOVgJXq4WqOwJaPrfU=
+
+Name: base/assets/www/img/fond_terrasse.webp
+SHA-256-Digest: GQW5+RdD+VNHN6RJo4vqqeo+3tK9VgY6MGwcEO7+e+Q=
+
+Name: base/assets/www/img/fond_bigoudi.webp
+SHA-256-Digest: yZUsd0iFOVd8PDeCJCwTLH/9uw7gj4cw4wN3ACP4g6c=
+
+Name: base/assets/www/img/acc_casquette.webp
+SHA-256-Digest: S27CgsX0OM7ottPOKAcosQiM5BNOGCq0xjMR577J5Rs=
+
+Name: base/assets/www/img/ecran_b_victoire.webp
+SHA-256-Digest: f/rBPyyG7ujdcAa2tnQCIEw6Y4kfiQ+uTPrUi/9Jj10=
+
+Name: base/assets/www/img/fond_antenne.webp
+SHA-256-Digest: qKB+iaibmNH3YHBTxrROcQDaFcl0utOOqswm1aOfFcQ=
+
+Name: base/res/mipmap-hdpi-v4/icone_devant.png
+SHA-256-Digest: aDnbj9AFS2y5zGUtg4lpGX3b5MgziKkrBranjn7s0Gw=
+
+Name: base/assets/www/img/fond_frigo.webp
+SHA-256-Digest: BM/isAY6vFRl5Ek+ZTsRKIxeLaCB2ze9A1CSJwa6ITA=
+
+Name: base/assets/www/img/fond_barbier.webp
+SHA-256-Digest: JBlPKNK5zjusRYYn/Y2IrQViOQvV9IN6MKOIwVggkzI=
+
+Name: base/root/META-INF/androidx.lifecycle_lifecycle-livedata-core.vers
+ ion
+SHA-256-Digest: R0AG0MyBAPjfxo2SafIzo0fCnrSjbYWcIKSVOqQdTfw=
+
+Name: base/root/kotlin/kotlin.kotlin_builtins
+SHA-256-Digest: BjOsnDfpZVaSe9ciSl0xwJjhOxQW5IKQ1QvVAq7WLTs=
+
+Name: base/assets/www/img/tantie_fenetre.webp
+SHA-256-Digest: v8ddZUzTKRIN+eYFicNl/YThMb6RRCPsA7s4AP8mKeU=
+
+Name: base/assets/www/img/serveur.webp
+SHA-256-Digest: ZFB8APeWW2cRbTdWFZbhnIchPTG+wYvBC5dNCMrl70s=
+
+Name: base/assets/www/img/fond_stade.webp
+SHA-256-Digest: qW8MQW+d82uT9hRZf5FPja+Sc39a/r2FS08BmpjZGbA=
+
+Name: base/assets/www/img/ado.webp
+SHA-256-Digest: JIrskQPRgo13Sc1bgmfZZtX2nTDXiTjCfxPL/hlTT+g=
+
+Name: base/assets/www/img/fond_fleurs.webp
+SHA-256-Digest: 8FswfFrvqZDB3llX1wA07ITNlDIbExCQfpHmVXWG7dA=
+
+Name: base/assets/www/img/ecran_c_victoire.webp
+SHA-256-Digest: okronoJJYPtpoYvn7rYc1uIhNHehWkFp5m0EerqetKQ=
+
+Name: base/assets/www/img/fond_biscuits.webp
+SHA-256-Digest: RFlQC1jtWEAdrIEu0EJXjCPDNjQDe6RagMDRxGEllv8=
+
+Name: base/assets/www/img/fond_brouillard.webp
+SHA-256-Digest: bZwvpCC31ek3yd7l0Z1MQiusuSqLaDoNBYPgDvv3ZPU=
+
+Name: base/assets/www/img/ado_langue.webp
+SHA-256-Digest: CJTztLBzIE2zGyLdJER/1hdQNnoBSSfcdfW7ky2MSng=
+
+Name: base/assets/www/img/fond_poterie.webp
+SHA-256-Digest: loYb3SZBCmdBYKxdy/xq2qLe1B8TZyOPy+wyZhNbP2M=
+
+Name: base/assets/www/img/fond_radio.webp
+SHA-256-Digest: ByaQQupSZkzbvbwT+mZZPH8Si2XrhiqPjrlRMyrXJDE=
+
+Name: base/assets/www/img/infirmiere.webp
+SHA-256-Digest: ZAE9U/cIt95b1/QIt2QZ33XV3Lb1CYStB1jVQLgQeYE=
+
+Name: base/assets/www/img/scene_quatre.webp
+SHA-256-Digest: TRkmXeZYXwOTzM2im5Qwfq0AoDgRx75FPvOZCPw/67E=
+
+Name: base/assets/www/voix/communs.js
+SHA-256-Digest: V/+3Aq2w+KvigZCVf+MxBDSzu6UeTcGT4bkcWr/eYQM=
+
+Name: base/assets/www/img/fond_salon.webp
+SHA-256-Digest: c6tlUXr5ph4VMgOsb+999TB4KKNpbvGFAIRNIgfmnwk=
+
+Name: base/assets/www/img/cone.webp
+SHA-256-Digest: UMSg9YOJi0tuZaABKTn5cUv2udGDj6pK1SI2P0815gE=
+
+Name: base/assets/www/img/fond_port.webp
+SHA-256-Digest: Kcu31r6CNyWfD4rhOkHhO/HNMOxNWXTWiV4mi1byvNs=
+
+Name: base/root/META-INF/androidx.interpolator_interpolator.version
+SHA-256-Digest: WYVJhIUxBN9cNT4vaBoV/HkkdC+aLkaMKa8kjc5FzgM=
+
+Name: base/assets/www/img/star.webp
+SHA-256-Digest: zPEwklJ8ysnErDNx6vSxSTw1m9X9WjGwwWDPUROVLd4=
+
+Name: base/assets/www/img/fond_ballon.webp
+SHA-256-Digest: 3X2Y/W2CYiAvhfeUdPYbuRrFHhKKkzqpyTWTi3kEVaA=
+
+Name: base/assets/www/img/fond_camping.webp
+SHA-256-Digest: U59M562piChl9/vPOQoVGLEU+PUIDJNz14qcEHInVyw=
+
+Name: base/manifest/AndroidManifest.xml
+SHA-256-Digest: x6XWyjUEx8eXbgnn2XVmUapgKwWdElmGXoJJ2LTEA7U=
+
+Name: base/assets/www/img/fond_minuit.webp
+SHA-256-Digest: quPd1KjcE5Y4p2SScMDdfHmhYfR6y+uFng57iTfhB6U=
+
+Name: base/assets/www/img/fond_trompette.webp
+SHA-256-Digest: x/7FzkakbHJqid3kEnsREgguXcivZSR6rjteFCIelhA=
+
+Name: base/assets/www/img/robot.webp
+SHA-256-Digest: cjzPw1GtmT1siBizp+xvoMcNJL2wMBZjVlvyBIXeFG8=
+
+Name: base/assets/www/img/fond_ciseaux.webp
+SHA-256-Digest: DFldUq+cjsBFDgYBhlDV1h0mxY8x9R7urcwbBO3UDeI=
+
+Name: base/assets/www/img/pouvoir_cacher.webp
+SHA-256-Digest: 7gQ9WB3UYjRcEkr63zsHCFcIiLykEYZpXG/lLO4eXIs=
+
+Name: base/assets/www/img/barriere.webp
+SHA-256-Digest: /2d6O1rdmlTKJaEUEwBIvJNKXIimHbh5qndZlJwtVZE=
+
+Name: base/assets/www/img/habit_papi_1.webp
+SHA-256-Digest: /v4LAkslrwOzAixuqSKh5VBt0STrZhy1iF34vTdgVKM=
+
+Name: base/assets/www/img/habit_tantie_3.webp
+SHA-256-Digest: P40VwWXsUeobgnNKwKYnkfycFhu1sYfnPOuG8wRKw4Y=
+
+Name: base/assets/www/img/fond_laverie.webp
+SHA-256-Digest: BZ4UF3LB1pT5TwHtpMX6G7WcxAzRYP9l2uRJYSBseRI=
+
+Name: base/assets/www/img/fond_bac.webp
+SHA-256-Digest: PxkmQxSY5nYRbmGdUUoXviXRXeUJ3FlE2iMTOxBiVuE=
+
+Name: base/assets/www/img/mamie_lunettes.webp
+SHA-256-Digest: r88idQB2zU1wfMk1mOAhYAMlIaWbOC62K9gqAOI+gtQ=
+
+Name: base/root/kotlin/collections/collections.kotlin_builtins
+SHA-256-Digest: U5uFwkA/bvBjgWGtmd97ESVkEulBEzXtLqOTGj79fHY=
+
+Name: base/assets/www/video/attrape.mp4
+SHA-256-Digest: GqA6RLCgRSsn7Q9qzQtxmZgE8rPV2qkltLDFOmF8y0w=
+
+Name: base/assets/www/img/fond_carte1.webp
+SHA-256-Digest: N/nrlznMERAAXdMGdrg6GJbSNagiGvnF0yn69QV9Z6M=
+
+Name: base/root/META-INF/androidx.core_core-splashscreen.version
+SHA-256-Digest: ROFh5ElcrCz3hYBD6eZBjpV58N3ProJvmjcmIpaM4GY=
+
+Name: base/res/mipmap-mdpi-v4/icone.png
+SHA-256-Digest: uK2bI2l6AXGY6LoH6KZhByoet2M0gpQtnMZxLjwZIns=
+
+Name: base/assets/www/img/fond_sandwich.webp
+SHA-256-Digest: YkebL2Ee9kXsHLp/Hy9+u4xu4hIfOAQSpG/edthR5ZU=
+
+Name: base/assets/www/img/ecran_c_accueil.webp
+SHA-256-Digest: hdOfgeF7MuJ+fPKjXIdxxIOJ1/ASXERJCWW6dJE8lK8=
+
+Name: base/assets/www/img/fond_antiquaire.webp
+SHA-256-Digest: dURoOe8vqs45dRs9zhwwcx39cZf0lxVOOaMM5PUqbDs=
+
+Name: base/assets/www/img/mamie_dj.webp
+SHA-256-Digest: 64hyyZmSaDxe1Rkm3IWAyExTsbvx5HPaVH1wBt7u6O0=
+
+Name: base/assets/www/img/cuisinier.webp
+SHA-256-Digest: cHJCLyB1nxF8N7sCbxM7ClUqNhJMbFjKslFT3eL0gys=
+
+Name: base/assets/www/img/papi_severe.webp
+SHA-256-Digest: QQbIHR2rKoMOO5Dv8LnM/qu3SDZHRcOPp9a1lpzjeR0=
+
+Name: base/assets/www/img/film_debut.webp
+SHA-256-Digest: UgTsxUvOJYPKaiGLtTfH43gYUkgwyNjmYipeH5Frt9I=
+
+Name: base/assets/www/img/taxi.webp
+SHA-256-Digest: 0kfHETG4S0PEc5d4XB1gnuuixWBGwcEYx8VgosjM96g=
+
+Name: base/assets/www/img/theiere.webp
+SHA-256-Digest: FvXC4tzT6e8YmhlsqZ9Y8ZIbFcajscgOQ4aWrnB2hxc=
+
+Name: base/assets/www/img/moussa.webp
+SHA-256-Digest: omcuNxwrA03lov2R47E87dXZ79eyP2syjrsUT4QZVyI=
+
+Name: base/assets/www/img/fond_brochettes.webp
+SHA-256-Digest: 2RfSdMk5eTOzNAG75Pthuf4sdKQ5j8EnSa8KfGWvPZ0=
+
+Name: base/assets/www/img/fond_pizza.webp
+SHA-256-Digest: B096gzlqWBG/ANbGH047/fst6EZrA260OILi9sLfg2I=
+
+Name: base/assets/www/img/habit_fillette_2.webp
+SHA-256-Digest: U5bwOu8IP+22pfJ6MrJu+ZXrc8QG2IqmueDdYXKtBvE=
+
+Name: base/root/kotlin/internal/internal.kotlin_builtins
+SHA-256-Digest: x2two9sezL5C6pGlNmfXZh7fxhVAnT1uV0tYQ7HioF4=
+
+Name: base/assets/www/img/fond_rue.webp
+SHA-256-Digest: Cti747U0hgEVBDXrPjte0nLHg+8HSANxVZAjA5Z/Ff8=
+
+Name: base/assets/www/img/fond_feu_camp.webp
+SHA-256-Digest: 7CCKmSt7xMHQoa6FvB83YBs9b3mVo6dPEeL2xih3bcM=
+
+Name: base/assets/www/img/peintre.webp
+SHA-256-Digest: mUqYFhZzk6ZVv/jDCyNfP8fKPVFK6OvexRmsCUFH8TY=
+
+Name: base/assets/www/img/fond_penalty.webp
+SHA-256-Digest: m7RYkecTsXa+lNiQJBiaXANre/2HcIAJuKVQ9Gk7V/8=
+
+Name: base/assets/www/img/fond_tempete.webp
+SHA-256-Digest: vPw1R8Y5w/QiOrPd5QHRQo5Tp0eaZwE3fvzNCZVjno0=
+
+Name: base/root/kotlin/ranges/ranges.kotlin_builtins
+SHA-256-Digest: tZwbWppJHfeZ7uICrZGTdgCb1Pgi1+n895wgs1BQOFI=
+
+Name: base/assets/www/img/foin.webp
+SHA-256-Digest: 8y+AtdYerVDqjfEm71yJmcqc9I1uY/YAyob/D2t8Frc=
+
+Name: base/root/kotlin/coroutines/coroutines.kotlin_builtins
+SHA-256-Digest: WabWMrip9duibyponDhl4ZU1HffDwIqhZp/g35+euIM=
+
+Name: base/assets/www/img/fond_laisse.webp
+SHA-256-Digest: dh+Z7RJbI5k65CDzkeRKAyluGOScKqrhC/+gXICjDoI=
+
+Name: base/assets/www/img/fond_match.webp
+SHA-256-Digest: buROLdjCIg5o/y8+2hNM2dZg3c9MGFfESOZ5y+6ce5M=
+
+Name: base/assets/www/img/ecran_c_parc.webp
+SHA-256-Digest: z5xgzyqA5MPO02nd2IXRyl/v6CXQV1uzJSf6v7zvMiE=
+
+Name: base/assets/www/img/voyant.webp
+SHA-256-Digest: uh1Py8o0kIHcjzzfz1avQiebbOQ2anVl3ClS0SXeUK8=
+
+Name: base/assets/www/img/fond_quai.webp
+SHA-256-Digest: 0l2u3U9m1JesS79u5Hczo5DV+x4Afdqwxk+aKmGv5v8=
+
+Name: base/assets/www/img/fond_boulangerie.webp
+SHA-256-Digest: ZwIWZpKdMOFpuDgorTy9xRKc9NwqIqM0B8m585T2hic=
+
+Name: base/assets/www/img/habit_karim_3.webp
+SHA-256-Digest: owRJXIjB+skv/5ELXKNO6rnWMvO51At+M5KUzYUqO+U=
+
+Name: base/assets/www/img/fond_bibliotheque.webp
+SHA-256-Digest: xjtI+DD1fy3Wlqe4JTViVkOawMjnktE/rD89d/QrkfQ=
+
+Name: base/assets/www/img/policier.webp
+SHA-256-Digest: tX/xzgtaddIKOCU5Y3rag88tlp2bpio3r39uIbHk7Vw=
+
+Name: base/assets/www/img/femme_choc.webp
+SHA-256-Digest: wXChqDPQHmCjlBqmuBxx1SKbi1uyDv1UPNFAXKkz6KI=
+
+Name: base/assets/www/img/clown.webp
+SHA-256-Digest: 8H6/PdGsISmiCuFO2ZOzDq/VU9V1TtJnTSx7goWspV0=
+
+Name: base/assets/www/img/fond_valise.webp
+SHA-256-Digest: atDb0OReO33d9Ki7HuynE72pj1gCaf8gwYgWRtePGes=
+
+Name: base/assets/www/img/touriste.webp
+SHA-256-Digest: PYiw1K9mq3cpSNcpWCzlIVvoDm3viydBtxdchbE9L0M=
+
+Name: base/root/kotlin/reflect/reflect.kotlin_builtins
+SHA-256-Digest: 8AIcphQmJQ1rF+dt1fcyxZCM9n3K8zsEKaPq17GJQ4Y=
+
+Name: base/root/META-INF/kotlinx_coroutines_android.version
+SHA-256-Digest: F5+bcjtlCKodbOmZkejNVJyoGe4bm2ECOWxHgVvv+q8=
+
+Name: base/assets/www/img/fond_foraine.webp
+SHA-256-Digest: lD92jP4SUs86Q7KTLJkQ7wSTAdnx0itE9EhxTOCaR6Y=
+
+Name: base/res/mipmap-hdpi-v4/icone_fond.png
+SHA-256-Digest: K6hXXfvJXM8XqWHHge5SOYesRQr/vmYybzgeOW7OvQU=
+
+Name: base/assets/www/img/fond_pharmacie.webp
+SHA-256-Digest: R19sQqJtB8uWmTJ1qIn24pJ5QWlH4Syzr1w7dpOOq1w=
+
+Name: base/assets/www/img/fond_cravate.webp
+SHA-256-Digest: DMt93oR51XEMiQTUEADLtlXrzUIS88AqkDG6aViSvZQ=
+
+Name: base/assets/www/img/fond_voisin.webp
+SHA-256-Digest: hakSug7vK9n1ZnGmHjKlNJhAgQWzUmSU5Pc5qk8y7Wk=
+
+Name: base/assets/www/img/chef_rit.webp
+SHA-256-Digest: 1QEQu5SIi9yseuk2iP5roVwvjQi1g6VtU+jtCg7NY5w=
+
+Name: base/assets/www/img/habit_awa_1.webp
+SHA-256-Digest: f5YUfXXNlzrMKLKicLqiZr2/Tuf3j+ZadF1Q2Z+Ir9o=
+
+Name: base/assets/www/img/acc_cone.webp
+SHA-256-Digest: KQ3nwa0ZP6P+jbWHmKfbILnBV2m85XniGQ0NbPq5jR0=
+
+Name: base/assets/www/img/papi_fosse.webp
+SHA-256-Digest: +WOd958vO3AnIgMhtRHk7tDtxJoUcscWf7NWkeyLJIw=
+
+Name: base/assets/www/img/fatou_balcon.webp
+SHA-256-Digest: aYvScMomdu5RWz3hrWeN+EEHMxlTzrFcFuQa5dR2/gE=
+
+Name: base/assets/www/img/fond_montagne.webp
+SHA-256-Digest: f/54eY3jljQSHmyQfdP24cJ40zHlkRXU6LaK1iLYSPg=
+
+Name: base/assets/www/img/acc_telephone.webp
+SHA-256-Digest: gjdC8o8POh214PcQcOku+uamzvPibEYBrV2/x2o4wOk=
+
+Name: base/assets/www/img/ecran_a_pause.webp
+SHA-256-Digest: YJAPkr7yH1nPfZbOmofDYMmEld8WvB3ifYZejB3P9qs=
+
+Name: base/assets/www/img/fond_rue_large.webp
+SHA-256-Digest: D6Nn1cqFQ33Ga6u5a85M7XTDJsueMWULHaxzHAJLiNE=
+
+Name: base/assets/www/img/boulanger.webp
+SHA-256-Digest: OlaJ9K4IBvJsKVbl7hEsG8/KBYbyxJu7Arai/x1ZqpI=
+
+Name: base/assets/www/img/fond_bricolage.webp
+SHA-256-Digest: u7UpFyTn0V3S74gKwYt8f1tBrxJ1l+drdu//M94Tluc=
+
+Name: base/assets/www/img/ecran_b_jeu.webp
+SHA-256-Digest: DPbG/U72wYRmyg+JRBQQmQNF6LXbK41N31jwees5rxI=
+
+Name: base/assets/www/img/doute.webp
+SHA-256-Digest: WDura4ss63OlkS47G7Ad43poIIwMtD+GkVMSwPqFWQc=
+
+Name: base/res/mipmap-xxhdpi-v4/icone_devant.png
+SHA-256-Digest: AEF8FShYnQvmP9uaqA/fxASZsQs+9f1abkkLChqrHrc=
+
+Name: base/assets/www/img/fond_jardin.webp
+SHA-256-Digest: lz8ubyFZUBpAumWCAy2jXybB46HxSI3VoqwbUxB7ymQ=
+
+Name: base/assets/www/img/fond_village.webp
+SHA-256-Digest: cXhGQu4iW43ALNRSI9zl11ocVxeMI6QAhq07CQPwOQw=
+
+Name: BUNDLE-METADATA/com.android.tools.build.profiles/baseline.prof
+SHA-256-Digest: +v+68KmKQZoUnYE8jNrz5kUY2+CTXyrVe3rBUe4R49w=
+
+Name: base/assets/www/img/fond_serre.webp
+SHA-256-Digest: N6wmsjBxflNGRe++Ln8uLVR4P6AQQHomxxQZ19KTvBg=
+
+Name: base/assets/www/img/facteur.webp
+SHA-256-Digest: 8jy7zxsAJOl+yW+vnocfUweouKClY7gbnFpiAluCoTE=
+
+Name: base/assets/www/img/fond_marche.webp
+SHA-256-Digest: is6/5cRRb49g4GO3rUAPuGKEwZmSjqdr/N3qZys8iLg=
+
+Name: base/assets/www/img/fond_coupure.webp
+SHA-256-Digest: 349BkUCQoqHVeyYsjsrqpLUPTc+rsCvbBbHVWbaL/es=
+
+Name: base/assets/www/img/fond_metro.webp
+SHA-256-Digest: /cZdTjRRFENka01JNbBjoHOUM0gJRHWc8Kt14OLATjs=
+
+Name: base/assets/www/img/touriste_carte.webp
+SHA-256-Digest: rs8TXGN1mcZOsfMFPXGexEmaSNe3CRDdELa4vmGvwOs=
+
+Name: base/assets/www/enquetes.js
+SHA-256-Digest: lEb4W0uclRn9Bqcc8vpDrDeXFm7ys6CnaIDCkcvpp6I=
+
+Name: base/assets/www/img/chevre_journal.webp
+SHA-256-Digest: FjnDq6Ze0SpOZmvObjX5ucl/tXeLK2as/lCrD2VUAlw=
+
+Name: base/assets/www/img/habit_fillette_1.webp
+SHA-256-Digest: /b+IgLB7daFL6aUvleK5vDltfpmhqInLIUt875WLi14=
+
+Name: base/assets/www/jeu.js
+SHA-256-Digest: kbb+qzhS+qw0Av29yXLg2lLqFLpChFOgJLjm2mnmReU=
+
+Name: base/assets/www/img/fond_plage.webp
+SHA-256-Digest: zZA5Ja5wKgyRtfozLy2l/31l0B/lYhwCNpfmmuuKy9g=
+
+Name: base/assets/www/img/afro.webp
+SHA-256-Digest: Ln1pGyEROmwLQUglvIwRKLH3dwkqYWoXyyC6O3flw/s=
+
+Name: base/assets/www/img/fond_tshirt.webp
+SHA-256-Digest: pXYB7rBmX1c9Spyf3CjholWTELjdY7Mn0H8zIwgaiiA=
+
+Name: base/assets/www/img/awa_coiffeur.webp
+SHA-256-Digest: O9Q6iQmIdWt+xx+6vpD0WhrJw0nXTM5a/EjJ+1pOwQM=
+
+Name: base/assets/www/img/julie_bureau.webp
+SHA-256-Digest: az+LlkZfKFSPvAd8TLkCcLTBZmdiy8/v3ABbH97ggb4=
+
+Name: base/assets/www/img/fond_marina.webp
+SHA-256-Digest: t8z7YFQbkU3avtYJP5PK7cYMFZmntTheZjnKgAkZMuU=
+
+Name: base/assets/www/img/habit_rosalie_3.webp
+SHA-256-Digest: ICYw6TZE54MV0fICwrvCxP7VSpQyE7GnuMMlBmjd3KU=
+
+Name: base/root/META-INF/androidx.webkit_webkit.version
+SHA-256-Digest: tKlUWjhelwFIK+VqDv7meNRn2cWG7EdvLFmGz6ok6Ww=
+
+Name: base/assets/www/niveaux.js
+SHA-256-Digest: HqjfS+Vs3orNDZRjPXW//uB5AOddjXWdZQwZPsEfwQI=
+
+Name: base/assets/www/img/acc_megaphone.webp
+SHA-256-Digest: 2TOFubKg410Cf2k8QN3PSafdJhY7wDo7HcHstPUwswY=
+
+Name: base/assets/www/img/manguier.webp
+SHA-256-Digest: OkktSKW4vba1YnqwQgRz96/kn90zazNyFXYuxjE7eIE=
+
+Name: base/assets/www/img/viking.webp
+SHA-256-Digest: E7VjRJSXVGmgepbWg6oMmDBrrAr/fVD5YDyQFWgISUE=
+
+Name: base/assets/www/img/mamie_hamac.webp
+SHA-256-Digest: rEY4xezFp4Ysz8lbLZ8JzgwCx0XRhCiXIvrJ/SgolKc=
+
+Name: base/root/META-INF/androidx.core_core-ktx.version
+SHA-256-Digest: tKlUWjhelwFIK+VqDv7meNRn2cWG7EdvLFmGz6ok6Ww=
+
+Name: base/assets/www/img/fond_recre.webp
+SHA-256-Digest: VPTgXrI/vti79HGopeY/jCuZkFmeZj5n972FrTQ3/9o=
+
+Name: base/assets/www/img/roller.webp
+SHA-256-Digest: AnebP89cjBYaP/9gu65EH5OZ4J0z4kBVLN4BVJ/mmys=
+
+Name: base/assets/www/img/habit_moussa_3.webp
+SHA-256-Digest: AyPxqjn1tyvWyLYauFGiBUVDdbXqjUtfG6upytmLtbs=
+
+Name: base/assets/www/img/fond_chocolat.webp
+SHA-256-Digest: jr5i7xn0o8r1Gmqn7z5cutKQrZ2TlGkbB/Tn1YgtrFg=
+
+Name: base/root/META-INF/androidx.lifecycle_lifecycle-viewmodel-savedsta
+ te.version
+SHA-256-Digest: Qh/GNSi1dBWfurmIOzdnuFxvBzQV5PWKFmrNk3BtuQw=
+
+Name: base/assets/www/img/fond_ski.webp
+SHA-256-Digest: nBpVzuEGRMNrildNjpP3EPOarF0cK2GyZnBvilyKvzw=
+
+Name: base/assets/www/img/fond_lavage.webp
+SHA-256-Digest: ohya6cuE5/8ZVHYJT48HyIzztQJoi0LhCcGGztgdAzQ=
+
+Name: base/assets/www/img/fond_pansement.webp
+SHA-256-Digest: GpmscbIlCSPO1ODKcQ9s5/lfP4GoezWGdHoeTJFU6qA=
+
+Name: base/assets/www/img/fond_sac.webp
+SHA-256-Digest: 79ry2u5z6HOchyY49Fie819ou6Mj8juiZPDsURRqsag=
+
+Name: base/assets/www/img/fond_caserne.webp
+SHA-256-Digest: 07GgOVc/eFAe9HKdYu13h7vaRJAz3aq5Njwq+W8Ar4M=
+
+Name: base/assets/www/img/ananas.webp
+SHA-256-Digest: MXLY+ilM+xu2+MWhnRvjfl2L/n6k1wwWGl+dOUPrUhs=
+
+Name: base/assets/www/img/salopette.webp
+SHA-256-Digest: U5wP6BSrqCTAE2PS6c4q/D6ln8gv9LHe4WW7qefSnjU=
+
+Name: base/root/META-INF/com/android/build/gradle/app-metadata.propertie
+ s
+SHA-256-Digest: AB6WLe0qSIO1fHu2EoLw+m2YINSGee6xkXQkWPjnsDc=
+
+Name: base/assets/www/img/habit_tantie_2.webp
+SHA-256-Digest: AQ8McHxWjlJJrOh15LEcGFEvtLTqapxVCx/VqKyzbgw=
+
+Name: base/assets/www/img/livreur.webp
+SHA-256-Digest: n0NX4VXiBC+Tw8pmIjxNrE5qfj59AmsJMab2fOJO7ls=
+
+Name: base/assets/www/img/prof_porte.webp
+SHA-256-Digest: /biiPTglZVBC0tbezOA2pLRMBXoSMbTa//mdAGYANfg=
+
+Name: base/assets/www/img/habit_moussa_1.webp
+SHA-256-Digest: +K5z7wmzpHaPSymCwp+oSFXiTqNXNd0Y7MTVWxi05C8=
+
+Name: base/assets/www/img/fond_mangue.webp
+SHA-256-Digest: A7a9rxZOkEEZbJcxtcNSRQsoYkBufweNc7UqKwHz88Y=
+
+Name: base/assets/www/img/ecran_a_parametres.webp
+SHA-256-Digest: ymigBqS8OlEZyZ6ADt/Nv39oNbscVqjKSByinqFlj2c=
+
+Name: base/res/mipmap-anydpi-v26/icone.xml
+SHA-256-Digest: qX2wjNSYc+ibyhY9nESzSruYY4N4V7GA8NeKD2oND1E=
+
+Name: base/assets/www/img/fond_addition.webp
+SHA-256-Digest: xi4n8GbT14h5rU2uKHpBZibiphO/U+1vKUrcJBTx6wo=
+
+Name: base/assets/www/img/fond_labo.webp
+SHA-256-Digest: f5khbwygFEmTU5RvWmlfrily8jDcKla2ys8Fg3tKHw0=
+
+Name: base/assets/www/img/ecran_a_accueil.webp
+SHA-256-Digest: q6xTVnZ5GwjCbC6Veh++TpRWpNVwFqBtXLIaLLrqBvI=
+
+Name: base/assets/www/img/ado_boude.webp
+SHA-256-Digest: SNd0stlFtVLLlIgJT1G7+6oEs0pp5PkR2ANbnm2+Npg=
+
+Name: base/res/mipmap-xhdpi-v4/icone.png
+SHA-256-Digest: SBm+tUWiuOX11au0PzpzIqFbvBEH5WWcEAYxLLyaFwk=
+
+Name: base/assets/www/img/mamie_sourit.webp
+SHA-256-Digest: vtbk61fuy124s6rDllR1fN6yxB4r8hqbuHwQKwuKXZc=
+
+Name: base/res/mipmap-hdpi-v4/icone.png
+SHA-256-Digest: Rp+pcR9ANJRE09wwBTzF5R/4N41AN408exYC2Xbwj1M=
+
+Name: base/assets/www/img/prof.webp
+SHA-256-Digest: e65+I9lJhjFcXgNQZc2013eFRemP5JukGnliktyw79k=
+
+Name: base/assets/www/img/fond_place.webp
+SHA-256-Digest: GSb+tXbGeC3Ou7Om/6HhMLKiA7pTB63/Ys2jwNWMPjU=
+
+Name: base/assets/www/img/fond_muscu.webp
+SHA-256-Digest: YuLgOUbQxNHt7UBNXcGuPRdmkFUWJSbc2yu5YIA7NKY=
+
+Name: base/assets/www/img/fond_tache.webp
+SHA-256-Digest: Ps7l1R0IxwUF/e8lX52P24x0Tuc2CbYbQH5y9tqdRI0=
+
+Name: base/assets/www/img/ecran_c_vestiaire.webp
+SHA-256-Digest: P3yVhze3uAiHzLb3aTCrfkPzD3ActCli9hWEcSIS5XA=
+
+Name: base/assets/www/img/fond_bowling.webp
+SHA-256-Digest: rss0lfJJZ0hEVN+Ldy4YX0LL6h8KwghaudIA3KljcSg=
+
+Name: base/assets/www/img/habit_rosalie_1.webp
+SHA-256-Digest: x8INKGYYyu5ylSgwX0Wzt46XX2MttgzxyVcIODDcdAs=
+
+Name: base/assets/www/musiques.js
+SHA-256-Digest: CUFRm2hq7mlfnMxYiahZ3AfQix7F84cVI7WKW9vrdxM=
+
+Name: base/assets/www/img/chevre.webp
+SHA-256-Digest: ZEMjUBnenXmSKO4lL4cb82f8kLt9GpIjekBraQmSYD8=
+
+Name: base/assets/www/img/fille_clin.webp
+SHA-256-Digest: S+QscUTEepOjD66HZxplsNMgNV8qu4eBC20KQOEy4GM=
+
+Name: base/assets/www/img/the_cafe.webp
+SHA-256-Digest: 3ngnwirDylQel3WYWC2ttk6tdWLjT0YEIHr0mNDMC9A=
+
+Name: base/assets/www/img/spaghetti.webp
+SHA-256-Digest: +iq2gtetrkqMyDGvjoOjoLQeuDHkPacaGRVX15LYukg=
+
+Name: base/root/META-INF/androidx.profileinstaller_profileinstaller.vers
+ ion
+SHA-256-Digest: eLWRQAxWt7Z7jLOyuKjmXpCTiX8Czgh45rVAXGhiD6c=
+
+Name: base/assets/www/sons.js
+SHA-256-Digest: DVO7r6HXcT3BkG//rnFh29TIwjgdDr2MSriib4wpICU=
+
+Name: base/assets/www/img/fond_paquet.webp
+SHA-256-Digest: L48GhzdRMWFom1JOk1CG2Sy2r9dyUrtbHfgbismQfNo=
+
+Name: base/assets/www/img/fond_jeux.webp
+SHA-256-Digest: bNulqWEOjpZVAGIgWl5q8fGD92WNcu+rnMfP2LeECVI=
+
+Name: base/root/META-INF/androidx.core_core.version
+SHA-256-Digest: tKlUWjhelwFIK+VqDv7meNRn2cWG7EdvLFmGz6ok6Ww=
+
+Name: base/assets/www/img/roux_bain.webp
+SHA-256-Digest: l+ak7+BPkueXa+XdrvTvjTib//19p8BaW8m5txlAPh4=
+
+Name: base/root/META-INF/version-control-info.textproto
+SHA-256-Digest: ONN3r6drY2Tlv1Uc9P/sGogaRhAqAEf1I/vxSODfaSg=
+
+Name: base/assets/www/img/fatou.webp
+SHA-256-Digest: sNF+42f5Mgvz/E5OafCoY3p/3NXOZgRujQqPtZOdDuU=
+
+Name: base/assets/www/img/fond_tropiques.webp
+SHA-256-Digest: zTh02be07O1EwS1sYn90qfqQyy/zhzZj/6LJZICQ98M=
+
+Name: base/assets/www/img/fond_basket.webp
+SHA-256-Digest: oCoKoX5WD7HjSAtGaZcTg1vEWrrdcLepShpJcyRfrTQ=
+
+Name: base/assets/www/img/fond_examen.webp
+SHA-256-Digest: etcj61CamKcu2C1SH7Fbd7dXw/tARrPtcehQ+UNYbKs=
+
+Name: base/assets/www/img/gardien_nuit.webp
+SHA-256-Digest: 2CFCzFAzH4OD3ipn0N2l/nexugZAI/AtPHCYF2/fbSg=
+
+Name: base/assets/www/img/fond_plateau.webp
+SHA-256-Digest: nORtFOTMyYCr7JkOS8gVDBpXG+uPkb4Xb8C+gAoZm94=
+
+Name: base/root/META-INF/androidx.versionedparcelable_versionedparcelabl
+ e.version
+SHA-256-Digest: zFL2eISLgUNzdXtGA4O/YZYOSUPCA3Na3eCjULPlCYk=
+
+Name: BUNDLE-METADATA/com.android.tools.build.libraries/dependencies.pb
+SHA-256-Digest: uoQuUISGh9E3wRYOc7Zru+S6UO+KWxcIeKAdb9jfphk=
+
+Name: base/assets/www/img/ecran_a_attrape.webp
+SHA-256-Digest: J0nt5y+KaUGL5i4V0Ctw0D/LqnHHIalyWz6u0MXoQi0=
+
+Name: BundleConfig.pb
+SHA-256-Digest: BVb05y+/GY6p3vryUysjahf6JH6cjcWhvqm0P/gyRRQ=
+
+Name: base/assets/www/img/fond_phare.webp
+SHA-256-Digest: wtJNYEAMSmQLH2HK8t7hySn4Yhstbpq3dwojZJgSkts=
+
+Name: base/assets/www/img/fond_poisson.webp
+SHA-256-Digest: RjLSV8S2X6gWiZC3Q3MKNX36GYPxsINBJ9EgTVwGIDI=
+
+Name: base/assets/www/img/fillette_panier.webp
+SHA-256-Digest: YGGTa7UB0YbWHAT326E0Wj/06LmWBMkPd1MOyiy3iXU=
+
+Name: base/assets/www/img/fond_cafe.webp
+SHA-256-Digest: 1fiPNu/ur41cTrYw8QhqnTMYE8piqAmhRBCd6EJQLNo=
+
+Name: base/assets/www/img/rosalie_rit.webp
+SHA-256-Digest: Ro1my29sN4+HkxBDTId0raaTPuxbDepD8amDIvr+0R8=
+
+Name: base/assets/www/img/chef_croissant.webp
+SHA-256-Digest: cVRvOxibczv4lx2w9JfcE5N/SulCHIfkIbplMkDPkVQ=
+
+Name: base/assets/www/img/fond_sushi.webp
+SHA-256-Digest: rjTxZqf3T2Lxm+FVw55V4QxX3lQVIE0Mu1G/xTVZ1yw=
+
+Name: base/assets/www/img/fond_glace.webp
+SHA-256-Digest: j62wS34Afiw70/4L/SNFxrkeZJwFAAL6VWeU70WzHms=
+
+Name: base/assets/www/img/lunettes.webp
+SHA-256-Digest: 4COwCB4ERt+Kq7/qcfX01Q7q4sJZvlizqN8rFCAbbTI=
+
+Name: base/assets/www/img/tantie_fatiguee.webp
+SHA-256-Digest: z8zekVU31EbzndhEtobPKO/hzDk4Ke1Wo9527cTGaT0=
+
+Name: base/res/mipmap-mdpi-v4/icone_devant.png
+SHA-256-Digest: a36Ej590J0ZT+In971BUoTKHgKUzG1yTjr2fDQ1paEI=
+
+Name: base/assets/www/img/fond_autographe.webp
+SHA-256-Digest: DZotXoUvz4o41XK1XPNliV0MZiTcX0Dnhp0MJGtYmaQ=
+
+Name: base/assets/www/img/tantie_rit.webp
+SHA-256-Digest: ZbAelmM67AKAJBmlRsP3m68snFrhHH+9/K+2C/mMDv0=
+
+Name: BUNDLE-METADATA/com.android.tools.build.profiles/baseline.profm
+SHA-256-Digest: UUGdZVDzDYv9FD+/6q92tUQ4h5Ou3OHwxeu6m8J0ZDE=
+
+Name: base/assets/www/img/paul_moto.webp
+SHA-256-Digest: m2+LFY7o34a4sFp1Lh1naSW5I55jS1s6BAsbMjMr+SY=
+
+Name: base/assets/www/img/ado_chuchote.webp
+SHA-256-Digest: ifV2BeRCTaHzGLPtZKacAMwxHyLcP6xkJFp/08WqnIg=
+
+Name: base/assets/www/img/chien.webp
+SHA-256-Digest: QQHWLclRdWnmeV39v7G688BAPXpdX5knYZXpfAy2c9s=
+
+Name: base/assets/www/img/fond_carton.webp
+SHA-256-Digest: bKH2Kb6ABzpM71Qh/wrVFaKkv/2bu7VYdjJxQqs6PW8=
+
+Name: base/root/META-INF/androidx.core_core-viewtree.version
+SHA-256-Digest: WYVJhIUxBN9cNT4vaBoV/HkkdC+aLkaMKa8kjc5FzgM=
+
+Name: base/assets/www/img/fond_graffiti.webp
+SHA-256-Digest: LTbY6CiZyDXKoPQEoGtwgp0k9pGviXmyn2YnRBM3riY=
+
+Name: base/assets/www/img/logo.webp
+SHA-256-Digest: zKQ+/pNxWOM4PW6rwlz1aDZbDGbMbt1VAQEgW2qQsS0=
+
+Name: base/assets/www/img/fond_livre.webp
+SHA-256-Digest: oaLlhOICGqspZtTnkktB0ZbHejfjme/eESz+iHDPwbk=
+
+Name: base/assets/www/img/gardien.webp
+SHA-256-Digest: yHMJYac5nALDzCkbnWX+dKt2gZ6L2h9Uf/Gj0wDCuiA=
+
+Name: base/resources.pb
+SHA-256-Digest: Ee5Jsp8GDw1ktci525Ov1hsfd8xDGVagM4u2r3fWGXc=
+
+Name: base/assets/www/img/flamant.webp
+SHA-256-Digest: TPuI9A7pgb2YztLBjlSUe2afyC0NyCxWDhA4kTrCfMk=
+
+Name: base/assets/www/img/habit_prof_3.webp
+SHA-256-Digest: qxSxbPqVVxR9hxxfaroYFQStJ+h1XMEduoDra7EZv3g=
+
+Name: base/assets/www/img/habit_papi_2.webp
+SHA-256-Digest: 2g5ShbXK982Y6m6SisPfkCNwl3LztbZgWvmZS4aevms=
+
+Name: base/res/mipmap-xhdpi-v4/icone_fond.png
+SHA-256-Digest: HbefozvTMFGHJt8yOxO9vnI8ejVYcRzqdhxWWj7KjTw=
+
+Name: base/assets/www/rumeurs.js
+SHA-256-Digest: ljJ51rxqD1hE14uH/SDIP+jwFqOJk7ixF5erajiiMiM=
+
+Name: base/assets/www/img/rosalie_etal.webp
+SHA-256-Digest: n6XRJMfJ1DH9D5L55//b3NYkceXB/dZxi7SYefkcFiw=
+
+Name: base/assets/www/img/jumelles.webp
+SHA-256-Digest: kaiO5PCrIWR1tzxBPGuKNkWp6NIfri0VT1mUCTAWVpw=
+
+Name: base/assets/www/img/fond_potager.webp
+SHA-256-Digest: D4FajJ+MviSDVnBVwtylSz8w6un5LU/c2xdoFgfpfrM=
+
+Name: base/assets/www/img/carnet.webp
+SHA-256-Digest: J5OKKoaNfyN1m8Oy3FkxZtTd+1AS8kuieNnHqeybXno=
+
+Name: base/assets/www/img/indien_echelle.webp
+SHA-256-Digest: ZgqKW3RC9+KeK1JjhWcImb04LSvM/mBZKCQBDLLvEnM=
+
+Name: base/root/META-INF/androidx.lifecycle_lifecycle-viewmodel.version
+SHA-256-Digest: QF6fD4NlHKCX2slrU6nRSam28ciQ0jLh8+hrwD/MYrE=
+
+Name: base/res/mipmap-xxxhdpi-v4/icone_devant.png
+SHA-256-Digest: Nkr5Wi1ohdyxL795Xp9hqCzr63kSEaL7/9bBYiopUA4=
+
+Name: base/assets/www/img/ecran_c_tableau.webp
+SHA-256-Digest: NQrxs/rrBm0d1jg8mF+r1x5PLVTlG5mQkVLo5OyX4I0=
+
+Name: base/assets/www/img/blond_carton.webp
+SHA-256-Digest: rGS+k2C/BeS2Gq+ID0hq8dyihNoB0TyfMl9kq9CRifM=
+
+Name: base/assets/www/img/banane.webp
+SHA-256-Digest: v/IuHiP+3XDDRlBDK0cdX+eOvm+sMbMjBQWSqcVB6OY=
+
+Name: base/assets/www/img/fond_jazz.webp
+SHA-256-Digest: YfS1NNiJkXDDTNTxneSVJDFq9OsiSlMOJi2dIZhNAUg=
+
+Name: base/assets/www/img/casque.webp
+SHA-256-Digest: q92mz2V/FM8xNEgGo2jXatDV5wZS+MffCDIs3Td5Zao=
+
+Name: base/assets/www/img/surfeur.webp
+SHA-256-Digest: aDsyAVWSGtpFKIunKZxWISk4hlBVMwKp1nS07pRF2q4=
+
+Name: base/assets/www/img/fond_coulisses.webp
+SHA-256-Digest: odzKtdKBTTfiPsY6Y/SJ+Vg5LUD+ePCbEWwVfQWTNGQ=
+
+Name: base/assets/www/img/fond_skate.webp
+SHA-256-Digest: qVAN/tz5hdGEjpIz5pGf+puzWKW8XLRCOaYwhimyq4Q=
+
+Name: base/root/META-INF/androidx.activity_activity.version
+SHA-256-Digest: EYcF0hUGrbjXwGpRFWu1lJdnn2RPtK49FLu/w2ZkMSQ=
+
+Name: base/assets/www/img/fond_gateau_choc.webp
+SHA-256-Digest: cxC1PGvsXd7Mhg8V1VYONVOlPvGsPaDw+SoSkCXBxAc=
+
+Name: base/assets/www/img/tantie.webp
+SHA-256-Digest: t7K92U4P3WlaUcQrUkjbYLi8oTg1XfEAQOarEyq1gAs=
+
+Name: base/assets/www/img/ecran_c_attrape.webp
+SHA-256-Digest: Le9r6ipK/QhyckWr3FqQrQ+aX2Njhod2TNxe2oUCbQM=
+
+Name: base/assets/www/img/papi.webp
+SHA-256-Digest: QiUUuRz321SLmk3lfNJGSmfmfqQNYrDtHns3EkG72SE=
+
+Name: base/res/drawable/icon_background.xml
+SHA-256-Digest: p2GCKFXgeH//lh7ejmUVuC72uO2NxhUfU6oRuLLlkuA=
+
+Name: base/assets/www/img/rusee.webp
+SHA-256-Digest: d091OwPvw7Oe/JWJiUeOTOSiOLO1U/0TQztiCyWKczk=
+
+Name: base/assets/www/img/fond_disques.webp
+SHA-256-Digest: g7tAPGPn2e2uPftON3mxejCAOhPX7X3vMNQflQ7thOE=
+
+Name: base/assets/www/img/fond_patron.webp
+SHA-256-Digest: 0lhoJMc4MbRQEPx0YKvC0mmM5nBl4n7dEd+gZWoDaok=
+
+Name: base/assets/www/img/guitariste.webp
+SHA-256-Digest: U4w8qENNY4UIA0lQOjk9Mz4DD8MF/X85LKSpBradXz4=
+
+Name: base/assets/www/tailles.js
+SHA-256-Digest: VFPBPlhbEjpCiufRmdqFmbAGjpxXhyDC2wsqD7AnSVk=
+
+Name: base/assets/www/img/docteure.webp
+SHA-256-Digest: h6gCNzo+kgawu9B6QM07n5h9vZbXcGmJw/jcwrgA0vc=
+
+Name: base/root/META-INF/androidx.lifecycle_lifecycle-runtime.version
+SHA-256-Digest: QlfMy7o/eupSGkCTfRv91ZSfXz4e1onEAqTyl3EJAws=
+
+Name: base/assets/www/img/raton.webp
+SHA-256-Digest: K8f6FDJq1E6OxuSw+Mk6miCywLViZyICEF552vBSzi4=
+
+Name: base/assets/www/img/case.webp
+SHA-256-Digest: gGRgcBPOKnF5kRoJUz65zgnB+uI7EfPARCxaKEaqPpI=
+
+Name: base/assets/www/img/fond_raisins.webp
+SHA-256-Digest: 6rFyz9kBK3qaO8GJjVJvLFZqSziI92tAA5W7Sm2O8VM=
+
+Name: BUNDLE-METADATA/com.android.tools/r8.json
+SHA-256-Digest: T8lj9Ay7YA4KMNZJnPzflU36gHKs4RWotzscPsAc7C8=
+
+Name: base/assets/www/img/caisses.webp
+SHA-256-Digest: L0BtkW1Bt5CLqTcU1JtSb24oCHTJMY0ai8w9qFwNN18=
+
+Name: base/assets/www/img/fond_orage.webp
+SHA-256-Digest: 31wziOJ4luKeZWdflL0Hjt68MTUz6Kq4r+09DTQal0E=
+
+Name: base/assets/www/img/ecran_b_pause.webp
+SHA-256-Digest: 7qWG7Sv1MxZlfmPn4QOPpLXSZWHyVympmBGjunt5B3Q=
+
+Name: base/assets/www/img/fond_etoiles.webp
+SHA-256-Digest: BqWVLGnNAAUvKrfrlWsCVXt5Pb1v3fCpPpmH1wGUXjk=
+
+Name: base/assets/www/img/fond_ferme.webp
+SHA-256-Digest: tLtJh5dy4fdlq+IEnagqsVAqegKBBikM5ZabrR5/INU=
+
+Name: base/assets/www/img/fond_marmite.webp
+SHA-256-Digest: siF4+dtTWvJ0NRXdjYECsn+EhtZ2XyLwvHcP5frTL14=
+
+Name: base/assets/www/img/fond_manguiers.webp
+SHA-256-Digest: M7xFem/pd9rpUiKuLGcceP9PVCH7bpNVc3vJA6gX3j0=
+
+Name: base/assets/www/img/fond_neige.webp
+SHA-256-Digest: qLey+JPmfmGHar4ZwaNhn2wrntUa/YrB0/AizBOWu/k=
+
+Name: base/assets/www/img/acc_soleil.webp
+SHA-256-Digest: M36pAPQwpCNDGzJd5LkSw+cVTiz2V1hg1wxa1mZZ6W4=
+
+Name: base/assets/www/img/fond_starbus.webp
+SHA-256-Digest: QMkPSjnvekn0DzyJsd5RA+rSnSzWRveQjXh8iKm2BhE=
+
+Name: base/assets/www/img/costaud.webp
+SHA-256-Digest: WtEgpRs2ojQrkbTZwt4UxfcRItO5aA88AZheOR6gsuY=
+
+Name: base/assets/www/img/ecran_b_attrape.webp
+SHA-256-Digest: rrfjRSrGaoeg70AN3dWpilZnF2ez83W6o4nImCxqB74=
+
+Name: base/assets/www/img/habit_awa_2.webp
+SHA-256-Digest: 9eDOPN5lSGWdl3/Sb1z4OLOilMdz8jkdrA592Bt3HA0=
+
+Name: base/assets/www/img/dame_chapeau.webp
+SHA-256-Digest: SDkORH+0SW7rd8HVoiVtYPRhpuqyAsoIyLpTUdsseNs=
+
+Name: base/assets/www/img/ecran_c_maquis.webp
+SHA-256-Digest: WhBSYxkK7sU0H6QGMP99suuYV/YMrmpckmTbnrRsAtE=
+
+Name: base/assets/www/img/fond_helico.webp
+SHA-256-Digest: mhfweUtEv3Ylyqc0yAeWuQqkiMBz2dU+ILY/k8TuPv4=
+
+Name: base/assets/www/img/egout.webp
+SHA-256-Digest: l1KH2jQZLkqYp8cchQv1psoG+iESBwYmwbXG/0/5YNk=
+
+Name: base/assets/www/img/maison_jaune.webp
+SHA-256-Digest: 0GXatlazxgIT49cnmXKwZCYWOeieOHwoiPzJIo8IaEo=
+
+Name: base/assets/www/img/acc_banane.webp
+SHA-256-Digest: W7nr/pxBDwdNIzo3+thImyqKyeHsVPp1GTk2ONPbFds=
+
+Name: base/assets/www/img/veste_rouge.webp
+SHA-256-Digest: fP7yjxJq94vkcnUs+kbRUSFivyoKvEVLP9MLGf2dHKM=
+
+Name: base/root/META-INF/androidx.tracing_tracing.version
+SHA-256-Digest: WYVJhIUxBN9cNT4vaBoV/HkkdC+aLkaMKa8kjc5FzgM=
+
+Name: base/assets/www/img/fond_toit.webp
+SHA-256-Digest: 7ytiU24lDv8gJ2X5vc81hdQgXsOIV2vlW6W/1clzcVY=
+
+Name: base/assets/www/img/maison_bleue.webp
+SHA-256-Digest: VnyhJWYlowkKGzd74DRXJx6Q5VaZrlsONB5behsDd64=
+
+Name: base/root/META-INF/kotlinx_coroutines_core.version
+SHA-256-Digest: F5+bcjtlCKodbOmZkejNVJyoGe4bm2ECOWxHgVvv+q8=
+
+Name: base/assets/www/img/coiffeur_moitie.webp
+SHA-256-Digest: 5R2lwMFXA0hJJXKLwMNk12sLY/1oYEdiuJuRSKbsaec=
+
+Name: base/assets/www/img/fond_crac.webp
+SHA-256-Digest: CoCCMBOv4xRVy0GQJ+xNyz5u5eWMsEGdX6R3f3sV56k=
+
+Name: base/assets/www/img/fond_yoga.webp
+SHA-256-Digest: Di6tUMIddRSKWfoLkBrG77izhwgodPSfPraY6cAMQtE=
+
+Name: base/assets/www/img/fond_musee.webp
+SHA-256-Digest: G8v4mbCRrc7sXuuJoTu/X4G9IITtycwGR36QJ5Pzr6k=
+
+Name: base/assets/www/img/fond_wagon.webp
+SHA-256-Digest: V075PdzNfl0UmhcJYSq/lRpb0Dt7lrWf+zYvZbhQyfg=
+
+Name: base/assets/www/img/cactus.webp
+SHA-256-Digest: BGOx84X6Nsx1BqIl8b4qQOm9VqB8N+C4ENJzPekVfsY=
+
+Name: base/assets/www/img/femme_baille.webp
+SHA-256-Digest: RRZpqz7jZext2Cp1V2AmQdUuy+xU5rqtktyvawAdGDI=
+
+Name: base/assets/www/ecrans.js
+SHA-256-Digest: YyMa1K2zyO2bEnJELqwIiEmH3a401nZlcuckqdwEHsU=
+
+Name: base/assets/www/img/motard.webp
+SHA-256-Digest: OcpwsACPguRCQgkp4bbXnyDOOZqQ8xUrXxMW5noYhUw=
+
+Name: base/assets/www/img/rideau.webp
+SHA-256-Digest: mw310XWQCSrZiKxOqX982A7XYWa2O8XiF3oIFrP2gSs=
+
+Name: base/assets/www/img/fille_parapluie.webp
+SHA-256-Digest: 9DQY4y9ry1x2HbW2Avyn5Z9veKpvAapzDlXl7Kt1nTw=
+
+Name: base/assets/www/img/fond_colline.webp
+SHA-256-Digest: LAsVqYEFmag03OvelTRagd6EhwMdEN6/1uN3Ud1jMPY=
+
+Name: base/root/META-INF/androidx.startup_startup-runtime.version
+SHA-256-Digest: zFL2eISLgUNzdXtGA4O/YZYOSUPCA3Na3eCjULPlCYk=
+
+Name: base/assets/www/img/fatou_choc.webp
+SHA-256-Digest: BrKFU0PGJyaQP9XtPPGI5F5HyLnKiW1fmU/LWjc2WBw=
+
+Name: base/assets/www/img/tuba.webp
+SHA-256-Digest: l5xfOcDWhDZMWFsVozUvk22Z/SsGLGCOpUS/RRceMWU=
+
+Name: base/assets/www/img/fond_diner.webp
+SHA-256-Digest: 0xt4ZuM6wYSvFvaOqBlDnB9LxehZxaYgvOuo2G37bhc=
+
+Name: base/assets/www/img/velo.webp
+SHA-256-Digest: jiJ5VvPjhzxl9/y5M/E/RuMEosLPnZqB/b9Kwc2tZ7Q=
+
+Name: base/assets/www/img/moussa_fort.webp
+SHA-256-Digest: xplm4ZtfwXidJ3nP0otCR7TIWgrROZjQ8es1SyLrY2I=
+
+Name: base/assets/www/style.css
+SHA-256-Digest: tT8bucl631Fivwvv0qpkrkjuIqyrtXXbFqKcvFQ2OPA=
+
+Name: base/assets/www/voix/gateau_choc.js
+SHA-256-Digest: wITkjMfGd1ftZZhhJ9vqC2eCpdaIikcJYW9GSRI6nm4=
+
+Name: base/assets/www/img/ecran_b_parametres.webp
+SHA-256-Digest: HrAYSOIibqnJuys6zZn5WfWaGoKfDjJ5o4M5H8UP1eQ=
+
+Name: base/assets/www/img/poubelle.webp
+SHA-256-Digest: Agm7fuboUoOKrKyI6MUYFTJONtGKeUpsSI2bAMHNET8=
+
+Name: base/assets/www/img/fond_chantier.webp
+SHA-256-Digest: G46VoxPXYqrnZsk1KDln+ww2pcTVT/Y6FqMXzECJZsE=
+
+Name: base/assets/www/img/paul.webp
+SHA-256-Digest: HvulZQq05fhawdTCCzfL26Y73QbdoBO4zbLRKfhpqcY=
+
+Name: base/assets/www/img/fond_tri.webp
+SHA-256-Digest: fXgga0O2fOSzMta+6LyIYRx9ldlEZG9WKJ1Ep5oMvVE=
+
+Name: base/assets/www/img/saute.webp
+SHA-256-Digest: 34p+JEC4su4gkDgk6wt/tztBvOGFuOL1r81VCPMjDno=
+
+Name: base/assets/www/img/stress.webp
+SHA-256-Digest: tWK7R4li0g+FTfN2ujFN/iKR/NVi3ZbcGeuN2fhLqtA=
+
+Name: base/assets/www/img/fond_cabanes.webp
+SHA-256-Digest: 2N5bNLXQiirZK5FyaGAU+/mBvySfpye3mU6HRzGVtHE=
+
+Name: base/assets/www/img/fond_ecole.webp
+SHA-256-Digest: ch1n9j9oeDSc5FpmYM4NqGw4qfQIxeQmv+M8vxjDHBQ=
+
+Name: base/root/META-INF/androidx.arch.core_core-runtime.version
+SHA-256-Digest: G3xgY3AYhTTaxVYfuispiAk4KWl/zp5uiDLpKR0k7QA=
+
+Name: base/assets/www/img/fond_colis.webp
+SHA-256-Digest: UrNi3bo5UsSINH7wWFbsuwmpz6wv4UTNCmjLQaghd/o=
+
+Name: base/assets/www/img/fond_coiffure.webp
+SHA-256-Digest: FqpsJlqF3Sft4k09kv2upMUy5SoCx1tQLDyvg9HLH78=
+
+Name: base/assets/www/img/habit_fillette_3.webp
+SHA-256-Digest: e5IwS0/hKMVUPkMxXEBWRlemgSEB5dcAEk+FBkh0sE0=
+
+Name: base/assets/www/img/fond_brocante.webp
+SHA-256-Digest: xd6iOlf1FVvLT4jcW7XYAzWyR3P/pLGtaZQCw4/UIuA=
+
+Name: base/assets/www/img/directrice.webp
+SHA-256-Digest: cd24Dz0TEIrbWxU4hjEvJfqg9SMezqhYxhYX9eywMuw=
+
+Name: base/assets/www/img/panique.webp
+SHA-256-Digest: n+7R1Tlost9+vo9DRk5nQZSECvmCI+u7bmVYqAwOptk=
+
+Name: base/assets/www/img/pyjama.webp
+SHA-256-Digest: CeCj1kxkVukWT64XNWeOaj0UbHO6Wp8Qi2epF5R+H9U=
+
+Name: base/assets/www/img/garcon.webp
+SHA-256-Digest: Y8CT0TJ4uFVVEnDwTgI6LRAajaqjH05dj/9Fq3fkw+4=
+
+Name: base/assets/www/img/fond_chateau.webp
+SHA-256-Digest: busB2XmpZq9ykBVngYUYq1XRgyZ6qM/MZYa9YBGSt/U=
+
+Name: base/assets/www/img/fond_marche_jour.webp
+SHA-256-Digest: Yil/9RMps/AVzBd/1o+Nx67d0UOFH9AEbpeedHCqV1A=
+
+Name: base/assets/www/voix/disques.js
+SHA-256-Digest: pXJCrFxqAcYcwuwYb5OWbxTm3YgoMaiKWeiNNPAT2Og=
+
+Name: base/assets/www/img/fond_gare.webp
+SHA-256-Digest: E7Ao/hdJdlMFUiW/TCz/l6vQ1R6Wo41uTfi0nzyVsxU=
+
+Name: base/assets/www/img/fond_mallette.webp
+SHA-256-Digest: yr/0vROrdqzIlInQQtMpg0d4VDXc7LG4btaqmr/ofcQ=
+
+Name: base/assets/www/img/karim_fache.webp
+SHA-256-Digest: hUrSk37HcC1f0+cVCSYG4fwvxe6xKUv4YtoP+Pi84ko=
+
+Name: base/assets/www/img/pneus.webp
+SHA-256-Digest: 4CKiFuFvGhh9V50+/a76z0F0gk25pddEJcdJRMLfKzk=
+
+Name: base/assets/www/img/fond_miettes.webp
+SHA-256-Digest: 1VxsHJDwTN0WKpI+prvKeJZYiOM8gzNO3YwMu9oD00M=
+
+Name: base/assets/www/img/fillette.webp
+SHA-256-Digest: 2ZK+mogb2/0GLaqc5CEg9WtKOxFnu3RR836yvUsTo2w=
+
+Name: base/assets/www/img/fond_cuisine.webp
+SHA-256-Digest: KiX0KJkB2n3fplboykHD2bi6fpOONHiCKyDpDYyfsSI=
+
+Name: base/assets/www/img/fond_fete_toit.webp
+SHA-256-Digest: kUnjgV4JBVbnBmQaLIY6bk6OxfsZwUgbmhRpb8QHjLk=
+
+Name: base/assets/www/img/mamie_patins.webp
+SHA-256-Digest: UZuuXyS/Y8BAEITReleiLTVbjsnkat/K9Ey+q0vuzSw=
+
+Name: base/assets/www/img/fond_case.webp
+SHA-256-Digest: FKvTOrTRSSztJqNQPR0ubRkC+eBQjTehV6txe2ZqhF4=
+
+Name: base/assets/www/img/karim_ascenseur.webp
+SHA-256-Digest: uJMPNd5CcjABCsPHphOu++6bZWRbaCO8I+oGXjHDGD0=
+
+Name: base/assets/www/img/habit_awa_3.webp
+SHA-256-Digest: f7GOH+fWnvPMQS2nbEBzlJLf2IbPWL1/w66/pDhVr2E=
+
+Name: base/assets/www/img/ventouse.webp
+SHA-256-Digest: GsuVquNIHb6BY3ZagUH9s44LLRMW55mwEZub5pqbn68=
+
+Name: base/assets/www/voix/classe.js
+SHA-256-Digest: AhWLy18czxYzwsj+JyHdhjMalBZptU1QZ8miQcvF8bU=
+
+Name: base/assets/www/img/fond_arret.webp
+SHA-256-Digest: b4d3iVNtXe1LPH84hmqMxG4nGNUQtk9OdflZTXQfknw=
+
+Name: base/assets/www/img/fond_bd.webp
+SHA-256-Digest: jJtg+FWNXeh9G7lgCpzT+zy5PQ/beOsH4WT7hZHPVOs=
+
+Name: base/assets/www/voix/quai.js
+SHA-256-Digest: CG3+QxrDiIsTeadzVI+f6/+ExMFW8Z118OHfMG7FkaE=
+
+Name: base/assets/www/img/fond_cafe_dedans.webp
+SHA-256-Digest: cpyrNQ2k0Pm1ToB9KpGAYW+gQ9ZxJ3edoEJ5Y1tUJL0=
+
+Name: base/assets/www/img/fond_usine.webp
+SHA-256-Digest: zxDNfAiDTg77/z4LsThjTnOFMmIhJOdN4QjbGDE/ftk=
+
+Name: base/assets/www/img/habit_garcon_3.webp
+SHA-256-Digest: zuhtEqwHmgBclox/cda17dc4U1+T6V6q6L/1JGVMNL8=
+
+Name: base/assets/www/img/fond_patinoire.webp
+SHA-256-Digest: PNjg02g9PaJ0X9arT3UpBBCIs2t4PEDMQMpFlul3E6g=
+
+Name: base/assets/www/img/savant.webp
+SHA-256-Digest: biUFtg7PnlP3zk38z2vvn4YaBOUUDxeBbr2VgZVyr9Y=
+
+Name: base/assets/www/img/fond_carte2.webp
+SHA-256-Digest: q3j90chzbzTFihXieCW8edcuA0NdzOqDo8T0T3E15og=
+
+Name: base/assets/www/img/habit_karim_1.webp
+SHA-256-Digest: bkwRg1ojLvXv3wyevZoDEAQjag5XDSwuZYpiHPgiTOA=
+
+Name: base/assets/www/img/singe.webp
+SHA-256-Digest: dgZhr+lnM9rRxR7x5CNhyvietfdU/rVodjH+cR5Wibk=
+
+Name: base/assets/www/img/fond_classe.webp
+SHA-256-Digest: yiTc9mNeCtz4s0gXuPyM4yz14pNA5FWFdn74NkvOogo=
+
+Name: base/assets/www/img/rosalie.webp
+SHA-256-Digest: rUDHV7v1PrvQMdLPfRwcb1QfNEc3ff8SGpPBkLWWHXo=
+
+Name: base/assets/www/img/haie.webp
+SHA-256-Digest: Ro/8nn3sL6AgUpredCJ+S2AZlEef0kbOLfApoeMcI1Y=
+
+Name: base/assets/www/img/fond_oasis.webp
+SHA-256-Digest: tYmUDQGwuNXgtyhVSjShJasiPVdEVzgZNMEmh6MycrU=
+
+Name: base/assets/www/img/habit_tantie_1.webp
+SHA-256-Digest: +tOZoyD51wwkxChllJHO432+agkN/e2KAXwe3wRKEjQ=
+
+Name: base/assets/www/img/fond_arret_bus.webp
+SHA-256-Digest: jYmSn7nSv3CMWWg0T2tibqH9gyOl/gHWikl4xnTDl9M=
+
+Name: base/assets/www/img/fond_chaussette.webp
+SHA-256-Digest: VQNqJOieW+zWPrEf2Sbyysusfc1GjPffZb5U2SQSyiU=
+
+Name: base/res/mipmap-mdpi-v4/icone_fond.png
+SHA-256-Digest: xFnEiz3dkIL+9YluHg5k8QLV9KjUXKN4uXPHs8Q9w4I=
+
+Name: base/assets/www/img/paul_toit.webp
+SHA-256-Digest: JFpLOEirCRaUcM87CSR2HHJT6/pX2QDZu4Eu1dOoEGk=
+
+Name: base/assets/www/img/bus.webp
+SHA-256-Digest: nC6jbQI9wen7HTPTH4gsbo3IimX2afrFA6LJepXzkd4=
+
+Name: BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map
+SHA-256-Digest: 2OHZ4s1Wu3YF4AJU0KuALJJLiPqtKn9vaPNwNPUayf0=
+
+Name: base/assets/www/img/plante.webp
+SHA-256-Digest: Jb/S9HFge2rufaH6MsvUGeML+zX4yIQ+8GX7rzdB4EI=
+
+Name: base/assets/www/img/fond_fleur.webp
+SHA-256-Digest: pF8lR6zK43Ohke3oYQUyp4SqiQrv6t83wcqwZUhjfaA=
+
+Name: base/assets/www/img/ninja.webp
+SHA-256-Digest: BbXzpDqgarZmS+zZSvftvSKQwK5Fnlszi2DZnnDJBtM=
+
+Name: base/res/mipmap-xxhdpi-v4/icone.png
+SHA-256-Digest: PCT2pTuEsymhUJxI0zz0p495dIB/CX1dNSWtZujXiQA=
+
+Name: base/assets/www/img/fond_tongs.webp
+SHA-256-Digest: 59y72fKBdrJ95QrgHEN4ZzlTEcQbalAI+mZ4u4CBEYo=
+
+Name: base/assets/www/img/ecran_a_victoire.webp
+SHA-256-Digest: tixB4FqTaDdjn5pBGEzKf1muiw4dtPkdsvM76QqL/sI=
+
+Name: base/assets/www/img/acc_theiere.webp
+SHA-256-Digest: dhcpOxMx4T7u7W+TvSXml0sHsSfTEmrvFXd7DkBJVos=
+
+Name: base/assets/www/img/fond_bain.webp
+SHA-256-Digest: sNKr8vQBG1o0KY7/39dOdm1bAqk3VNL/xgtK43oU5QI=
+
+Name: base/assets/www/img/fond_immeuble.webp
+SHA-256-Digest: u0sAAPA1oB8C2wq1I6I+sL2VqkVo0eZhhLOod6L+d1E=
+
+Name: base/assets/www/img/perroquet.webp
+SHA-256-Digest: yjOb4ueLjrkOIhu+4WDkjtpXmCGzXS1DvxPk0P/u6/I=
+
+Name: base/assets/www/img/habit_garcon_1.webp
+SHA-256-Digest: kSyzCJaqvNRoBxnT01BoyE3b0zv9LHYQKNs6F66IIYM=
+
+Name: base/assets/www/img/habit_prof_2.webp
+SHA-256-Digest: vEYfK8l+MycwwsR0nGF2rcdFpswWgFw8kEBUjcxq5cg=
+
+Name: base/res/mipmap-xxxhdpi-v4/icone_fond.png
+SHA-256-Digest: Ka8hht7FejY+aHkb/JNvKyUhPoSo7mRgKFlQ7PudkVw=
+
+Name: base/assets/www/img/echelle.webp
+SHA-256-Digest: OsnC3XQMkHnlqvA33hDTYmP7IxsxkvbUr8AwCByin3w=
+
+Name: base/assets/www/img/moussa_tonneau.webp
+SHA-256-Digest: LpRRr7Hv/wgxisBNT7IfXJL1qATSphLygHPqKoiyg2k=
+
+Name: base/assets/www/img/habit_rosalie_2.webp
+SHA-256-Digest: KR1zANG9NhhhdFuEu3zqQX4I6ZVhkFmCjMR7LoSDz+I=
+
+Name: base/res/mipmap-xxxhdpi-v4/icone.png
+SHA-256-Digest: /efrmRaVe3eyJpPh8QeLKsoXE+HOrK5YpeVuFAkRlw0=
+
+Name: base/assets/www/img/habit_papi_3.webp
+SHA-256-Digest: MLg7emParyFd/KxWzCiD0K2V6w1Xl73koet4EKoJKOE=
+
+Name: base/dex/classes.dex
+SHA-256-Digest: qIGnAWUIg3rY7cph23qoZKOKzqlfd6B3Uh/4dySfMto=
+
+Name: base/assets/www/img/fond_toilettage.webp
+SHA-256-Digest: JTKRuArRnF4P8NiogZoYlnAOWvIGRjE8KcGiCVPCU68=
+
+Name: base/assets/www/img/fond_bureau.webp
+SHA-256-Digest: 8ix7vcsMe75X4gj25jvjldulW9m3CGdsN7UIMN03qmI=
+
+Name: base/assets/www/img/ecolier.webp
+SHA-256-Digest: u7lJ/GwyIJUD/74IuNK9VF/4bRk5L2r1pPq3nnW04Xw=
+
+Name: base/assets/www/img/fond_poste.webp
+SHA-256-Digest: vj6U3Ge46HMF0yV/MQ51MkssqO6txTsKCcVRP/bp4H4=
+
+Name: base/assets/www/img/fond_marche_nuit.webp
+SHA-256-Digest: kMo0prG2GOvOgnbZzaL7M3hAJhbd53pyoHF0WHbOUlk=
+
+Name: base/assets/www/img/chat_detective.webp
+SHA-256-Digest: GK7I7h5Fmg/QrKQO490n0F1M2ziPb8NnW2dqCELayKg=
+
+Name: base/assets/www/img/fond_clinique.webp
+SHA-256-Digest: JTVWnG52h/J1lj2vem3sat7BH9fWw7jTPoAp43SQaKA=
+
+Name: base/assets/www/img/fond_fauteuil.webp
+SHA-256-Digest: ql7q7aZEGVGdmHuBY2LAGCLyhI1OELrv+X36sM7zF3k=
+
+Name: base/assets/www/img/habit_moussa_2.webp
+SHA-256-Digest: SfQrRxFLFAFRTv1PWorT1gj1vpNXEefC+AaXC8ct3zE=
+
+Name: base/root/kotlin/annotation/annotation.kotlin_builtins
+SHA-256-Digest: 98k+cGfKErqbPZTG5UDkwjy2/djJr/cEtVPKumUPw1c=
+
+Name: base/assets/www/img/fond_carnaval.webp
+SHA-256-Digest: bSJAAbcdzAAnRwz3/Vx2cM0Wahhq9NeO8S+gc14gPtg=
+
+Name: base/assets/www/img/karim.webp
+SHA-256-Digest: bozPi5X0Ysuysk592rEOaMCUvzfw9vJf3VLdlCq/B0o=
+
+Name: base/assets.pb
+SHA-256-Digest: EOqZoDs29Q7V2asDaZxVT0Tam+UBCwbot6ak5JImxBw=
+
+Name: base/assets/www/img/fond_baleine.webp
+SHA-256-Digest: HEhrdY7w6lNMpClDbcraJ628eN8vUInr3VffD8npre8=
+
