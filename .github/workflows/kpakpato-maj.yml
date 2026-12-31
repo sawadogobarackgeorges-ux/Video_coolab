@@ -1,0 +1,21 @@
+name: Kpakpato, mise à jour automatique
+# Envoie aux joueurs les nouveautés signées, préparées par kpakpato/outils/maj.py. Ne jamais supprimer la version « kpakpato-maj ».
+on:
+  push:
+    branches: [claude/project-thread-c10351]
+    paths: ['.github/kpakpato-maj/**']
+permissions:
+  contents: write
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd .github/kpakpato-maj
+          gh release view kpakpato-maj >/dev/null 2>&1 || gh release create kpakpato-maj --prerelease --target "$GITHUB_SHA" --title "Kpakpato (mises à jour automatiques)" --notes "Le jeu vient chercher ses nouveautés ici. Ne pas supprimer."
+          gh release upload kpakpato-maj maj-*.zip --clobber
+          gh release upload kpakpato-maj maj.txt --clobber

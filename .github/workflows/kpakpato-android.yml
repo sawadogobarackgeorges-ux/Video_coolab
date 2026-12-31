@@ -5,7 +5,7 @@ name: Kpakpato Android
 on:
   push:
     branches: [claude/project-thread-c10351]
-    paths: ['kpakpato/**', '.github/workflows/kpakpato-android.yml']
+    paths: ['kpakpato/android/**', '.github/workflows/kpakpato-android.yml']
   workflow_dispatch:
 
 permissions:

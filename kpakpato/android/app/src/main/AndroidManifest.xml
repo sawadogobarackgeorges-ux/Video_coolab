@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Pas de permission INTERNET : tout le jeu est dans l'application et rien n'est envoyé. -->
+    <!-- Internet sert seulement à recevoir les nouveautés du jeu (MiseAJour.java). La page du jeu n'y a pas accès. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <application
         android:label="@string/nom"
         android:icon="@mipmap/icone"

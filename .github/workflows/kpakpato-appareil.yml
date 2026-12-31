@@ -1,0 +1,32 @@
+name: Kpakpato, essai sur un appareil Android
+on:
+  push:
+    branches: [claude/project-thread-c10351]
+    paths: ['.github/kpakpato-appareil/**']
+permissions:
+  contents: write
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          gh release download kpakpato-nonsigne -p kpakpato-essai.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash .github/kpakpato-appareil/essai.sh
+      - if: always()
+        run: |
+          gh release view kpakpato-essais >/dev/null 2>&1 || gh release create kpakpato-essais --prerelease --target "$GITHUB_SHA" --title "Kpakpato (captures d'essai)" --notes "Captures des essais automatiques."
+          gh release upload kpakpato-essais sortie/* --clobber

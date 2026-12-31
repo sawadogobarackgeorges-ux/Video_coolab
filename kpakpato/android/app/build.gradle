@@ -14,10 +14,13 @@ android {
         applicationId 'com.kpakpato.jeu'
         minSdk 24
         targetSdk 36
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
+        buildConfigField 'int', 'CONTENU', file('../../version.txt').text.trim()
+        buildConfigField 'String', 'NOUVEAUTES', '"https://github.com/sawadogobarackgeorges-ux/Video_coolab/releases/download/kpakpato-maj/"'
         resourceConfigurations += ['fr', 'en', 'es', 'pt', 'de', 'it', 'ar']
     }
+    buildFeatures { buildConfig true }
     sourceSets.main.assets.srcDir(jeu)
     buildTypes {
         debug { applicationIdSuffix '.essai' } // s'installe à côté de la version du Play Store
