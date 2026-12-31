@@ -32,6 +32,66 @@ const DEFORME = {
     gens: { 'Le garçon au cartable': ['e', 'Il a tout perdu ! Tout, tout, tout !', 'garcon'], 'Celui à la casquette': ['m', 'Il a perdu sa raie ? Quelle raie ?', 'bonnet'], 'La fille aux tresses': ['a', 'C’est un chagrin d’amour…', 'fille'], 'La fille aux cheveux ronds': ['p', 'Le tableau va se venger !', 'fille'] },
     fins: { p: 'Mes cheveux vont très bien. Ils sont en vacances !', a: 'Qui a parlé de mes cheveux ? Interrogation surprise !', m: 'La craie est dans ma main. Contrôle de maths !', e: 'Une raie ? Sur ma tête ? Montrez-moi où !' },
   },
+  brochettes: {
+    qui: 'Junior', voix: 'junior', debut: 'Écoute ! Une brochette est tombée dans l’eau !',
+    n: ['Une brochette est tombée dans l’eau', 'Cent brochettes sont tombées dans l’eau', 'Une crevette est tombée dans l’eau', 'Cent crevettes sont tombées dans l’eau'], a: [' par amour pour un poisson', ' par amour pour un poisson'], p: [', et elle va se venger', ', et elles vont se venger'],
+    gens: { 'Le petit au parapluie jaune': ['e', 'J’en ai vu au moins cent !', 'garcon'], 'Mamie au guichet': ['m', 'Une crevette ? Quelle crevette ?', 'mamie'], 'Tantie au parapluie': ['a', 'Elle est tombée amoureuse d’un poisson !', 'tantie'], 'Le monsieur au parapluie bleu': ['p', 'Méfiez-vous, elle va se venger !', 'mystere'] },
+    fins: { p: 'Des crevettes dans l’eau ? C’est normal, elles habitent là !', a: 'Cent crevettes en colère ? Vite, de la mayonnaise !', m: 'Mes brochettes sont mariées ? Et personne ne m’invite ?', e: 'Une crevette amoureuse ? Moi, je voulais juste manger !' },
+  },
+  camping: {
+    qui: 'Léo', voix: 'junior', debut: 'Écoute ! Un ours a vidé la glacière !',
+    n: ['Un ours a vidé la glacière', 'Vingt ours ont vidé la glacière', 'Un bus a vidé la glacière', 'Vingt bus ont vidé la glacière'], a: [' pour un dîner aux chandelles', ' pour un dîner aux chandelles'], p: [', et il revient cette nuit', ', et ils reviennent cette nuit'],
+    gens: { 'Le randonneur': ['e', 'Moi, j’en ai compté vingt !', 'raj'], 'Le pêcheur barbu': ['m', 'Un bus ? Il y a un bus, ici ?', 'papi'], 'La campeuse': ['a', 'C’était pour un dîner aux chandelles…', 'douce'], 'Le garde forestier': ['p', 'Et il revient cette nuit !', 'gardien'] },
+    fins: { p: 'Vingt bus ? Et ils ont tous mangé mon sandwich ?', a: 'L’ours, c’est moi. J’avais un petit creux !', m: 'Vingt ours à table ? Il va manquer des chaises !', e: 'Un bus amoureux ? Il s’arrête à quelle station ?' },
+  },
+  valise: {
+    qui: 'Junior', voix: 'junior', debut: 'Écoute ! Junior a perdu son billet !',
+    n: ['Junior a perdu son billet', 'Junior a perdu tous les billets du train', 'Junior a perdu ses pieds', 'Junior a perdu les mille pieds du train'], a: [' en pensant à sa chérie', ' en pensant à sa chérie'], p: [', et le contrôleur le cherche', ', et le contrôleur le cherche'],
+    gens: { Moussa: ['e', 'Il a perdu les billets de tout le train !', 'garcon'], 'Le prof': ['m', 'Ses pieds ? Il a perdu ses pieds ?', 'prof'], 'La cuisinière': ['a', 'Il pensait encore à sa chérie !', 'tantie'], 'Tonton à la casquette bleue': ['p', 'Le contrôleur le cherche partout !', 'gardien'] },
+    fins: { p: 'Un train avec mille pieds ? C’est un mille-pattes !', a: 'Mes pieds ? Ils sont là, au bout de mes jambes !', m: 'Une chérie ? Quelle chérie ? Donnez-moi son numéro !', e: 'Mes pieds vont bien. Ce sont mes chaussettes qui ont peur !' },
+  },
+  cravate: {
+    qui: 'Rémi', voix: 'raj', debut: 'Écoute ! Rémi a renversé son café !',
+    n: ['Rémi a renversé son café', 'Rémi a renversé mille cafés', 'Rémi a renversé son canapé', 'Rémi a renversé mille canapés'], a: [' pour les beaux yeux de la secrétaire', ' pour les beaux yeux de la secrétaire'], p: [', et le directeur a tout vu', ', et le directeur a tout vu'],
+    gens: { 'Le livreur de cafés': ['e', 'Il en a renversé mille ! Mille !', 'bonnet'], 'Le comptable': ['m', 'Son canapé ? Au bureau ?', 'papi'], 'L’informaticien': ['a', 'C’est pour les beaux yeux de la secrétaire !', 'bonnet'], 'Monsieur le directeur': ['p', 'J’ai tout vu !', 'chef'] },
+    fins: { p: 'Un canapé ? Très bonne idée, je suis fatigué !', a: 'Mille canapés ? Alors, c’est l’heure de la sieste !', m: 'Mille cafés ? Voilà pourquoi je ne dors plus !', e: 'Mon canapé est à la maison. Et je veux y retourner !' },
+  },
+  metro: {
+    qui: 'Le monsieur pressé', voix: 'raj', debut: 'Écoute ! Le monsieur a raté son train !',
+    n: ['Le monsieur a raté son train', 'Le monsieur a raté tous les trains', 'Le monsieur a raté son pain', 'Le monsieur a raté tous les pains'], a: [' à cause d’un baiser', ' à cause d’un baiser'], p: [', et le prochain passe dans cent ans', ', et les prochains passent dans cent ans'],
+    gens: { 'Le garçon qui boude': ['e', 'Il les rate tous ! Tous les jours !', 'bonnet'], 'Papi au journal': ['m', 'Il a raté son pain ? Trop cuit ?', 'papi'], 'La dame au téléphone': ['a', 'C’est à cause d’un baiser, ma chérie !', 'tantie'], 'L’agent du métro': ['p', 'Le prochain passe dans cent ans !', 'gardien'] },
+    fins: { p: 'Mon pain est très bon. C’est le train qui est trop cuit !', a: 'Dans cent ans ? Bon, j’ai le temps de manger !', m: 'Un baiser ? Non, c’est mon réveil qui dormait !', e: 'Mais je ne suis pas boulanger ! Laissez-moi passer !' },
+  },
+  phare: {
+    qui: 'Le gardien', voix: 'gardien', debut: 'Écoute ! Le phare est en panne !',
+    n: ['Le phare est en panne', 'Les dix phares sont en panne', 'Le canard est en panne', 'Les dix canards sont en panne'], a: [' de cœur', ' de cœur'], p: [', et un pirate arrive', ', et un pirate arrive'],
+    gens: { 'L’écolier sur la colline': ['e', 'Pas un phare ! Il y en a dix !', 'garcon'], 'Papi du sentier': ['m', 'Un canard ? Quel canard ?', 'papi'], 'Tantie bras croisés': ['a', 'Une panne de cœur… Le pauvre !', 'tantie'], 'Le garçon à la casquette du phare': ['p', 'Un pirate arrive ! Je l’ai vu !', 'garcon'] },
+    fins: { p: 'Dix canards tristes ? Je vais leur raconter une blague !', a: 'Un pirate ? Vite, cachez les canards !', m: 'Dix phares ? Moi, je n’ai qu’une seule ampoule !', e: 'Un canard en panne ? On le recharge où ?' },
+  },
+  potager: {
+    qui: 'Junior', voix: 'junior', debut: 'Écoute ! Junior a cassé un tournesol !',
+    n: ['Junior a cassé un tournesol', 'Junior a cassé mille tournesols', 'Junior a cassé une casserole', 'Junior a cassé mille casseroles'], a: [' pour l’offrir à une abeille', ' pour les offrir à une abeille'], p: [', et le soleil est très fâché', ', et le soleil est très fâché'],
+    gens: { 'La petite du potager': ['e', 'Il en a cassé mille ! J’ai compté !', 'fille'], 'Papi à la bêche': ['m', 'Une casserole ? Dans mon jardin ?', 'papi'], 'La dame du potager': ['a', 'C’était pour l’offrir à une abeille…', 'douce'], 'Tantie du potager': ['p', 'Le soleil est très fâché !', 'tantie'] },
+    fins: { p: 'Une abeille avec mille casseroles ? Elle ouvre un restaurant ?', a: 'Mille casseroles ? Quel beau concert !', m: 'Si le soleil est fâché, je sors la nuit !', e: 'L’abeille ne cuisine même pas. Elle fait du miel !' },
+  },
+  baleine: {
+    qui: 'Junior', voix: 'junior', debut: 'Écoute ! Une baleine arrive !',
+    n: ['Une baleine arrive à la plage', 'Cent baleines arrivent à la plage', 'Une reine arrive à la plage', 'Cent reines arrivent à la plage'], a: [' pour épouser Junior', ' pour épouser Junior'], p: [', et elle a très faim', ', et elles ont très faim'],
+    gens: { 'Tonton à la casquette bleue': ['e', 'Moi, je vois cent baleines !', 'raj'], 'Le prof': ['m', 'Une reine ? Et ma cravate est de travers !', 'prof'], Fatou: ['a', 'Elle vient pour épouser Junior !', 'douce'], 'La cuisinière': ['p', 'Et elle a très faim !', 'tantie'] },
+    fins: { p: 'Cent reines ? Mais je n’ai qu’une seule chaise !', a: 'Cent reines qui ont faim ? J’ai deux biscuits !', m: 'Je ne peux pas épouser une baleine, je ne sais pas nager !', e: 'Une reine ? Et moi qui suis venu en tongs !' },
+  },
+  chaussette: {
+    qui: 'Junior', voix: 'junior', debut: 'Écoute ! La machine a mangé une chaussette !',
+    n: ['La machine a mangé une chaussette', 'La machine a mangé toutes les chaussettes', 'La machine a mangé une fourchette', 'La machine a mangé toutes les fourchettes'], a: [' pour plaire au sèche-linge', ' pour plaire au sèche-linge'], p: [', et maintenant, elle veut les pieds', ', et maintenant, elle veut les pieds'],
+    gens: { 'L’homme au panier': ['e', 'Toutes ! Elle les a toutes mangées !', 'raj'], 'Le dormeur en pyjama': ['m', 'Une fourchette ? On mange déjà ?', 'mitron'], 'Tantie qui plie': ['a', 'Elle veut plaire au sèche-linge !', 'tantie'], 'Le monsieur du comptoir': ['p', 'Maintenant, elle veut les pieds !', 'mystere'] },
+    fins: { p: 'Toutes les fourchettes ? On va manger la soupe avec les doigts !', a: 'Mes pieds ? Trop tard, ils sont déjà partis en courant !', m: 'Le sèche-linge est amoureux ? Voilà pourquoi il est tout chaud !', e: 'Une fourchette ? Et le couteau, il est où ?' },
+  },
+  aquarium: {
+    qui: 'Le photographe', voix: 'raj', debut: 'Écoute ! Un requin a souri au monsieur !',
+    n: ['Un requin a souri au monsieur', 'Mille requins ont souri au monsieur', 'Un lapin a souri au monsieur', 'Mille lapins ont souri au monsieur'], a: [' et demandé sa main', ' et demandé sa main'], p: [', et il compte ses dents', ', et ils comptent leurs dents'],
+    gens: { 'Le garçon au fond': ['e', 'Moi, j’ai vu mille requins !', 'garcon'], 'Papi de l’aquarium': ['m', 'Un lapin ? Quel lapin ?', 'papi'], 'La petite de l’aquarium': ['a', 'Il a demandé sa main !', 'fille'], 'Tantie du tunnel': ['p', 'Attention, il compte ses dents !', 'tantie'] },
+    fins: { p: 'Mille lapins sous l’eau ? Et qui a mouillé les carottes ?', a: 'Mille lapins qui montrent les dents ? Donnez-leur une carotte !', m: 'Ma main ? Non merci, j’en ai besoin pour la photo !', e: 'Un lapin à l’aquarium ? J’ai dû me tromper de bouton !' },
+  },
 };
 const ANNONCES = { perroquet: ['Je répète tout ! Je répète tout !', 'perroquet'], vu: ['Hé ! Qu’est-ce que vous racontez ?', 'gardien'], perdu: ['Oh non ! On nous a vus !', 'garcon'], secret: ['La fin secrète ! Bravo !', 'crieuse'] };
 // La phrase du moment : s = les genres déjà passés

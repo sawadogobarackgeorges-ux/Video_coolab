@@ -38,3 +38,9 @@ Les séquences « attrapé » (`video/attrape.mp4`, tirée de la vidéo de Barac
 ## Android
 
 `android/` : le jeu dans une WebView, fichiers dans l'application, sans permission internet. Le workflow `kpakpato-android.yml` construit le .aab non signé et un .apk d'essai (version préalable GitHub `kpakpato-nonsigne`). Signature à part avec la clé rangée hors du dépôt. Augmenter `versionCode` à chaque envoi. `window.kpRetour` gère le bouton Retour, `Pont` le partage.
+
+## Mises à jour automatiques
+
+L'application (à partir de la 1.1, versionCode 2) vient chercher seule ses nouveautés dans la version GitHub `kpakpato-maj` (`MiseAJour.java`) : annonce signée, somme vérifiée, retour en arrière si le jeu ne démarre pas trois fois.
+Pour envoyer une nouveauté : changer le jeu, le tester, `python3 outils/maj.py <clé privée des mises à jour>`, puis commit et push (`.github/kpakpato-maj/`). Un nouveau .aab n'est nécessaire que pour `android/`, l'icône ou les permissions ; lancer alors `outils/maj.py base` après avoir augmenté `versionCode`.
+Pousser `.github/kpakpato-appareil/` lance l'essai sur un Android simulé (captures dans la version `kpakpato-essais`).

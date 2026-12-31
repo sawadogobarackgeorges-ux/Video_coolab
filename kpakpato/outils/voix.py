@@ -1,7 +1,7 @@
 """Enregistre les voix avec Qwen3-TTS VoiceDesign (licence Apache 2.0, usage commercial permis).
 Usage : python outils/voix.py paroles.json dossier prise [noms…]   (paroles.json vient de paroles() dans rumeurs.js)
 La prise change le hasard : on en fait plusieurs et on garde celle que la transcription comprend le mieux."""
-import json, pathlib, sys
+import json, os, pathlib, sys
 import soundfile as sf
 import torch
 from qwen_tts import Qwen3TTSModel
@@ -22,6 +22,8 @@ VOIX = {
     'bonnet': 'A cheeky teenage boy, slightly cracking voice, astonished.',
     'junior': 'An embarrassed teenage boy, nervous and funny, light male voice, a bit out of breath.',
     'raj': 'A cheerful man in his forties, warm mid-range male voice, comic disbelief.',
+    'mamie': 'A tiny very old grandmother, thin trembling voice, sweet and completely confused, every word clearly pronounced.',
+    'mystere': 'A mysterious man telling a scary story, low slow male voice, comically dramatic.',
     'perroquet': 'A comic parrot, very high nasal squawking voice, fast and shrill.',
     'gardien': 'A suspicious man, firm surprised male voice, calling out from a distance.',
 }
@@ -36,7 +38,7 @@ def lire(t):
         t = t.replace(a, b)
     return t
 torch.set_num_threads(4)
-m = Qwen3TTSModel.from_pretrained('Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign', device_map='cpu', dtype=torch.bfloat16)
+m = Qwen3TTSModel.from_pretrained(os.environ.get('MODELE', 'Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign'), device_map='cpu', dtype=torch.bfloat16)
 for i in range(0, len(noms), 8):
     lot = noms[i:i + 8]
     torch.manual_seed(1000 * int(sys.argv[3]) + i)
