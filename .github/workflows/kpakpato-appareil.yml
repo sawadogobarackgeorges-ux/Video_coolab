@@ -3,6 +3,7 @@ on:
   push:
     branches: [claude/project-thread-c10351]
     paths: ['.github/kpakpato-appareil/**']
+concurrency: { group: appareil, cancel-in-progress: true }
 permissions:
   contents: write
 jobs:
@@ -21,7 +22,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: default
+          target: google_apis
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
